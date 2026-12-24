@@ -45,10 +45,10 @@ async def analyze_and_generate_rewards(env_code: str, task_description: str) -> 
     )
     
     # First: Analyze environment
-    analysis = await analyzer.chat(f"Environment Code:\n{env_code}\n\nAnalyze this environment's state/action space.")
+    analysis = await analyzer.run(f"Environment Code:\n{env_code}\n\nAnalyze this environment's state/action space.")
     
     # Second: Generate reward function based on analysis
-    reward_function = await reward_designer.chat(
+    reward_function = await reward_designer.run(
         f"Task: {task_description}\n\nEnvironment Analysis:\n{analysis}\n\n"
         "Generate a reward function that encourages desired behaviors."
     )
@@ -58,6 +58,7 @@ async def analyze_and_generate_rewards(env_code: str, task_description: str) -> 
         "reward_function": reward_function,
     }
 
+
 async def main() -> None:
     # Example usage
     result = await analyze_and_generate_rewards(
@@ -66,6 +67,10 @@ async def main() -> None:
     )
     print(f"Analysis: {result['analysis']}")
     print(f"Reward function: {result['reward_function']}")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 
 ---
 
@@ -85,65 +90,61 @@ LLMs typically generate rewards following recognizable patterns:
 
 The best rewards combine multiple patterns:
 
----
-
 ```python
 import asyncio
 from typing import Dict, Any
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
 
-async def design_comprehensive_reward(env_description: str) -> Dict[str, Any]:
-    """Design comprehensive multi-factor reward using MAF agents."""
-    # Agent focused on completion rewards
-    completion_specialist = Agent(
 
-def design_comprehensive_reward(env_description: str):
+async def design_comprehensive_reward(env_description: str) -> Dict[str, Any]:
+    """Design comprehensive multi-factor reward using MAF agents"""
+    
     # Agent focused on completion rewards
     completion_specialist = Agent(
         client=OpenAIChatClient(),
         name="CompletionSpecialist",
-        instructions="You design reward components that encourage task completion.",
+        instructions="Design reward components that encourage task completion.",
     )
     
     # Agent focused on efficiency
     efficiency_specialist = Agent(
         client=OpenAIChatClient(),
         name="EfficiencySpecialist",
-        instructions="You design efficiency rewards that minimize time/resources.",
+        instructions="Design efficiency rewards that minimize time/resources.",
     )
     
     # Agent focused on safety
     safety_specialist = Agent(
         client=OpenAIChatClient(),
         name="SafetySpecialist",
-        instructions="You design penalties that prevent unsafe behaviors and constraint violations.",
+        instructions="Design penalties that prevent unsafe behaviors and constraint violations.",
     )
     
     # Integrator combines all factors
     integrator = Agent(
         client=OpenAIChatClient(),
         name="Integrator",
-        instructions="Combine reward components from specialists into a comprehensive reward function.",
+        instructions="Combine reward components into a comprehensive reward function.",
     )
     
     # Completion reward design
-    completion_reward = await completion_specialist.chat(
+    completion_reward = await completion_specialist.run(
         f"Environment: {env_description}\nDesign a reward that encourages task completion."
     )
     
     # Efficiency reward design
-    efficiency_reward = await efficiency_specialist.chat(
+    efficiency_reward = await efficiency_specialist.run(
         f"Environment: {env_description}\nDesign a reward that encourages efficiency."
     )
     
     # Safety penalties
-    safety_penalties = await safety_specialist.chat(
+    safety_penalties = await safety_specialist.run(
         f"Environment: {env_description}\nDesign penalties for unsafe behaviors."
     )
     
     # Integrate all factors
-    comprehensive_reward = await integrator.chat(
+    comprehensive_reward = await integrator.run(
         f"Completion reward: {completion_reward}\n"
         f"Efficiency reward: {efficiency_reward}\n"
         f"Safety penalties: {safety_penalties}\n"
@@ -157,10 +158,12 @@ def design_comprehensive_reward(env_description: str):
         "comprehensive_reward": comprehensive_reward
     }
 
+
 async def main() -> None:
     # Example
     reward_design = await design_comprehensive_reward("Block stacking environment with 5 blocks")
     print(f"Comprehensive reward: {reward_design['comprehensive_reward']}")
+
 
 if __name__ == "__main__":
     asyncio.run(main())
@@ -178,7 +181,10 @@ from typing import Dict, Any
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
 
+
 class ZeroShotRewardGenerator:
+    """Generate rewards from environment code alone without examples"""
+    
     def __init__(self) -> None:
         self.llm_agent = Agent(
             client=OpenAIChatClient(),
@@ -187,7 +193,7 @@ class ZeroShotRewardGenerator:
         )
     
     async def generate(self, env_code: str, task_description: str) -> Dict[str, Any]:
-        """Generate reward from environment code alone."""
+        """Generate reward from environment code alone"""
         
         prompt = f"""
         Here is the environment code:
@@ -200,13 +206,26 @@ class ZeroShotRewardGenerator:
         Think about what behaviors would solve the task efficiently.
         """
         
-        # LLM reasons about the environment
-        analysis = self.llm.generate(f"{prompt}\nWhat does this environment do?")
+        # LLM reasons about the environment and generates reward
+        result = await self.llm_agent.run(prompt)
         
-        # Generate reward
-        reward_code = self.llm.generate(f"{prompt}\nProvide reward function code:")
-        
-        return reward_code
+        return {
+            "reward_code": result,
+            "task": task_description
+        }
+
+
+async def main() -> None:
+    generator = ZeroShotRewardGenerator()
+    result = await generator.generate(
+        env_code="class BlockStackEnv:\n    def step(self, action): ...",
+        task_description="Stack 5 blocks"
+    )
+    print(result["reward_code"])
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 The LLM uses code comprehension to reason about what the agent should optimize for, even without training examples.
@@ -228,28 +247,24 @@ Good generated rewards have certain properties:
 **Alignment**: Matches the actual task goal.
 
 ```python
-def validate_reward_function(reward_fn, env, task):
+def validate_reward_function(reward_fn, test_states: list) -> dict:
     """Check if generated reward has good properties"""
     
     validation_results = {}
     
-    # Test informativeness
-    states = collect_random_states(env, 100)
-    rewards = [reward_fn(s) for s in states]
-    variance = compute_variance(rewards)
-    validation_results['informative'] = variance > threshold
+    # Test informativeness: rewards should vary
+    rewards = [reward_fn(s) for s in test_states]
+    variance = sum((r - sum(rewards)/len(rewards))**2 for r in rewards) / len(rewards)
+    validation_results['informative'] = variance > 0.1
     
-    # Test stability
-    similar_pairs = get_similar_state_pairs(states, similarity=0.9)
-    reward_diffs = [abs(reward_fn(s1) - reward_fn(s2)) 
-                    for s1, s2 in similar_pairs]
-    max_diff = max(reward_diffs)
-    validation_results['stable'] = max_diff < stability_threshold
+    # Test stability: similar states get similar rewards
+    similar_pairs = [(test_states[i], test_states[i+1]) for i in range(len(test_states)-1)]
+    reward_diffs = [abs(reward_fn(s1) - reward_fn(s2)) for s1, s2 in similar_pairs]
+    max_diff = max(reward_diffs) if reward_diffs else 0
+    validation_results['stable'] = max_diff < 1.0
     
-    # Test feasibility
-    test_agent = SimpleAgent()
-    success_rate = test_agent.solve_task(env, reward_fn, max_steps=100)
-    validation_results['feasible'] = success_rate > 0.1
+    # Test feasibility: rewards are in reasonable range
+    validation_results['feasible'] = all(-1000 < r < 1000 for r in rewards)
     
     return validation_results
 ```
@@ -261,46 +276,76 @@ def validate_reward_function(reward_fn, env, task):
 Generated rewards can be refined through interaction with RL results:
 
 ```python
+import asyncio
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
+
+
 class IterativeRewardRefinement:
-    def __init__(self, llm, rl_trainer):
-        self.llm = llm
-        self.rl_trainer = rl_trainer
+    """Refine generated rewards iteratively based on performance"""
+    
+    def __init__(self) -> None:
+        self.llm_agent = Agent(
+            client=OpenAIChatClient(),
+            name="RewardRefiner",
+            instructions="Analyze reward performance and suggest improvements.",
+        )
         self.refinement_history = []
     
-    def refine(self, initial_reward, env, task, num_refinements=3):
+    async def refine(
+        self, 
+        initial_reward: str, 
+        performance_score: float,
+        failure_analysis: str,
+        num_refinements: int = 3
+    ) -> str:
+        """Iteratively improve reward based on performance feedback"""
+        
         current_reward = initial_reward
         
         for iteration in range(num_refinements):
-            # Train agent with current reward
-            agent = self.rl_trainer.train(env, current_reward)
-            performance = self.rl_trainer.evaluate(agent, env)
-            
-            if performance < performance_threshold:
-                # Ask LLM to improve
-                prompt = f"""
-                Current reward function:
-                {current_reward}
-                
-                Achieved performance: {performance}
-                
-                This isn't good enough. The agent {describe_failure_mode(agent)}.
-                
-                How could we improve the reward function?
-                Provide an improved version.
-                """
-                
-                improved = self.llm.generate_code(prompt)
-                current_reward = improved
-                self.refinement_history.append({
-                    'iteration': iteration,
-                    'old_performance': performance,
-                    'refinement': improved
-                })
-            else:
+            if performance_score > 0.9:
                 # Good enough, stop
                 break
+            
+            # Ask LLM to improve
+            prompt = f"""
+            Current reward function:
+            {current_reward}
+            
+            Achieved performance: {performance_score:.2f}
+            
+            Issues observed:
+            {failure_analysis}
+            
+            How could we improve the reward function to fix these issues?
+            Provide an improved version.
+            """
+            
+            improved = await self.llm_agent.run(prompt)
+            self.refinement_history.append({
+                'iteration': iteration,
+                'old_performance': performance_score,
+                'refinement': improved
+            })
+            
+            current_reward = improved
         
         return current_reward
+
+
+async def main() -> None:
+    refiner = IterativeRewardRefinement()
+    result = await refiner.refine(
+        initial_reward="reward = blocks_stacked * 10",
+        performance_score=0.65,
+        failure_analysis="Agent builds unstable towers that collapse"
+    )
+    print(f"Refined reward: {result}")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 ---
