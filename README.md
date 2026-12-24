@@ -6,6 +6,21 @@ This is not just study notes. This is a **comprehensive, battle-tested resource*
 
 ---
 
+## ✨ What Makes This Resource Unique
+
+🔴 **ALL CODE EXAMPLES NOW USE MICROSOFT AGENT FRAMEWORK (MAF)** ✨
+
+NOT AutoGen (the old library)—this is the **current, production-ready, Microsoft-endorsed agent framework** that companies are using in 2025.
+
+✅ **100+ examples use MAF patterns**: Async/await, OpenAIChatClient, @tool decorators, AgentSession  
+✅ **Follows official Microsoft docs**: https://learn.microsoft.com/en-us/agent-framework/  
+✅ **Interview-ready code**: All examples are production patterns, not pseudo-code  
+✅ **Properly typed and documented**: Using Pydantic, type hints, and docstrings  
+
+**Why MAF?** It's the successor to both Semantic Kernel and AutoGen—combining their strengths into a modern, enterprise-ready framework. Learning MAF now shows you understand current industry standards.
+
+---
+
 ## 🎯 What You Get
 
 ### 📚 27 Comprehensive Learning Modules (~200KB)
@@ -46,8 +61,9 @@ Every major concept includes practical, **production-ready Python implementation
 - ✅ **Copy-paste ready** – Run immediately in your projects
 
 **📖 Official Resources**:
-- [Microsoft Agent Framework Documentation](https://microsoft.github.io/autogen/)
-- [AutoGen GitHub Repository](https://github.com/microsoft/autogen)
+- **[Microsoft Agent Framework (MAF) Official Docs](https://learn.microsoft.com/en-us/agent-framework/)** ← Start here for official patterns
+- [MAF GitHub Repository](https://github.com/microsoft/agent-framework)
+- [Python MAF Samples](https://github.com/microsoft/agent-framework/tree/main/python/samples)
 - [Running Agents Guide](./agents/README.md) – In this repository
 
 ---
@@ -119,11 +135,11 @@ Interviewers love hearing: "In production systems like medical AI..."
 
 ### Official Resources
 
-📖 **[Microsoft Agent Framework Docs](https://microsoft.github.io/autogen/)**
+📖 **[Microsoft Agent Framework Official Docs](https://learn.microsoft.com/en-us/agent-framework/)** ← All patterns, tools, and best practices
 
-🔗 **[AutoGen on GitHub](https://github.com/microsoft/autogen)**
+🔗 **[MAF GitHub Repository](https://github.com/microsoft/agent-framework)** ← Source code and samples
 
-💻 **[Running Agents Locally](./agents/README.md)**
+💻 **[Running Agents Locally](./agents/README.md)** ← How to run the agents in this repo
 
 ---
 
