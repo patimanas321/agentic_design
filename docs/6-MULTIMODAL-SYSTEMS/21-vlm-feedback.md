@@ -11,49 +11,66 @@ Vision-language models can evaluate images and provide feedback for improvement.
 ## 🎯 Feedback-Driven Image Generation
 
 ```python
-class FeedbackDrivenGeneration:
-    def __init__(self, generator, vlm):
-        self.generator = generator  # Image generation model
-        self.vlm = vlm  # Vision-language model for evaluation
+from autogen import AssistantAgent, GroupChat, GroupChatManager
+
+# Feedback-driven image generation using MAF
+class FeedbackDrivenGenerationMAF:
+    def __init__(self):
+        # Generator creates images
+        self.generator = AssistantAgent(
+            name="ImageGenerator",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Generate images from text descriptions."
+        )
+        
+        # Evaluator provides feedback
+        self.evaluator = AssistantAgent(
+            name="Evaluator",
+            llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
+            system_message="Evaluate images against descriptions. Identify issues and suggest improvements."
+        )
+        
+        # Refiner coordinates improvements
+        self.refiner = AssistantAgent(
+            name="Refiner",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Coordinate refinement based on evaluator feedback."
+        )
     
-    def generate_with_feedback(self, description, max_iterations=3):
-        """Generate, evaluate, and refine"""
+    def generate_with_feedback(self, description: str, max_iterations: int = 3):
+        # Create iterative feedback loop
+        groupchat = GroupChat(
+            agents=[self.generator, self.evaluator, self.refiner],
+            messages=[],
+            max_round=max_iterations * 2,
+        )
         
-        image = self.generator.generate(description)
+        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         
-        for iteration in range(max_iterations):
-            # Get feedback from VLM
-            feedback = self.vlm.provide_feedback(image, description)
-            
-            if feedback["quality"] > 0.9:
-                # Good enough
-                return image
-            
-            # Generate refinement
-            refinement_prompt = f"""
-            Current description: {description}
-            What's wrong: {feedback['issues']}
-            How to fix: {feedback['suggestions']}
-            """
-            
-            image = self.generator.inpaint(image, refinement_prompt)
+        # Start generation with feedback loop - all agents' chat_messages track iterations
+        self.generator.initiate_chat(
+            manager,
+            message=f"Generate image from: {description}\nThen iteratively refine based on feedback."
+        )
         
-        return image
+        return {
+            "generation_history": self.generator.chat_messages,
+            "evaluation_history": self.evaluator.chat_messages,
+            "final_result": self.refiner.chat_messages[-1]['content'] if self.refiner.chat_messages else None
+        }
     
-    def evaluate_fitness(self, image, description):
-        """Score how well image matches description"""
-        
-        requirements = parse_requirements(description)
-        matches = 0
-        
-        for req in requirements:
-            question = f"Does this image have {req}?"
-            answer = self.vlm.answer_question(image, question)
-            
-            if "yes" in answer.lower():
-                matches += 1
-        
-        return matches / len(requirements)
+    def evaluate_fitness(self, description: str, image_quality_score: float):
+        # Evaluate how well image matches description
+        self.evaluator.receive_message({
+            "role": "user",
+            "content": f"Description: {description}\nQuality Score: {image_quality_score}\nAssess fitness."
+        })
+        return self.evaluator.chat_messages[-1]['content'] if self.evaluator.chat_messages else "Evaluated"
+
+# Example
+feedback_gen = FeedbackDrivenGenerationMAF()
+result = feedback_gen.generate_with_feedback("A sunset over mountains with water reflection", max_iterations=3)
+fitness = feedback_gen.evaluate_fitness("Mountain sunset", 0.85)
 ```
 
 ---

@@ -19,78 +19,66 @@ Smart parking systems use autonomous agents to solve the problem of finding, res
 **Payment Agents**: Handle transactions and enforcement.
 
 ```python
-class ParkingSystem:
+from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
+
+# Smart parking system using MAF
+class SmartParkingSystemMAF:
     def __init__(self):
-        self.lot_monitor = LotMonitoringAgent()
-        self.router = RoutingAgent()
-        self.coordinator = CoordinationAgent()
-        self.payment = PaymentAgent()
-    
-    def handle_parking_request(self, driver_id, location, duration):
-        """Coordinate parking for driver"""
-        
-        # 1. Find available spots
-        available = self.lot_monitor.find_available_spots(location)
-        
-        if not available:
-            return self.handle_no_spots(driver_id)
-        
-        # 2. Route to best spot
-        best_spot = self.router.select_best_spot(
-            driver_id,
-            available,
-            optimize_for="time" or "cost"
+        # Lot monitoring agent
+        self.lot_monitor = AssistantAgent(
+            name="LotMonitor",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Monitor parking lot occupancy. Track available spots and their characteristics."
         )
         
-        # 3. Reserve
-        reservation = self.coordinator.reserve_spot(best_spot, driver_id, duration)
+        # Routing agent
+        self.router = AssistantAgent(
+            name="RoutingAgent",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Route drivers to optimal parking spots based on location, cost, and preferences."
+        )
         
-        # 4. Guide driver
-        route = self.router.generate_route(driver_id, best_spot)
+        # Coordinator manages reservations
+        self.coordinator = AssistantAgent(
+            name="Coordinator",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Coordinate parking reservations and allocate spots."
+        )
         
-        # 5. Setup payment
-        payment_plan = self.payment.create_plan(best_spot, duration)
+        # Payment agent
+        self.payment_agent = AssistantAgent(
+            name="PaymentAgent",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Calculate and process parking payments."
+        )
+    
+    def handle_parking_request(self, driver_id: str, location: str, duration_hours: int):
+        # Create multi-agent coordination system
+        groupchat = GroupChat(
+            agents=[self.lot_monitor, self.router, self.coordinator, self.payment_agent],
+            messages=[],
+            max_round=6,
+        )
+        
+        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+        
+        # Start parking coordination - all agents' chat_messages track process
+        self.lot_monitor.initiate_chat(
+            manager,
+            message=f"Driver {driver_id} requesting parking in {location} for {duration_hours} hours.\n"
+                   f"Find available spot, route driver, reserve, and setup payment."
+        )
         
         return {
-            "spot": best_spot,
-            "route": route,
-            "cost": payment_plan,
-            "reservation": reservation
+            "monitoring_history": self.lot_monitor.chat_messages,
+            "routing_history": self.router.chat_messages,
+            "coordination_history": self.coordinator.chat_messages,
+            "payment_info": self.payment_agent.chat_messages[-1]['content'] if self.payment_agent.chat_messages else None
         }
 
-class LotMonitoringAgent:
-    def __init__(self):
-        self.sensors = {}  # Camera and occupancy sensors
-        self.lot_state = {}
-    
-    def monitor_lot(self):
-        """Continuously monitor parking availability"""
-        
-        while True:
-            # Update from sensors
-            for sensor_id, sensor in self.sensors.items():
-                spot_id = sensor.spot_id
-                occupied = sensor.is_occupied()
-                
-                self.lot_state[spot_id] = {
-                    "occupied": occupied,
-                    "last_checked": time.time()
-                }
-            
-            # Publish state
-            self.publish_lot_state()
-            
-            time.sleep(5)  # Update every 5 seconds
-    
-    def find_available_spots(self, location):
-        """Find open spots in area"""
-        
-        available = []
-        for spot_id, state in self.lot_state.items():
-            if spot_id.startswith(location) and not state["occupied"]:
-                available.append(spot_id)
-        
-        return available
+# Example
+parking_system = SmartParkingSystemMAF()
+result = parking_system.handle_parking_request("driver_123", "downtown", 2)
 ```
 
 ---

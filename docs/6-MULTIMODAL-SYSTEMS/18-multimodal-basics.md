@@ -23,38 +23,55 @@ Unlike traditional computer vision which extracts low-level features (edges, obj
 **Image Comparison**: Compare images and identify differences
 
 ```python
-class VLM:
+from autogen import AssistantAgent, ConversableAgent
+
+# Vision-Language Model agent using MAF
+class VLMAgentMAF:
     def __init__(self):
-        self.model = load_pretrained_vlm()
+        self.vlm_agent = AssistantAgent(
+            name="VisionAnalyzer",
+            llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
+            system_message="You are a vision-language model expert. Answer questions about images, generate captions, locate objects, compare images."
+        )
     
-    def answer_question(self, image, question):
-        """Answer question about image"""
-        # Examples:
-        # Q: "What's the main object in this image?"
-        # A: "A cat sitting on a chair"
-        
-        answer = self.model.vqa(image, question)
-        return answer
+    def answer_question(self, image_desc: str, question: str):
+        # Answer question about image via chat_messages
+        self.vlm_agent.receive_message({
+            "role": "user",
+            "content": f"Image: {image_desc}\n\nQuestion: {question}"
+        })
+        return self.vlm_agent.chat_messages[-1]['content'] if self.vlm_agent.chat_messages else "Analyzed"
     
-    def caption_image(self, image):
-        """Generate description of image"""
-        
-        caption = self.model.generate_caption(image)
-        return caption
+    def caption_image(self, image_desc: str):
+        # Generate description of image
+        self.vlm_agent.receive_message({
+            "role": "user",
+            "content": f"Image: {image_desc}\n\nGenerate a natural language caption for this image."
+        })
+        return self.vlm_agent.chat_messages[-1]['content'] if self.vlm_agent.chat_messages else "No caption"
     
-    def locate_object(self, image, description):
-        """Find object in image matching description"""
-        # Description: "red button"
-        # Returns: bounding box coordinates
-        
-        bbox = self.model.grounding(image, description)
-        return bbox
+    def locate_object(self, image_desc: str, object_description: str):
+        # Find object in image
+        self.vlm_agent.receive_message({
+            "role": "user",
+            "content": f"Image: {image_desc}\n\nLocate this: {object_description}. Return coordinates."
+        })
+        return self.vlm_agent.chat_messages[-1]['content'] if self.vlm_agent.chat_messages else "Not found"
     
-    def compare_images(self, image1, image2):
-        """Identify differences between images"""
-        
-        differences = self.model.compare(image1, image2)
-        return differences
+    def compare_images(self, image1_desc: str, image2_desc: str):
+        # Identify differences between images
+        self.vlm_agent.receive_message({
+            "role": "user",
+            "content": f"Image 1: {image1_desc}\nImage 2: {image2_desc}\n\nWhat are the differences?"
+        })
+        return self.vlm_agent.chat_messages[-1]['content'] if self.vlm_agent.chat_messages else "No differences found"
+
+# Example usage
+vlm = VLMAgentMAF()
+answer = vlm.answer_question("Photo of a cat on a chair", "What's the main object?")
+caption = vlm.caption_image("Image of a person working at desk")
+location = vlm.locate_object("Room with furniture", "Where is the red button?")
+diffs = vlm.compare_images("Original image", "Modified image")
 ```
 
 ---
@@ -82,22 +99,28 @@ You don't typically train VLMs from scratch—they're enormous and require massi
 **Prompting**: Use zero-shot or few-shot prompting to guide the VLM toward desired behavior.
 
 ```python
-def use_pretrained_vlm():
-    # Load a pre-trained model
-    from transformers import AutoModel, AutoProcessor
+from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
+
+# Using pretrained VLM with MAF
+class PretrainedVLMMAF:
+    def __init__(self):
+        self.vl_model = AssistantAgent(
+            name="PretrainedVLM",
+            llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
+            system_message="You are using a pretrained vision-language model for image understanding."
+        )
     
-    model_name = "openai/clip-vit-base-patch32"
-    model = AutoModel.from_pretrained(model_name)
-    processor = AutoProcessor.from_pretrained(model_name)
-    
-    # Use for inference
-    image = load_image("example.jpg")
-    text = "a photo of a cat"
-    
-    inputs = processor(text, image, return_tensors="pt")
-    outputs = model(**inputs)
-    
-    return outputs.logits_per_image
+    def load_and_use_model(self, task_desc: str, image_desc: str):
+        # Load model and perform inference via agent reasoning
+        self.vl_model.receive_message({
+            "role": "user",
+            "content": f"Task: {task_desc}\nImage: {image_desc}\nProvide analysis."
+        })
+        return self.vl_model.chat_messages[-1]['content'] if self.vl_model.chat_messages else "Analysis complete"
+
+# Example
+vlm = PretrainedVLMMAF()
+result = vlm.load_and_use_model("VQA", "Image: cat on chair")
 ```
 
 ---
@@ -113,27 +136,55 @@ def use_pretrained_vlm():
 **Reasoning Depth**: VLMs work best for straightforward visual understanding, not deep multi-step reasoning.
 
 ```python
-def handle_vlm_limitations():
-    # Hallucination: Cross-verify important facts
-    answer1 = vlm.answer_question(image, "What color is the car?")
-    answer2 = vlm.answer_question(image, "Describe the car's appearance")
+from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
+
+# Handling VLM limitations with MAF
+class VLMLimitationHandler:
+    def __init__(self):
+        self.hallucination_checker = AssistantAgent(
+            name="HallucinationChecker",
+            llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
+            system_message="Cross-verify VLM answers to detect hallucinations."
+        )
+        
+        self.domain_specialist = AssistantAgent(
+            name="DomainSpecialist",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Handle specialized domains where general VLMs fail."
+        )
     
-    if "blue" in answer1 and "blue" in answer2:
-        # Confident
-        color = "blue"
-    else:
-        # Uncertain, ask human
-        color = ask_human()
+    def handle_hallucination(self, answer1: str, answer2: str):
+        # Cross-verify answers via GroupChat
+        groupchat = GroupChat(
+            agents=[self.hallucination_checker],
+            messages=[],
+            max_round=2,
+        )
+        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+        
+        self.hallucination_checker.initiate_chat(
+            manager,
+            message=f"Answer 1: {answer1}\nAnswer 2: {answer2}\nAre these consistent or is there hallucination?"
+        )
+        
+        return self.hallucination_checker.chat_messages[-1]['content'] if self.hallucination_checker.chat_messages else "Unknown"
     
-    # Small objects: Use image region
-    region = extract_region(image, coordinates=(x1, y1, x2, y2))
-    answer = vlm.answer_question(region, "What is this object?")
-    
-    # Specialized domains: Use domain-specific models
-    if domain == "medical":
-        model = load_medical_vision_model()
-    else:
-        model = load_general_vlm()
+    def handle_specialized_domain(self, domain: str, image_desc: str, query: str):
+        # Route to domain-specific handling
+        self.domain_specialist.receive_message({
+            "role": "user",
+            "content": f"Domain: {domain}\nImage: {image_desc}\nQuery: {query}\nUse domain knowledge."
+        })
+        return self.domain_specialist.chat_messages[-1]['content'] if self.domain_specialist.chat_messages else "No answer"
+
+# Example: Detect hallucinations
+handler = VLMLimitationHandler()
+answer1 = "The car is blue"
+answer2 = "The vehicle appears blue"
+consistency = handler.handle_hallucination(answer1, answer2)
+
+# Handle medical imaging
+medical_answer = handler.handle_specialized_domain("medical", "X-ray image", "Identify abnormalities")
 ```
 
 ---

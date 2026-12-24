@@ -23,57 +23,58 @@ Similar to the ReAct pattern, WebVoyager cycles through:
 **Observation**: See what changed. Did my click work?
 
 ```python
-class WebVoyager:
-    def __init__(self, browser, vLM):
-        self.browser = browser
-        self.vLM = vLM  # Vision-language model
-        self.action_history = []
+from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
+
+# WebVoyager using MAF for autonomous web navigation
+class WebVoyagerMAF:
+    def __init__(self):
+        # Vision agent understands screenshots
+        self.vision_agent = AssistantAgent(
+            name="VisionAnalyzer",
+            llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
+            system_message="Analyze screenshots and describe page state, elements, and possible actions."
+        )
+        
+        # Reasoning agent decides actions
+        self.reasoning_agent = AssistantAgent(
+            name="ReasoningAgent",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Given page state and goal, decide what action to take. Think through it step by step."
+        )
+        
+        # Executor performs actions
+        self.executor = UserProxyAgent(
+            name="BrowserExecutor",
+            human_input_mode="NEVER",
+            code_execution_config={"work_dir": "tmp"}
+        )
     
-    def navigate_to_goal(self, goal, max_steps=50):
-        for step in range(max_steps):
-            # Observation
-            screenshot = self.browser.take_screenshot()
-            page_elements = self.browser.get_elements()
-            
-            # Thought
-            reasoning = self.vLM.reason(
-                f"Goal: {goal}\n"
-                f"Current page:\n{self.describe_page(screenshot, page_elements)}\n"
-                f"Actions taken so far: {len(self.action_history)}\n"
-                f"What should I do next?"
-            )
-            
-            # Action
-            if reasoning.action_type == "click":
-                self.browser.click_element(reasoning.target_element)
-            elif reasoning.action_type == "type":
-                self.browser.type_in_element(reasoning.target_element, reasoning.text)
-            elif reasoning.action_type == "scroll":
-                self.browser.scroll(reasoning.direction)
-            elif reasoning.action_type == "submit":
-                return reasoning.result
-            
-            self.action_history.append({
-                "thought": reasoning.thought,
-                "action": reasoning.action_type,
-                "step": step
-            })
-            
-            # Check if goal is reached
-            if self.check_goal_reached(goal, screenshot):
-                return self.extract_result()
+    def navigate_to_goal(self, goal: str, max_steps: int = 50):
+        # Create GroupChat for coordinated web navigation
+        groupchat = GroupChat(
+            agents=[self.vision_agent, self.reasoning_agent, self.executor],
+            messages=[],
+            max_round=max_steps,
+        )
         
-        return "Max steps reached"
-    
-    def describe_page(self, screenshot, elements):
-        """Create a description of the current page"""
-        description = self.vLM.caption_image(screenshot)
+        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         
-        elements_desc = "Clickable elements:\n"
-        for elem in elements:
-            elements_desc += f"- {elem['type']}: {elem['text']}\n"
+        # Start navigation - all agents' chat_messages track progress
+        self.vision_agent.initiate_chat(
+            manager,
+            message=f"Goal: {goal}\nTake screenshot and describe current page state."
+        )
         
-        return description + "\n" + elements_desc
+        # Return full navigation history from chat_messages
+        return {
+            "vision_history": self.vision_agent.chat_messages,
+            "reasoning_history": self.reasoning_agent.chat_messages,
+            "result": self.vision_agent.chat_messages[-1]['content'] if self.vision_agent.chat_messages else None
+        }
+
+# Example: Navigate web to book flight
+voyager = WebVoyagerMAF()
+result = voyager.navigate_to_goal("Book a one-way flight from NYC to LA for tomorrow")
 ```
 
 ---
@@ -87,33 +88,45 @@ WebVoyager can learn reusable skills for common web patterns:
 Once learned, skills can be reused. If the agent needs to "search for a hotel", it can apply its "search" skill rather than re-learning.
 
 ```python
-class SkillLibrary:
+from autogen import AssistantAgent, ConversableAgent, GroupChat, GroupChatManager
+
+# Skill learning and reuse with MAF
+class SkillLibraryMAF:
     def __init__(self):
-        self.skills = {}
-    
-    def register_skill(self, name, steps):
-        """Register a learned skill"""
-        self.skills[name] = {
-            'steps': steps,
-            'success_count': 0,
-            'failure_count': 0
-        }
-    
-    def apply_skill(self, name, context):
-        """Execute a learned skill in new context"""
-        skill = self.skills[name]
+        # Skill learner discovers reusable patterns
+        self.skill_learner = AssistantAgent(
+            name="SkillLearner",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Learn reusable skills from successful action sequences. Register them for future use."
+        )
         
-        for step in skill['steps']:
-            # Adapt step to current context
-            adapted_step = self.adapt_step(step, context)
-            self.execute(adapted_step)
+        # Skill applier adapts skills to new contexts
+        self.skill_applier = AssistantAgent(
+            name="SkillApplier",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Apply learned skills to new web navigation tasks. Adapt them to current page context."
+        )
     
-    def adapt_step(self, step, context):
-        """Modify skill step to work in new context"""
-        # Example: skill says "click first search button"
-        # Adapt to: find search button in current page
-        
-        return adapted_step
+    def register_skill(self, skill_name: str, action_steps: list):
+        # Store skill via agent's reasoning
+        self.skill_learner.receive_message({
+            "role": "user",
+            "content": f"Register skill '{skill_name}' with these steps: {action_steps}"
+        })
+        return self.skill_learner.chat_messages[-1]['content'] if self.skill_learner.chat_messages else "Registered"
+    
+    def apply_skill(self, skill_name: str, context: str):
+        # Apply learned skill to new context via agent reasoning
+        self.skill_applier.receive_message({
+            "role": "user",
+            "content": f"Apply skill '{skill_name}' to this context: {context}"
+        })
+        return self.skill_applier.chat_messages[-1]['content'] if self.skill_applier.chat_messages else "Applied"
+
+# Example: Register "search" skill from successful flight booking, then reuse for hotel booking
+skill_lib = SkillLibraryMAF()
+skill_lib.register_skill("web_search", ["Fill search field", "Press Enter", "Wait for results"])
+skill_lib.apply_skill("web_search", "Currently on hotel booking site")
 ```
 
 ---
@@ -123,26 +136,45 @@ class SkillLibrary:
 WebVoyager must handle failures gracefully:
 
 ```python
-def handle_web_agent_error(agent, error_type):
-    if error_type == "element_not_found":
-        # Try alternative navigation
-        agent.scroll_to_find_element()
+from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
+
+# Error recovery and robustness using MAF
+def handle_web_agent_errors():
+    # Error detector identifies failure types
+    error_detector = AssistantAgent(
+        name="ErrorDetector",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="Detect web navigation errors: missing elements, timeouts, page changes, CAPTCHAs, login requirements."
+    )
     
-    elif error_type == "timeout":
-        # Wait longer for dynamic content
-        agent.wait(5)
+    # Recovery specialist handles different error types
+    recovery_specialist = AssistantAgent(
+        name="RecoverySpecialist",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="Recovery strategies: scroll to find elements, wait for dynamic content, re-evaluate goals, escalate blockers."
+    )
     
-    elif error_type == "unexpected_page":
-        # Page changed unexpectedly, recalibrate
-        agent.re_evaluate_goal()
+    # Executor performs recovery actions
+    executor = UserProxyAgent(name="executor", human_input_mode="NEVER")
     
-    elif error_type == "captcha":
-        # Can't proceed, escalate
-        return "CAPTCHA_REQUIRED"
+    # Create error handling workflow
+    groupchat = GroupChat(
+        agents=[error_detector, recovery_specialist, executor],
+        messages=[],
+        max_round=4,
+    )
     
-    elif error_type == "login_required":
-        # Needs authentication
-        return "LOGIN_REQUIRED"
+    return GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+
+# Use error handling in web navigation
+error_handler = handle_web_agent_errors()
+error_detector = error_handler.agents[0]
+
+# When error occurs, start error recovery via chat_messages
+error_detector.initiate_chat(
+    error_handler,
+    message="Error detected: 'element not found'. Page screenshot shows dynamic content that hasn't loaded."
+)
 ```
 
 ---

@@ -19,42 +19,54 @@ Google's ADK is a comprehensive toolkit for building agents that interact with w
 **Skill Library**: Pre-built skills for common web interactions (login, search, navigate, extract).
 
 ```python
-from google.agents.adk import Agent, BrowserTool, VisualAnalyzer
+from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
 
-class ADKWebAgent:
+# Google ADK Agent Dynamics Kit simulation using MAF
+class ADKWebAgentMAF:
     def __init__(self):
-        self.browser = BrowserTool()
-        self.analyzer = VisualAnalyzer()
-        self.agent = Agent()
+        # Vision analyzer agent
+        self.analyzer = AssistantAgent(
+            name="VisualAnalyzer",
+            llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
+            system_message="Analyze screenshots and identify actions to take."
+        )
+        
+        # Decision agent
+        self.decision_agent = AssistantAgent(
+            name="DecisionAgent",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Decide what browser action to take based on analysis."
+        )
+        
+        # Executor agent
+        self.executor = UserProxyAgent(
+            name="BrowserExecutor",
+            human_input_mode="NEVER",
+            code_execution_config={"work_dir": "tmp"}
+        )
     
-    def run_task(self, goal):
-        """Execute a web task using ADK"""
+    def run_task(self, goal: str):
+        # Create multi-agent web navigation system
+        groupchat = GroupChat(
+            agents=[self.analyzer, self.decision_agent, self.executor],
+            messages=[],
+            max_round=10,
+        )
         
-        # Navigate to starting point
-        self.browser.navigate("https://example.com")
+        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         
-        # Main loop
-        for step in range(50):
-            # Capture and analyze
-            screenshot = self.browser.take_screenshot()
-            analysis = self.analyzer.analyze(screenshot, goal)
-            
-            # Decide action
-            action = self.agent.decide_action(analysis)
-            
-            # Execute
-            if action.type == "click":
-                self.browser.click(action.element)
-            elif action.type == "type":
-                self.browser.type_text(action.text)
-            elif action.type == "complete":
-                return action.result
-            
-            # Safety limit
-            if step > 50:
-                break
+        # Start web task
+        self.analyzer.initiate_chat(
+            manager,
+            message=f"Goal: {goal}\nTake screenshot and analyze the current web page."
+        )
         
-        return "Task incomplete"
+        # Return full chat history
+        return self.analyzer.chat_messages
+
+# Example
+adk_agent = ADKWebAgentMAF()
+result = adk_agent.run_task("Book a flight from NYC to LA")
 ```
 
 ---
@@ -64,34 +76,48 @@ class ADKWebAgent:
 ADK encourages building reusable skills:
 
 ```python
-class ADKSkills:
-    @staticmethod
-    def skill_search(browser, query):
-        """Skill: Search for something"""
-        browser.click_element("search_box")
-        browser.type_text(query)
-        browser.press_key("Enter")
-        browser.wait_for_results()
+from autogen import AssistantAgent
+
+# ADK Skills library using MAF
+class ADKSkillsLibraryMAF:
+    def __init__(self):
+        self.skills_agent = AssistantAgent(
+            name="SkillsExecutor",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Execute reusable web skills: search, login, extract_table, etc."
+        )
     
     @staticmethod
-    def skill_login(browser, username, password):
-        """Skill: Log into a site"""
-        browser.click_element("login_button")
-        browser.click_element("username_field")
-        browser.type_text(username)
-        browser.click_element("password_field")
-        browser.type_text(password)
-        browser.press_key("Enter")
+    def skill_search(agent, query: str):
+        # Execute search skill
+        agent.receive_message({
+            "role": "user",
+            "content": f"Execute search skill with query: {query}"
+        })
+        return agent.chat_messages[-1]['content'] if agent.chat_messages else "Searched"
     
     @staticmethod
-    def skill_extract_table(browser):
-        """Skill: Extract data from table"""
-        rows = browser.find_all("table row")
-        data = []
-        for row in rows:
-            cells = row.find_all("td")
-            data.append([cell.text for cell in cells])
-        return data
+    def skill_login(agent, username: str, password: str):
+        # Execute login skill
+        agent.receive_message({
+            "role": "user",
+            "content": f"Execute login skill with credentials. Username: {username}"
+        })
+        return agent.chat_messages[-1]['content'] if agent.chat_messages else "Logged in"
+    
+    @staticmethod
+    def skill_extract_table(agent):
+        # Execute table extraction skill
+        agent.receive_message({
+            "role": "user",
+            "content": "Execute extract_table skill to get all data from current table"
+        })
+        return agent.chat_messages[-1]['content'] if agent.chat_messages else "No data"
+
+# Example
+skills = ADKSkillsLibraryMAF()
+result = skills.skill_search(skills.skills_agent, "flights to LA")
+table_data = skills.skill_extract_table(skills.skills_agent)
 ```
 
 ---

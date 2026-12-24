@@ -21,34 +21,58 @@ The LLM must understand what the environment offers:
 **Task Goal**: What should the agent achieve?
 
 ```python
-def analyze_environment_for_reward_generation(env):
-    env_analysis = {
-        "state_space": extract_state_description(env),
-        "action_space": extract_action_description(env),
-        "task_goal": task_description,
-        "environment_code": env.get_source_code(),
-        "constraints": extract_constraints(env)
-    }
-    return env_analysis
+from autogen import AssistantAgent, UserProxyAgent
 
-def generate_reward_function(analysis, llm):
-    prompt = f"""
-    Environment State Space: {analysis['state_space']}
-    Environment Actions: {analysis['action_space']}
-    Task Goal: {analysis['task_goal']}
-    Constraints: {analysis['constraints']}
+# Environment analysis and reward generation using MAF
+def analyze_and_generate_rewards(env_code: str, task_description: str):
+    # Agent specialized in environment analysis
+    analyzer = AssistantAgent(
+        name="EnvironmentAnalyzer",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You analyze RL environments and extract state/action spaces and constraints."
+    )
     
-    Design a reward function that will train an RL agent to achieve this goal.
-    Consider:
-    1. What behaviors should be encouraged?
-    2. What undesired behaviors should be discouraged?
-    3. What intermediate milestones might guide learning?
-    4. Are there safety or efficiency constraints?
+    # Agent specialized in reward function design
+    reward_designer = AssistantAgent(
+        name="RewardDesigner",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You design sophisticated reward functions that guide RL agents effectively."
+    )
     
-    Provide a Python function: def reward(state): return value
-    """
+    # User proxy to coordinate
+    coordinator = UserProxyAgent(name="coordinator", human_input_mode="NEVER")
     
-    return llm.generate_code(prompt)
+    # First: Analyze environment via chat_messages
+    coordinator.initiate_chat(
+        analyzer,
+        message=f"Environment Code:\n{env_code}\n\nAnalyze this environment's state/action space."
+    )
+    
+    # Extract analysis from analyzer's chat_messages
+    analysis = analyzer.chat_messages[-1]['content']
+    
+    # Second: Generate reward function
+    coordinator.initiate_chat(
+        reward_designer,
+        message=f"Task: {task_description}\n\nEnvironment Analysis:\n{analysis}\n\n"
+                f"Generate a reward function that encourages desired behaviors."
+    )
+    
+    # Extract reward from designer's chat_messages
+    reward_function = reward_designer.chat_messages[-1]['content']
+    
+    return {
+        "analysis": analysis,
+        "reward_function": reward_function,
+        "analysis_history": analyzer.chat_messages,
+        "design_history": reward_designer.chat_messages
+    }
+
+# Example usage
+result = analyze_and_generate_rewards(
+    env_code="class BlockStackEnv: ...",
+    task_description="Stack 5 blocks stably"
+)
 ```
 
 ---
@@ -70,27 +94,63 @@ LLMs typically generate rewards following recognizable patterns:
 The best rewards combine multiple patterns:
 
 ```python
-# Simple pattern: just completion
-def reward_completion_only(state):
-    if state.task_complete:
-        return 100
-    return 0
+from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
 
-# Better: progress + efficiency
-def reward_progress_and_efficiency(state):
-    progress = count_progress_toward_goal(state)
-    efficiency = -state.time_steps / 1000  # Penalty for taking time
-    return progress * 10 + efficiency
+# Reward pattern exploration and multi-factor reward design using MAF
 
-# Best: multi-factor
-def reward_comprehensive(state):
-    completion = 100 if state.task_complete else 0
-    progress = count_progress(state) * 5
-    efficiency = -(state.time_steps * 0.1)
-    safety = -count_collisions(state) * 10
-    exploration = num_new_states_visited(state) * 0.5
+def design_comprehensive_reward(env_description: str):
+    # Agent focused on completion rewards
+    completion_specialist = AssistantAgent(
+        name="CompletionSpecialist",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You design reward components that encourage task completion."
+    )
     
-    return completion + progress + efficiency + safety + exploration
+    # Agent focused on efficiency
+    efficiency_specialist = AssistantAgent(
+        name="EfficiencySpecialist",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You design efficiency rewards that minimize time/resources."
+    )
+    
+    # Agent focused on safety
+    safety_specialist = AssistantAgent(
+        name="SafetySpecialist",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You design penalties that prevent unsafe behaviors and constraint violations."
+    )
+    
+    # Integrator combines all factors
+    integrator = AssistantAgent(
+        name="Integrator",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You combine reward components from specialists into a comprehensive reward function."
+    )
+    
+    # Multi-agent reward design
+    groupchat = GroupChat(
+        agents=[completion_specialist, efficiency_specialist, safety_specialist, integrator],
+        messages=[],
+        max_round=6,
+    )
+    
+    manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+    
+    # Coordinate reward design through agents' chat_messages
+    integrator.initiate_chat(
+        manager,
+        message=f"Environment: {env_description}\n"
+                f"Design a comprehensive multi-factor reward that balances completion, efficiency, and safety."
+    )
+    
+    return {
+        "comprehensive_reward": integrator.chat_messages[-1]['content'] if integrator.chat_messages else None,
+        "design_history": integrator.chat_messages
+    }
+
+# Example
+reward_design = design_comprehensive_reward("Block stacking environment with 5 blocks")
+print(reward_design["comprehensive_reward"])
 ```
 
 ---

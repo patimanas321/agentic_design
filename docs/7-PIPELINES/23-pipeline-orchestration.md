@@ -27,52 +27,51 @@ As pipelines grow beyond sequential steps, orchestration becomes critical. How d
 ```
 
 ```python
-class PipelineDAG:
+from autogen import AssistantAgent, ConversableAgent, GroupChat, GroupChatManager
+from collections import deque
+
+# Pipeline DAG execution using MAF
+class PipelineDAGExecutorMAF:
     def __init__(self):
-        self.nodes = {}
-        self.edges = {}
+        self.executor = AssistantAgent(
+            name="DAGExecutor",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Execute pipeline DAGs respecting dependencies. Coordinate steps and merge results."
+        )
+        
+        self.dependency_tracker = AssistantAgent(
+            name="DependencyTracker",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Track step dependencies and determine execution order."
+        )
     
-    def add_step(self, name, func, inputs=None):
-        """Add step to DAG"""
-        self.nodes[name] = {
-            "func": func,
-            "inputs": inputs or []
+    def execute(self, dag_definition: str, initial_input: str):
+        # Create GroupChat for DAG execution coordination
+        groupchat = GroupChat(
+            agents=[self.executor, self.dependency_tracker],
+            messages=[],
+            max_round=10,
+        )
+        
+        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+        
+        # Start execution - agents coordinate via chat_messages
+        self.executor.initiate_chat(
+            manager,
+            message=f"DAG:\n{dag_definition}\n\nExecute with input: {initial_input}\nRespect all dependencies."
+        )
+        
+        return {
+            "execution_history": self.executor.chat_messages,
+            "results": self.executor.chat_messages[-1]['content'] if self.executor.chat_messages else None
         }
-    
-    def add_dependency(self, source, target):
-        """Add edge: source must complete before target"""
-        if source not in self.edges:
-            self.edges[source] = []
-        self.edges[source].append(target)
-    
-    def execute(self, initial_input):
-        """Execute DAG respecting dependencies"""
-        results = {}
-        completed = set()
-        
-        while len(completed) < len(self.nodes):
-            # Find steps ready to execute
-            ready = []
-            for step_name in self.nodes:
-                if step_name not in completed:
-                    # Check if dependencies are satisfied
-                    deps = self.nodes[step_name]["inputs"]
-                    if all(d in completed for d in deps):
-                        ready.append(step_name)
-            
-            # Execute ready steps
-            for step_name in ready:
-                step_func = self.nodes[step_name]["func"]
-                step_inputs = self.nodes[step_name]["inputs"]
-                
-                # Gather inputs
-                inputs = {name: results[name] for name in step_inputs}
-                
-                # Execute
-                results[step_name] = step_func(**inputs)
-                completed.add(step_name)
-        
-        return results
+
+# Example
+executor = PipelineDAGExecutorMAF()
+result = executor.execute(
+    "Step A -> Step B -> Step C, Step B parallel Step D",
+    "input_data"
+)
 ```
 
 ---
@@ -82,27 +81,49 @@ class PipelineDAG:
 Execute different branches based on data:
 
 ```python
-class ConditionalPipeline:
-    def execute(self, input_data):
-        """Execute with conditional branching"""
+from autogen import AssistantAgent, ConversableAgent, GroupChat, GroupChatManager
+
+# Conditional pipeline execution using MAF
+class ConditionalPipelineMAF:
+    def __init__(self):
+        self.classifier = AssistantAgent(
+            name="Classifier",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Classify input and route to appropriate pipeline."
+        )
         
-        # Classify input
-        input_type = self.classify(input_data)
+        self.executor = AssistantAgent(
+            name="Executor",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Execute the selected pipeline path."
+        )
+    
+    def execute(self, input_data: str):
+        # Create GroupChat for conditional execution
+        groupchat = GroupChat(
+            agents=[self.classifier, self.executor],
+            messages=[],
+            max_round=4,
+        )
         
-        if input_type == "simple":
-            # Quick path
-            return self.fast_pipeline(input_data)
+        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         
-        elif input_type == "complex":
-            # Thorough path
-            return self.thorough_pipeline(input_data)
+        # Start conditional execution - agents coordinate via chat_messages
+        self.classifier.initiate_chat(
+            manager,
+            message=f"Input: {input_data}\n"
+                   f"Classify complexity and route to: fast_pipeline (simple), thorough_pipeline (complex), or multi_path (uncertain)"
+        )
         
-        elif input_type == "uncertain":
-            # Try multiple paths
-            results = []
-            for path in [self.path_a, self.path_b, self.path_c]:
-                results.append(path(input_data))
-            return self.merge_results(results)
+        return {
+            "classification": self.classifier.chat_messages,
+            "execution": self.executor.chat_messages,
+            "result": self.executor.chat_messages[-1]['content'] if self.executor.chat_messages else None
+        }
+
+# Example
+conditional = ConditionalPipelineMAF()
+result = conditional.execute("Simple customer query: What are your hours?")
 ```
 
 ---

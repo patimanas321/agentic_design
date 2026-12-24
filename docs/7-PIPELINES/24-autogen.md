@@ -21,51 +21,66 @@ AutoGen is a framework for building multi-agent AI systems where agents have dis
 ## 🏗️ AutoGen Architecture
 
 ```python
-from autogen import ConversableAgent, GroupChat
+from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
 
-class ResearchTeam:
+# AutoGen research team using MAF
+class ResearchTeamMAF:
     def __init__(self):
-        # Define agents with roles
-        self.researcher = ConversableAgent(
+        # Research specialist agent
+        self.researcher = AssistantAgent(
             name="Researcher",
-            system_message="You are a thorough researcher. Find comprehensive information.",
-            llm_config={"model": "gpt-4"}
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="You are a thorough researcher. Find comprehensive information and cite sources."
         )
         
-        self.writer = ConversableAgent(
+        # Writing specialist agent
+        self.writer = AssistantAgent(
             name="Writer",
-            system_message="You are a skilled writer. Write clear, engaging content.",
-            llm_config={"model": "gpt-4"}
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="You are a skilled writer. Write clear, engaging, well-structured content."
         )
         
-        self.critic = ConversableAgent(
+        # Critical reviewer agent
+        self.critic = AssistantAgent(
             name="Critic",
-            system_message="You review content and suggest improvements.",
-            llm_config={"model": "gpt-4"}
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="You review content critically. Suggest improvements for accuracy and clarity."
         )
         
-        self.human = ConversableAgent(
-            name="Human",
-            human_input_mode="ALWAYS"
+        # User proxy for final approval
+        self.user = UserProxyAgent(
+            name="user",
+            human_input_mode="NEVER",
+            code_execution_config={"work_dir": "tmp"}
         )
     
-    def run_research_project(self, topic):
-        """Coordinate agents for research project"""
-        
-        # Create group chat
-        group_chat = GroupChat(
-            agents=[self.researcher, self.writer, self.critic, self.human],
+    def run_research_project(self, topic: str):
+        # Create multi-agent group chat
+        groupchat = GroupChat(
+            agents=[self.researcher, self.writer, self.critic, self.user],
             messages=[],
             max_round=10
         )
         
-        # Manager orchestrates the conversation
-        manager = GroupChatManager(group_chat)
+        # Create group chat manager
+        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         
-        # Start conversation
-        manager.chat(f"Research and write about {topic}")
+        # Start research conversation - all agents' chat_messages track progress
+        self.researcher.initiate_chat(
+            manager,
+            message=f"Research and write comprehensive content about: {topic}"
+        )
         
-        return group_chat.messages
+        return {
+            "research_history": self.researcher.chat_messages,
+            "writing_history": self.writer.chat_messages,
+            "critique_history": self.critic.chat_messages,
+            "final_output": self.writer.chat_messages[-1]['content'] if self.writer.chat_messages else None
+        }
+
+# Example
+team = ResearchTeamMAF()
+result = team.run_research_project("History of artificial intelligence")
 ```
 
 ---

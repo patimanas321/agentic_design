@@ -29,65 +29,72 @@ def check_plateau(fitness_history, patience=5):
 **Target Reached**: If performance exceeds a threshold, we're done. Example: "Agent can stack 5 blocks reliably, goal achieved."
 
 ```python
-def target_reached(best_performance, target_threshold):
-    return best_performance >= target_threshold
-```
+from autogen import AssistantAgent, ConversableAgent, GroupChat, GroupChatManager
+import time
 
-**Resource Exhaustion**: Stop when computational budget runs out (time, money, GPU hours).
+# Loop control with exit conditions using MAF
 
-```python
-def resource_check(start_time, max_duration, generation, max_generations):
-    elapsed = time.time() - start_time
-    if elapsed > max_duration:
-        return "time_limit"
-    if generation >= max_generations:
-        return "generation_limit"
-    return None
-```
-
-**Diminishing Returns**: If recent improvements are very small, it's not worth continuing.
-
-```python
-def diminishing_returns(fitness_history, min_improvement=0.1, window=5):
-    """Stop if improvements are too small"""
-    if len(fitness_history) < window + 1:
-        return False
+def create_exit_condition_checker():
+    # Exit condition checker agent
+    exit_checker = AssistantAgent(
+        name="ExitChecker",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You monitor optimization progress and determine when to stop based on: "
+                      "performance plateau, target reached, resource limits, or diminishing returns."
+    )
     
-    improvements = []
-    for i in range(len(fitness_history) - window, len(fitness_history)):
-        if i > 0:
-            improvement = fitness_history[i] - fitness_history[i-1]
-            improvements.append(improvement)
+    return exit_checker
+
+def controlled_eureka_loop(env_description: str, max_generations: int = 20, target_performance: float = 0.95):
+    # Exit condition checker
+    exit_checker = create_exit_condition_checker()
     
-    avg_improvement = sum(improvements) / len(improvements)
-    return avg_improvement < min_improvement
+    # Loop controller coordinates evolution
+    loop_controller = AssistantAgent(
+        name="LoopController",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You orchestrate the main Eureka loop: generate rewards, evaluate, evolve, check exit conditions."
+    )
+    
+    # Fitness tracker monitors performance
+    fitness_tracker = AssistantAgent(
+        name="FitnessTracker",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You track fitness scores across generations and report improvements."
+    )
+    
+    # Create coordinating group chat
+    groupchat = GroupChat(
+        agents=[loop_controller, exit_checker, fitness_tracker],
+        messages=[],
+        max_round=max_generations * 2,
+    )
+    
+    manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+    
+    # Start controlled loop - chat_messages track all decisions
+    start_time = time.time()
+    
+    loop_controller.initiate_chat(
+        manager,
+        message=f"Environment: {env_description}\n"
+                f"Run Eureka loop for max {max_generations} generations or until target {target_performance} is reached.\n"
+                f"Check exit conditions each generation and stop appropriately."
+    )
+    
+    return {
+        "loop_history": loop_controller.chat_messages,
+        "fitness_history": fitness_tracker.chat_messages,
+        "duration_seconds": time.time() - start_time
+    }
+
+# Example: Run controlled Eureka
+results = controlled_eureka_loop(
+    env_description="Block stacking with 5 blocks",
+    max_generations=20,
+    target_performance=0.95
+)
 ```
-
----
-
-## 🔄 Loop Management
-
-```python
-class ControlledEurekaLoop:
-    def __init__(self, config):
-        self.config = config
-        self.start_time = None
-        self.generation = 0
-        self.fitness_history = []
-        self.best_reward_found = None
-        self.best_fitness = -float('inf')
-    
-    def run(self, env, task):
-        """Main loop with proper control"""
-        self.start_time = time.time()
-        
-        # Phase 1: Initial generation
-        candidates = generate_initial_rewards(env, task)
-        
-        while True:
-            # Check exit conditions
-            exit_reason = self.check_exit_conditions()
-            if exit_reason:
                 self.log(f"Exiting Eureka: {exit_reason}")
                 return self.best_reward_found
             

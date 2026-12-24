@@ -19,52 +19,65 @@ The key innovation is **long-term persistent memory** that spans conversations:
 **Long-term Memory**: Your preferences, habits, goals, the assistant has learned about you.
 
 ```python
-class PersistentAssistant:
+from autogen import AssistantAgent, ConversableAgent, GroupChat, GroupChatManager
+
+# OpenClaw persistent assistant using MAF with memory management
+class PersistentAssistantMAF:
     def __init__(self):
-        self.short_term_memory = []  # Current conversation
-        self.medium_term_memory = []  # Recent interactions
-        self.long_term_memory = {}   # Learned preferences and patterns
+        # Main assistant agent with personalization
+        self.assistant = AssistantAgent(
+            name="PersonalAssistant",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="You are a persistent personal assistant. Remember user preferences and learn from each interaction."
+        )
+        
+        # Memory manager tracks interactions
+        self.memory_manager = AssistantAgent(
+            name="MemoryManager",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Manage assistant memory: short-term (current), medium-term (recent patterns), long-term (preferences)."
+        )
     
-    def learn_from_interaction(self, interaction):
-        """Extract learnings from each interaction"""
+    def learn_from_interaction(self, user_message: str):
+        # Create GroupChat for learning
+        groupchat = GroupChat(
+            agents=[self.assistant, self.memory_manager],
+            messages=[],
+            max_round=3,
+        )
         
-        # Add to short-term
-        self.short_term_memory.append(interaction)
+        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         
-        # Every conversation, extract patterns
-        if len(self.short_term_memory) % 10 == 0:
-            # Move to medium-term, compress
-            self.compress_to_medium_term()
+        # Learn from interaction via chat_messages
+        self.assistant.initiate_chat(
+            manager,
+            message=f"User said: {user_message}\nExtract learnings and update user model."
+        )
         
-        # Every week, extract long-term patterns
-        if self.should_do_long_term_learning():
-            self.extract_long_term_patterns()
+        # Return updated memory from agent's chat_messages
+        return self.memory_manager.chat_messages
     
-    def compress_to_medium_term(self):
-        """Summarize recent interactions"""
-        
-        summary = llm.summarize(self.short_term_memory[-10:])
-        self.medium_term_memory.append({
-            "summary": summary,
-            "timestamp": time.time()
+    def respond_with_personalization(self, user_message: str):
+        # Get user preferences from memory
+        self.memory_manager.receive_message({
+            "role": "user",
+            "content": "Retrieve user's known preferences and communication style"
         })
         
-        self.short_term_memory = []  # Clear short-term
-    
-    def extract_long_term_patterns(self):
-        """Learn about user over time"""
+        preferences = self.memory_manager.chat_messages[-1]['content'] if self.memory_manager.chat_messages else ""
         
-        # Analyze: What topics does the user care about?
-        topics = extract_frequent_topics(self.medium_term_memory)
-        self.long_term_memory["topics"] = topics
+        # Respond with personalization
+        self.assistant.receive_message({
+            "role": "user",
+            "content": f"User: {user_message}\nKnown preferences: {preferences}\nRespond with personalization."
+        })
         
-        # Analyze: What times is the user most active?
-        activity_pattern = analyze_activity_times(self.medium_term_memory)
-        self.long_term_memory["activity_times"] = activity_pattern
-        
-        # Analyze: What preferences has the user expressed?
-        preferences = extract_preferences(self.medium_term_memory)
-        self.long_term_memory.update(preferences)
+        return self.assistant.chat_messages[-1]['content'] if self.assistant.chat_messages else "Response"
+
+# Example
+assistant = PersistentAssistantMAF()
+assistant.learn_from_interaction("I prefer concise answers and work evenings")
+response = assistant.respond_with_personalization("What time should I schedule the meeting?")
 ```
 
 ---

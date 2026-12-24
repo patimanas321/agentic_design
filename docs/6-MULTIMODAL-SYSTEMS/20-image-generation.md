@@ -35,71 +35,58 @@ MuLan uses a planning and execution approach:
 **Refinement Phase**: Check if the result matches requirements, adjust if needed.
 
 ```python
-class MuLan:
-    def __init__(self, text_to_image_model):
-        self.generator = text_to_image_model
-        self.planner = PlanningAgent()
-        self.evaluator = EvaluationAgent()
+from autogen import AssistantAgent, GroupChat, GroupChatManager
+
+# MuLan image generation with multi-agent coordination using MAF
+class MuLanGeneratorMAF:
+    def __init__(self):
+        # Planner decomposes complex descriptions
+        self.planner = AssistantAgent(
+            name="Planner",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Break complex image descriptions into sub-tasks."
+        )
+        
+        # Generator creates images for each sub-task
+        self.generator = AssistantAgent(
+            name="Generator",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Generate images based on detailed prompts."
+        )
+        
+        # Evaluator scores quality and identifies issues
+        self.evaluator = AssistantAgent(
+            name="Evaluator",
+            llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
+            system_message="Evaluate generated images and provide feedback for refinement."
+        )
     
-    def generate_complex_image(self, description):
-        """Generate image from complex description"""
+    def generate_complex_image(self, description: str, max_iterations: int = 3):
+        # Create GroupChat for coordinated generation
+        groupchat = GroupChat(
+            agents=[self.planner, self.generator, self.evaluator],
+            messages=[],
+            max_round=max_iterations * 2,
+        )
         
-        # Phase 1: Plan decomposition
-        plan = self.planner.create_plan(description)
-        # Example plan:
-        # 1. Generate background (window, afternoon lighting)
-        # 2. Generate furniture (table with place settings)
-        # 3. Generate people (5 people in natural poses)
-        # 4. Compose all elements
+        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         
-        # Phase 2: Execute plan
-        sub_images = []
-        for step in plan:
-            sub_image = self.generator.generate(step.description)
-            sub_images.append(sub_image)
+        # Start generation process - all agents' chat_messages track progress
+        self.planner.initiate_chat(
+            manager,
+            message=f"Description: {description}\n\nPlan decomposition and generate iteratively."
+        )
         
-        # Phase 3: Compose
-        composite = self.compose_images(sub_images, plan)
-        
-        # Phase 4: Evaluate
-        quality = self.evaluator.evaluate(composite, description)
-        
-        if quality < threshold:
-            # Refine and retry
-            composite = self.refine(composite, description)
-        
-        return composite
-    
-    def compose_images(self, images, plan):
-        """Composite multiple generated images"""
-        
-        # Use layout information from plan to position images
-        canvas = create_canvas()
-        
-        for image, step in zip(images, plan):
-            position = step.position  # Where this element goes
-            canvas.place(image, position)
-        
-        return canvas.render()
-    
-    def refine(self, image, description):
-        """Refine an imperfect generation"""
-        
-        # Identify issues
-        issues = self.evaluator.identify_issues(image, description)
-        
-        # Generate correction prompts
-        corrections = []
-        for issue in issues:
-            correction_prompt = f"Fix: {issue} in this image"
-            corrections.append(correction_prompt)
-        
-        # Apply corrections iteratively
-        refined = image
-        for correction in corrections:
-            refined = self.generator.inpaint(refined, correction)
-        
-        return refined
+        return {
+            "planning_history": self.planner.chat_messages,
+            "generation_history": self.generator.chat_messages,
+            "evaluation_history": self.evaluator.chat_messages,
+            "final_image_desc": self.evaluator.chat_messages[-1]['content'] if self.evaluator.chat_messages else None
+        }
+
+# Example
+mulan = MuLanGeneratorMAF()
+result = mulan.generate_complex_image("A family dinner table with 5 people, natural lighting from window")
 ```
 
 ---

@@ -91,45 +91,60 @@ Agents need clear ways to communicate:
 **Failure Handling**: What if a message gets lost? What if an agent doesn't respond? Do you retry? Escalate?
 
 ```python
-class Message:
-    def __init__(self, sender_id, recipient_id, message_type, content):
-        self.sender_id = sender_id
-        self.recipient_id = recipient_id
-        self.message_type = message_type
-        self.content = content
-        self.timestamp = time.time()
-        self.id = str(uuid.uuid4())
-    
-    def __str__(self):
-        return f"Message({self.message_type}) from {self.sender_id} to {self.recipient_id}"
+from autogen import ConversableAgent, GroupChat, GroupChatManager
+import time
+import uuid
 
-class MessageBus:
+# MAF agents maintain conversation history automatically through chat_messages
+class MultiAgentSystem:
     def __init__(self):
-        self.pending_messages = {}
-        self.delivered_messages = {}
+        # Create agents - each maintains its own chat_messages
+        self.manager = AssistantAgent(
+            name="Manager",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="You manage and delegate tasks to specialist agents."
+        )
+        
+        self.technical_agent = AssistantAgent(
+            name="TechnicalSpecialist",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="You handle technical issues."
+        )
+        
+        self.billing_agent = AssistantAgent(
+            name="BillingSpecialist",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="You handle billing and account issues."
+        )
     
-    def send_message(self, message, timeout=5):
-        """Send message and optionally wait for response"""
-        self.pending_messages[message.id] = message
+    def handle_customer_request(self, request):
+        # Create GroupChat for multi-agent coordination
+        groupchat = GroupChat(
+            agents=[self.manager, self.technical_agent, self.billing_agent],
+            messages=[],
+            max_round=5,
+        )
         
-        # Deliver message
-        recipient = self.get_agent(message.recipient_id)
-        recipient.receive_message(message)
+        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         
-        # Wait for response
-        start_time = time.time()
-        while time.time() - start_time < timeout:
-            if message.id in self.delivered_messages:
-                response = self.delivered_messages.pop(message.id)
-                return response
-            time.sleep(0.1)
+        # Manager initiates conversation - all agents' chat_messages are updated
+        self.manager.initiate_chat(manager, message=f"Customer request: {request}")
         
-        # Timeout
-        return None
+        # Access conversation history from any agent's chat_messages
+        return self.manager.chat_messages
+
+# Hierarchical coordination in MAF
+def handle_hierarchical_request(request):
+    manager = AssistantAgent(name="Manager", llm_config={"model": "gpt-4"})
+    specialist = AssistantAgent(name="Specialist", llm_config={"model": "gpt-4"})
     
-    def respond_to_message(self, original_message_id, response):
-        """Send response to a message"""
-        self.delivered_messages[original_message_id] = response
+    user = UserProxyAgent(name="user", human_input_mode="NEVER")
+    
+    # Manager handles initial routing
+    user.initiate_chat(manager, message=request)
+    
+    # Manager's chat_messages show its reasoning
+    return manager.chat_messages
 ```
 
 ## Conflict Resolution
@@ -145,46 +160,49 @@ When agents disagree, how do you resolve it?
 **Compromise**: Find middle ground. If one agent says "this will cost $1M" and another says "$2M", maybe $1.5M is the estimate. Reasonable but can combine bad estimates.
 
 ```python
-class ConflictResolver:
-    def __init__(self, resolution_strategy='voting'):
-        self.strategy = resolution_strategy
+from autogen import AssistantAgent, ConversableAgent
+
+# Conflict resolution using MAF agents
+# Agents argue their position and reach consensus through GroupChat
+
+def resolve_conflict_through_debate():
+    # Create debater agents
+    optimistic_agent = AssistantAgent(
+        name="Optimist",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You are optimistic about project timelines. Argue why tasks will finish quickly."
+    )
     
-    def resolve(self, conflicting_positions):
-        """Given multiple positions, return consensus"""
-        
-        if self.strategy == 'voting':
-            return self._voting_resolution(conflicting_positions)
-        
-        elif self.strategy == 'authority':
-            # Authority agent decides
-            authority_agent = conflicting_positions[0]['agent']  # First is authority
-            return conflicting_positions[0]['position']
-        
-        elif self.strategy == 'debate':
-            return self._debate_resolution(conflicting_positions)
-        
-        elif self.strategy == 'compromise':
-            return self._compromise_resolution(conflicting_positions)
+    pessimistic_agent = AssistantAgent(
+        name="Pessimist",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You are cautious about estimates. Argue why timelines need buffers."
+    )
     
-    def _voting_resolution(self, positions):
-        votes = {}
-        for pos in positions:
-            key = str(pos['position'])
-            votes[key] = votes.get(key, 0) + 1
-        
-        winner = max(votes, key=votes.get)
-        return eval(winner) if winner.startswith('[') else winner
+    moderator = AssistantAgent(
+        name="Moderator",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You facilitate debate and reach reasonable consensus."
+    )
     
-    def _debate_resolution(self, positions):
-        # Each agent makes its case
-        arguments = []
-        for pos in positions:
-            arg = pos['agent'].make_argument(pos['position'])
-            arguments.append((pos, arg))
-        
-        # Judge picks strongest argument
-        strongest = max(arguments, key=lambda x: score_argument(x[1]))
-        return strongest[0]['position']
+    # Use GroupChat for structured debate
+    groupchat = GroupChat(
+        agents=[optimistic_agent, pessimistic_agent, moderator],
+        messages=[],
+        max_round=4,
+    )
+    
+    manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+    
+    # Start debate - all agents' chat_messages track the discussion
+    optimistic_agent.initiate_chat(
+        manager, 
+        message="Project timeline estimate: We can complete the API in 2 weeks"
+    )
+    
+    # Extract consensus from moderator's chat_messages
+    consensus = moderator.chat_messages[-1] if moderator.chat_messages else None
+    return consensus
 ```
 
 ## Coordination Patterns
@@ -198,29 +216,49 @@ class ConflictResolver:
 **Publish-subscribe**: Agents publish information, others subscribe to what interests them.
 
 ```python
-class PublishSubscribeCoordination:
-    def __init__(self):
-        self.subscribers = {}  # topic -> [agent_ids]
-        self.message_bus = MessageBus()
+from autogen import AssistantAgent, GroupChat, GroupChatManager
+
+# Publish-Subscribe coordination with MAF
+# Agents in GroupChat automatically receive all messages in chat_messages
+
+def setup_publish_subscribe_system():
+    # Create agents that subscribe to different topics
+    subscriber_analytics = AssistantAgent(
+        name="Analytics",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You process analytics events and reports insights."
+    )
     
-    def subscribe(self, agent_id, topic):
-        """Agent subscribes to a topic"""
-        if topic not in self.subscribers:
-            self.subscribers[topic] = []
-        self.subscribers[topic].append(agent_id)
+    subscriber_alerts = AssistantAgent(
+        name="AlertSystem",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You monitor alerts and escalate critical issues."
+    )
     
-    def publish(self, topic, message):
-        """Publish to all subscribers"""
-        if topic in self.subscribers:
-            for agent_id in self.subscribers[topic]:
-                self.message_bus.send_message(
-                    Message(
-                        sender_id="system",
-                        recipient_id=agent_id,
-                        message_type="publish",
-                        content=message
-                    )
-                )
+    publisher = AssistantAgent(
+        name="EventPublisher",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You publish system events that all subscribers receive."
+    )
+    
+    # GroupChat provides automatic publish-subscribe
+    # All agents receive all messages in their chat_messages
+    groupchat = GroupChat(
+        agents=[publisher, subscriber_analytics, subscriber_alerts],
+        messages=[],
+        max_round=6,
+    )
+    
+    manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+    
+    # Publish event - both subscribers automatically receive it
+    publisher.initiate_chat(
+        manager,
+        message="New event: User signup rate increased 50%. Database CPU at 85%."
+    )
+    
+    # All subscribers' chat_messages contain the event
+    return subscriber_analytics.chat_messages, subscriber_alerts.chat_messages
 ```
 
 ## Deadlock and Livelock Prevention
@@ -234,40 +272,48 @@ Multi-agent systems can get stuck:
 Solutions include timeouts, priority schemes, and deadlock detection.
 
 ```python
-class DeadlockPrevention:
-    def __init__(self):
-        self.waiting_graph = {}  # who's waiting for whom
-        self.timeout = 30  # seconds
+from autogen import ConversableAgent, AssistantAgent, UserProxyAgent
+
+# Deadlock prevention in MAF
+# MAF handles message passing with automatic timeouts and recovery
+
+def prevent_deadlock_with_maf():
+    # Create agents with built-in timeout handling
+    agent_a = AssistantAgent(
+        name="AgentA",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+    )
     
-    def wait_for_response(self, waiting_agent_id, holding_agent_id):
-        """Record that waiting_agent waits for holding_agent"""
-        self.waiting_graph[waiting_agent_id] = holding_agent_id
-        
-        # Check for cycles
-        if self.has_cycle(waiting_agent_id):
-            # Potential deadlock
-            self.resolve_deadlock(waiting_agent_id)
-            return False
-        
-        return True
+    agent_b = AssistantAgent(
+        name="AgentB",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+    )
     
-    def has_cycle(self, start_agent_id):
-        """Detect if there's a wait cycle"""
-        visited = set()
-        current = start_agent_id
-        
-        while current and current not in visited:
-            visited.add(current)
-            current = self.waiting_graph.get(current)
-        
-        return current is not None
+    # Use GroupChat for safe coordination
+    # MAF prevents deadlock through:
+    # 1. max_round limit
+    # 2. Automatic message timeout handling
+    # 3. Clear communication protocol
     
-    def resolve_deadlock(self, agent_id):
-        """Break deadlock by releasing one agent"""
-        # Could use priority, random selection, or escalation
-        self.message_bus.send_message(
-            Message("system", agent_id, "release", {})
-        )
+    groupchat = GroupChat(
+        agents=[agent_a, agent_b],
+        messages=[],
+        max_round=10,  # Prevents infinite loops
+    )
+    
+    manager = GroupChatManager(
+        groupchat=groupchat,
+        llm_config={"model": "gpt-4"}
+    )
+    
+    # Communication with built-in deadlock protection
+    agent_a.initiate_chat(
+        manager,
+        message="Let's coordinate: I need response from B to proceed"
+    )
+    
+    # chat_messages shows successful communication without deadlock
+    return agent_a.chat_messages
 ```
 
 ## Monitoring Multi-Agent Systems

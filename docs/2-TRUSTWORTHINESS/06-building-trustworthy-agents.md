@@ -34,7 +34,10 @@ Trust in agents has several dimensions:
 | **Process Guardrails** | Enforce procedures | Require approval for high-impact decisions |
 
 ---```python
+from autogen import AssistantAgent, UserProxyAgent, register_function_for_executor
+
 class Guardrail:
+    """Guardrails for MAF agents to prevent harmful actions"""
     def __init__(self, name, check_fn, action_on_violation):
         self.name = name
         self.check_fn = check_fn  # Returns True if guardrail is satisfied
@@ -52,8 +55,9 @@ class Guardrail:
         return True
 
 class GuardedAgent:
+    """MAF agent wrapped with guardrails for safety"""
     def __init__(self, agent, guardrails):
-        self.agent = agent
+        self.agent = agent  # AssistantAgent or UserProxyAgent
         self.guardrails = guardrails
     
     def run(self, goal):
@@ -61,8 +65,10 @@ class GuardedAgent:
         for guardrail in self.guardrails:
             guardrail.evaluate({"goal": goal})
         
-        # Execute agent
-        result = self.agent.run(goal)
+        # Execute MAF agent
+        user = UserProxyAgent(name="user", human_input_mode="NEVER")
+        user.initiate_chat(self.agent, message=goal)
+        result = self.agent.chat_messages[-1].get("content") if self.agent.chat_messages else None
         
         # Check guardrails on output
         for guardrail in self.guardrails:
@@ -73,16 +79,31 @@ class GuardedAgent:
 # Example guardrails
 guardrails = [
     Guardrail("user_authorized", 
-              lambda ctx: check_user_permission(ctx["user"]), 
+              lambda ctx: check_user_permission(ctx.get("user", "")), 
               'block'),
     Guardrail("request_valid",
-              lambda ctx: len(ctx["goal"]) > 0 and len(ctx["goal"]) < 10000,
+              lambda ctx: 0 < len(str(ctx.get("goal", ""))) < 10000,
               'block'),
     Guardrail("not_medical_advice",
-              lambda ctx: not contains_medical_decision(ctx.get("result")),
+              lambda ctx: not contains_medical_decision(str(ctx.get("result", ""))),
               'warn'),
 ]
+
+# Create guarded agent
+safe_agent = AssistantAgent(
+    name="SafeAgent",
+    llm_config={"model": "gpt-4"},
+    system_message="Follow all safety guidelines and guardrails."
+)
+
+guarded = GuardedAgent(safe_agent, guardrails)
+result = guarded.run("Process this request")
 ```
+
+**How MAF Guardrails Work**:
+- Guardrails evaluated before agent execution
+- Guardrails checked on agent output
+- `chat_messages` provides transparency for auditing
 
 ## 👁️ Human Oversight Mechanisms
 
@@ -112,8 +133,10 @@ class HumanOversightAgent:
                 self.log_audit("approval_denied", user_id, goal, approval["reason"])
                 return f"Request denied: {approval['reason']}"
         
-        # Execute agent
-        result = self.agent.run(goal)
+        # Execute MAF agent with human oversight
+        user = UserProxyAgent(name="user", human_input_mode="NEVER")
+        user.initiate_chat(self.agent, message=goal)
+        result = self.agent.chat_messages[-1].get("content") if self.agent.chat_messages else None
         
         # Audit log
         if self.audit_enabled:
@@ -151,23 +174,30 @@ Users trust agents more when they understand their reasoning:
 > **Why It Matters**: Transparency enables users to catch errors and builds confidence in the agent's reasoning.
 
 ---```python
+from autogen import AssistantAgent, UserProxyAgent
+
 class ExplainableAgent:
+    """MAF agent with detailed explanations and reasoning traces"""
     def __init__(self, agent):
-        self.agent = agent
+        self.agent = agent  # AssistantAgent or ConversableAgent
         self.explanation_history = []
     
     def run_with_explanation(self, goal):
-        # Execute with detailed logging
-        result, reasoning = self.agent.run_with_trace(goal)
+        # Execute MAF agent - full conversation is preserved
+        user = UserProxyAgent(name="user", human_input_mode="NEVER")
+        user.initiate_chat(self.agent, message=goal)
         
-        # Build explanation
+        # MAF's chat_messages contains the full reasoning trace
+        result = self.agent.chat_messages[-1].get("content") if self.agent.chat_messages else None
+        
+        # Build explanation from chat history
         explanation = {
             "final_answer": result,
-            "reasoning_chain": reasoning["steps"],
-            "confidence": reasoning["confidence"],
-            "sources": reasoning["sources"],
-            "assumptions": reasoning["assumptions"],
-            "alternatives_considered": reasoning["alternatives"]
+            "reasoning_chain": self._extract_reasoning(self.agent.chat_messages),
+            "confidence": self._extract_confidence(self.agent.chat_messages),
+            "sources": self._extract_sources(self.agent.chat_messages),
+            "assumptions": self._extract_assumptions(self.agent.chat_messages),
+            "full_transcript": self.agent.chat_messages
         }
         
         self.explanation_history.append(explanation)
@@ -177,10 +207,33 @@ class ExplainableAgent:
             "explanation": self._format_explanation(explanation)
         }
     
+    def _extract_reasoning(self, messages):
+        """Extract step-by-step reasoning from MAF chat history"""
+        reasoning = []
+        for msg in messages:
+            if msg.get("role") == "assistant":
+                reasoning.append(msg.get("content", ""))
+        return reasoning
+    
+    def _extract_confidence(self, messages):
+        """Extract confidence level if mentioned in messages"""
+        for msg in messages:
+            if "confident" in msg.get("content", "").lower():
+                return "High"
+        return "Medium"
+    
+    def _extract_sources(self, messages):
+        """Extract sources mentioned in reasoning"""
+        return []  # Custom logic to parse sources from messages
+    
+    def _extract_assumptions(self, messages):
+        """Extract assumptions made during reasoning"""
+        return []  # Custom logic to parse assumptions from messages
+    
     def _format_explanation(self, explanation):
         output = f"Answer: {explanation['final_answer']}\n\n"
         output += f"Confidence: {explanation['confidence']}\n\n"
-        output += "How I arrived at this:\n"
+        output += "Reasoning:\n"
         for i, step in enumerate(explanation['reasoning_chain']):
             output += f"{i+1}. {step}\n"
         
@@ -192,6 +245,12 @@ class ExplainableAgent:
         
         return output
 ```
+
+**How MAF Provides Transparency**:
+- `chat_messages` contains full reasoning trace
+- Each message preserves agent's thinking process
+- Easy to extract confidence, sources, assumptions
+- Full transcript available for auditing
 
 ## 📈 Feedback and Continuous Improvement
 

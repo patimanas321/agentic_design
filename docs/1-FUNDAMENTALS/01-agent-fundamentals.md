@@ -176,31 +176,48 @@ Here's what you need:
   └─ How it remembers what it tried
 ```
 
-### Minimal Agent Loop
+### Minimal Agent Loop (using Microsoft Agent Framework)
 
 ```python
-class SimpleAgent:
-    def __init__(self, model, tools):
-        self.model = model              # The reasoning engine
-        self.tools = tools              # What it can use
-        self.memory = []                # What it remembers
-    
-    def run(self, goal):
-        while not self.is_goal_reached():
-            # 1. PERCEIVE - What's the current situation?
-            state = self.get_current_state()
-            
-            # 2. REASON - What should we do?
-            action = self.model.decide_action(state, goal)
-            
-            # 3. ACT - Do it
-            result = self.execute_action(action)
-            
-            # 4. LEARN - Remember what happened
-            self.memory.append((state, action, result))
-            
-        return self.get_final_result()
+from autogen import AssistantAgent, UserProxyAgent
+
+# Step 1: Create an agent with reasoning engine (LLM)
+# AssistantAgent = The AI that reasons and decides what to do
+agent = AssistantAgent(
+    name="AssistantAgent",
+    llm_config={
+        "model": "gpt-4",
+        "api_key": "YOUR_API_KEY",
+        "base_url": "https://your-deployment.openai.azure.com/",
+    },
+    system_message="You are a helpful AI assistant. Perceive the problem, reason about it, and suggest actions.",
+)
+
+# Step 2: Create a user proxy (represents human interaction)
+# UserProxyAgent = The human who interacts with the agent
+user_proxy = UserProxyAgent(
+    name="user",
+    human_input_mode="NEVER",
+    code_execution_config={"work_dir": "tmp"},
+)
+
+# Step 3: Run the agent loop
+# initiate_chat() starts the conversation and runs the perception-reason-act-learn loop
+user_proxy.initiate_chat(
+    agent,
+    message="Help me solve this problem: [your goal here]"
+)
+
+# Step 4: Access agent's memory (conversation history)
+# agent.chat_messages contains all past interactions (perception + reasoning)
+print(f"Agent learned from {len(agent.chat_messages)} interactions")
 ```
+
+**How this implements the agent loop**:
+1. 🧠 **Perception**: UserProxyAgent provides the initial message/state
+2. 🤔 **Reasoning**: AssistantAgent uses LLM to decide what to do
+3. ⚡ **Action**: Agent executes actions (thinks, writes code, etc.)
+4. 📚 **Learning**: chat_messages automatically stores all history
 
 ---
 

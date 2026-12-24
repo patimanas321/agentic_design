@@ -35,29 +35,37 @@ Effective memory is crucial for agent performance:
 
 > **Example**: AgentMemory class with working/episodic/semantic separation:
 
+> **Example using Microsoft Agent Framework**:
+
 ```python
+from autogen import ConversableAgent, AssistantAgent
+
+# MAF automatically manages chat_messages as agent memory
 class AgentMemory:
     def __init__(self):
-        self.working_memory = []  # Current conversation
-        self.episodic_memory = []  # Past interactions
-        self.semantic_facts = {}   # Domain knowledge
-        self.learned_patterns = [] # What worked before
-    
-    def add_to_working(self, item):
-        self.working_memory.append(item)
-        # Keep working memory bounded
-        if len(self.working_memory) > 20:
-            self.working_memory = self.working_memory[-20:]
+        # In MAF, ConversableAgent maintains chat_messages automatically
+        self.agent = ConversableAgent(
+            name="MemoryAgent",
+            llm_config={"model": "gpt-4"},
+        )
     
     def summarize_for_llm(self):
-        """Compress memory for LLM context window"""
+        """Compress MAF's chat history for context window"""
+        messages = self.agent.chat_messages
+        if not messages:
+            return {"current_goal": None, "recent_actions": []}
+        
         return {
-            "current_goal": self.working_memory[-1] if self.working_memory else None,
-            "recent_actions": [a for a in self.working_memory[-5:]],
-            "relevant_knowledge": self.get_relevant_facts(),
-            "applicable_patterns": self.get_applicable_patterns()
+            "current_goal": messages[-1] if messages else None,
+            "recent_actions": messages[-5:],  # Last 5 messages
+            "total_interactions": len(messages)
         }
 ```
+
+**How MAF Memory Works**:
+- `ConversableAgent.chat_messages` = Automatic memory of all interactions
+- Agents never lose conversation history
+- Perfect for episodic memory (what happened before)
 
 ---
 
@@ -74,8 +82,13 @@ Tools are how agents affect their world. Good tool design is essential:
 
 > **Example**: Tool class with error handling and timeout:
 
+> **Example using Microsoft Agent Framework**:
+
 ```python
+from autogen import AssistantAgent, register_function_for_executor
+
 class Tool:
+    """Tool wrapper for MAF integration"""
     def __init__(self, name, description, execute_fn, params_schema):
         self.name = name
         self.description = description
@@ -95,7 +108,23 @@ class Tool:
             return {"success": True, "result": result}
         except Exception as e:
             return {"success": False, "error": str(e)}
+
+# Create agent and register tools
+agent = AssistantAgent(
+    name="ToolAgent",
+    llm_config={"model": "gpt-4"},
+    system_message="You are an agent with access to tools. Use them wisely."
+)
+
+# Register tools with MAF
+tool = Tool("search", "Search for information", search_fn, {"query": str})
+register_function_for_executor(tool.call, agent)
 ```
+
+**How MAF Tool Integration Works**:
+- `register_function_for_executor()` makes functions available as tools
+- Agent automatically learns when and how to use registered functions
+- Results flow back into the agent's reasoning loop
 
 ---
 
@@ -112,7 +141,11 @@ The prompt you give an agent shapes its behavior. Key elements:
 
 > **Example**: Building a well-structured agent prompt:
 
+> **Example using Microsoft Agent Framework**:
+
 ```python
+from autogen import AssistantAgent, UserProxyAgent
+
 def build_agent_prompt(goal, available_tools, constraints):
     tool_descriptions = "\n".join([
         f"- {tool.name}: {tool.description}"
@@ -135,6 +168,17 @@ For each step, provide:
 3. The parameters for that tool
 
 Then wait for the observation before proceeding."""
+
+# Create agent with well-engineered prompt
+agent = AssistantAgent(
+    name="PromptedAgent",
+    llm_config={"model": "gpt-4"},
+    system_message=build_agent_prompt(
+        goal="Provide a comprehensive analysis",
+        available_tools=[],  # Your tools here
+        constraints="Max 5 API calls, focus on accuracy"
+    )
+)
 ```
 
 ---
@@ -165,38 +209,55 @@ For enterprise use, consider:
 
 > **Production RobustAgent example**:
 
+> **Example using Microsoft Agent Framework**:
+
 ```python
+from autogen import AssistantAgent, UserProxyAgent
+
 class RobustAgent:
-    def __init__(self, tools, model, config):
+    """Production-ready agent using MAF"""
+    def __init__(self, tools, llm_config, config):
         self.tools = {t.name: t for t in tools}
-        self.model = model
         self.config = config
         self.logger = setup_logging()
-        self.memory = AgentMemory()
+        
+        # Create the agent
+        self.agent = AssistantAgent(
+            name="RobustAgent",
+            llm_config=llm_config,
+            system_message="Handle errors gracefully and report them clearly."
+        )
+        
+        # Create user proxy for orchestration
+        self.user = UserProxyAgent(
+            name="user",
+            human_input_mode="NEVER",
+            code_execution_config={"work_dir": "tmp"}
+        )
     
     def run(self, goal):
+        """Execute goal with error handling"""
         self.logger.info(f"Starting goal: {goal}")
-        attempt = 0
         
-        while attempt < self.config.max_iterations:
-            try:
-                action = self.decide_action(goal)
-                result = self.execute_action(action)
-                self.memory.add_to_working(result)
-                attempt += 1
+        try:
+            # MAF handles the loop automatically
+            self.user.initiate_chat(self.agent, message=goal)
+            
+            # Access MAF's automatic memory
+            if self.agent.chat_messages:
+                return self.format_result(self.agent.chat_messages)
+            else:
+                return "No progress made"
                 
-                if self.is_goal_complete():
-                    return self.format_result()
-                    
-            except Exception as e:
-                self.logger.error(f"Error: {e}")
-                # Try recovery
-                if not self.recover_from_error(e):
-                    raise
-        
-        self.logger.warning("Max iterations reached")
-        return "Unable to complete task"
+        except Exception as e:
+            self.logger.error(f"Error: {e}")
+            raise
 ```
+
+**How MAF Makes Agents Robust**:
+- `initiate_chat()` handles iteration loop automatically
+- `chat_messages` preserves full history for debugging
+- Built-in error handling in message exchange
 
 ---
 

@@ -121,50 +121,114 @@ def reward(state):
 **2. Reward Evaluation**: Each candidate reward is tested by training an RL agent with that reward and measuring how well the agent performs. Which reward leads to the best behavior?
 
 ```python
-def evaluate_rewards():
-    for reward_function in reward_candidates:
-        # Train agent with this reward
-        agent = RL_Agent()
-        for episode in range(1000):
-            trajectory = agent.run_episode(environment, reward_function)
-            agent.learn(trajectory, reward_function)
-        
-        # Measure performance
-        performance = test_agent(agent, environment)
-        
-        # Record results
-        results[reward_function] = performance
+from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
+import json
+
+# Eureka reward evaluation using MAF
+# Multiple agents collaborate to generate and evaluate reward functions
+
+def setup_eureka_reward_evaluator():
+    # LLM agent generates reward function candidates
+    reward_generator = AssistantAgent(
+        name="RewardGenerator",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You generate creative reward functions for RL tasks based on environment specifications."
+    )
+    
+    # Evaluation agent tests rewards and measures performance
+    evaluator = AssistantAgent(
+        name="Evaluator",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You evaluate reward functions by testing RL agents and reporting performance metrics."
+    )
+    
+    # Analyst selects best rewards for evolution
+    analyst = AssistantAgent(
+        name="Analyst",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You analyze evaluation results and identify best performing rewards for further evolution."
+    )
+    
+    # Create multi-agent system for reward discovery
+    groupchat = GroupChat(
+        agents=[reward_generator, evaluator, analyst],
+        messages=[],
+        max_round=8,
+    )
+    
+    manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+    
+    # Start Eureka process
+    reward_generator.initiate_chat(
+        manager,
+        message="Task: Stack 5 blocks stably. Generate 3 reward functions that encourage stable stacking and balance rewards."
+    )
+    
+    # All agents' chat_messages contain the full reward generation process
+    return {
+        "generation_history": reward_generator.chat_messages,
+        "evaluation_history": evaluator.chat_messages,
+        "best_reward": analyst.chat_messages[-1]['content'] if analyst.chat_messages else None
+    }
+
+# Example: Run Eureka reward discovery
+eureka_results = setup_eureka_reward_evaluator()
 ```
 
 **3. Evolutionary Improvement**: Eureka doesn't stop with the initial candidates. It uses evolutionary algorithms to refine the best rewards. Take the best-performing reward, create variations by modifying coefficients and structure, test them, and repeat.
 
 ```python
-def improve_through_evolution(best_reward, num_generations=10):
-    current_best = best_reward
+from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
+
+# Evolutionary reward refinement using MAF
+def evolve_rewards(best_reward_candidate: str, num_generations: int = 5):
+    # Evolution coordinator manages improvement process
+    coordinator = AssistantAgent(
+        name="EvolutionCoordinator",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You manage evolutionary search over reward functions. Generate mutations and select improvements."
+    )
     
-    for generation in range(num_generations):
-        # Create mutations
-        candidates = [
-            mutate_coefficients(current_best),
-            mutate_coefficients(current_best),
-            swap_reward_components(current_best),
-            # ... more mutations
-        ]
-        
-        # Evaluate all candidates
-        results = {}
-        for candidate in candidates:
-            agent = train_with_reward(candidate)
-            results[candidate] = evaluate_agent(agent)
-        
-        # Select best
-        best_new = max(results, key=results.get)
-        
-        if results[best_new] > results[current_best]:
-            current_best = best_new
-            print(f"Generation {generation}: Improved!")
+    # Mutator creates variations of rewards
+    mutator = AssistantAgent(
+        name="Mutator",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You create variations of reward functions by mutating coefficients, adding terms, or restructuring."
+    )
     
-    return current_best
+    # Selector evaluates and chooses best
+    selector = AssistantAgent(
+        name="Selector",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You evaluate candidate rewards and select the best performing ones."
+    )
+    
+    # Run evolutionary search with multi-agent coordination
+    groupchat = GroupChat(
+        agents=[coordinator, mutator, selector],
+        messages=[],
+        max_round=num_generations * 2,
+    )
+    
+    manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+    
+    # Start evolutionary optimization
+    coordinator.initiate_chat(
+        manager,
+        message=f"Best reward so far: {best_reward_candidate}\n"
+                f"Generate {num_generations} generations of mutations and select improvements."
+    )
+    
+    # Extract best reward from coordinator's chat_messages
+    final_reward = coordinator.chat_messages[-1]['content'] if coordinator.chat_messages else best_reward_candidate
+    
+    return {
+        "evolved_reward": final_reward,
+        "evolution_history": coordinator.chat_messages
+    }
+
+# Evolve a reward function over multiple generations
+evolved = evolve_rewards("reward = blocks_stacked * height_stability_bonus")
 ```
 
 ## Advantages of Automated Reward Design

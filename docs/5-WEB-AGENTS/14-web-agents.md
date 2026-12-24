@@ -47,56 +47,57 @@ A typical web agent includes:
 | **🔧 Error Handling** | Detect failures and attempt recovery |
 
 ---```python
-class WebAgent:
-    def __init__(self, model, browser):
-        self.model = model  # Vision-language model
-        self.browser = browser
-        self.action_history = []
+from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
+import base64
+
+# Web agent using MAF for browser automation coordination
+def create_web_agent():
+    # Vision-understanding agent interprets screenshots
+    vision_agent = AssistantAgent(
+        name="VisionAnalyzer",
+        llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
+        system_message="You analyze website screenshots and describe interactive elements, text content, and page structure."
+    )
     
-    def run(self, goal):
-        """Execute goal-directed web navigation"""
-        
-        while not self.is_goal_complete(goal):
-            # Perception: What's on screen?
-            screenshot = self.browser.take_screenshot()
-            page_state = self.browser.get_page_state()
-            
-            # Understanding: What can I do?
-            understanding = self.model.understand_page(screenshot, page_state)
-            
-            # Reasoning: What should I do?
-            action = self.decide_action(goal, understanding)
-            
-            # Action: Do it
-            self.execute_action(action)
-            self.action_history.append(action)
-            
-            # Safety check: prevent infinite loops
-            if len(self.action_history) > 100:
-                return "Max actions reached"
-        
-        return self.get_result()
+    # Decision-making agent decides what action to take
+    action_agent = AssistantAgent(
+        name="ActionPlanner",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You decide what web action to take (click, type, scroll) based on goal and page understanding."
+    )
     
-    def decide_action(self, goal, understanding):
-        """Decide next action based on page understanding"""
-        
-        prompt = f"""
-        Current goal: {goal}
-        
-        What I can see on the page:
-        {understanding['description']}
-        
-        Available interactive elements:
-        {understanding['clickable_elements']}
-        
-        Text content:
-        {understanding['text']}
-        
-        What should I do next?
-        """
-        
-        action_plan = self.model.reason(prompt)
-        return self.parse_action(action_plan)
+    # Executor agent performs browser actions
+    executor = UserProxyAgent(
+        name="BrowserExecutor",
+        human_input_mode="NEVER",
+        code_execution_config={"work_dir": "tmp"},
+        system_message="You execute browser actions and report results."
+    )
+    
+    # Create multi-agent web navigation system
+    groupchat = GroupChat(
+        agents=[vision_agent, action_agent, executor],
+        messages=[],
+        max_round=10,
+    )
+    
+    return GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+
+# Run web navigation task
+manager = create_web_agent()
+
+# Start web task - all agents' chat_messages track progress
+vision_agent = manager.agents[0]
+vision_agent.initiate_chat(
+    manager,
+    message="Current goal: Book a flight from New York to Los Angeles\n"
+            "Take screenshot and analyze what's on the page"
+)
+
+# Access conversation history via chat_messages
+print("Web navigation history:")
+for msg in vision_agent.chat_messages:
+    print(f"{msg['role']}: {msg['content'][:100]}...")
 ```
 
 ## Action Types
@@ -114,34 +115,66 @@ Web agents can perform several types of actions:
 **Extract**: Gather information from the page and return it.
 
 ```python
-class WebActions:
-    @staticmethod
-    def click(browser, element_coords):
-        """Click an element"""
-        x, y = element_coords
-        browser.click(x, y)
+from autogen import AssistantAgent, ConversableAgent
+
+# Web action execution agent using MAF
+class WebActionExecutor:
+    def __init__(self):
+        self.browser_agent = AssistantAgent(
+            name="BrowserController",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="You execute browser actions: click, type, scroll, wait, extract information."
+        )
     
     @staticmethod
-    def type_text(browser, field_coords, text):
+    def click(browser_agent, element_location: str):
+        """Click an element on the page"""
+        browser_agent.receive_message({
+            "role": "user",
+            "content": f"Click on the element at: {element_location}"
+        })
+        return browser_agent.chat_messages[-1]['content'] if browser_agent.chat_messages else "Clicked"
+    
+    @staticmethod
+    def type_text(browser_agent, field_location: str, text: str):
         """Type into a field"""
-        x, y = field_coords
-        browser.click(x, y)
-        browser.type_text(text)
+        browser_agent.receive_message({
+            "role": "user",
+            "content": f"Click field at {field_location} and type: {text}"
+        })
+        return browser_agent.chat_messages[-1]['content'] if browser_agent.chat_messages else "Text entered"
     
     @staticmethod
-    def scroll(browser, direction='down', amount=3):
+    def scroll(browser_agent, direction: str = 'down', amount: int = 3):
         """Scroll the page"""
-        browser.scroll(direction, amount)
+        browser_agent.receive_message({
+            "role": "user",
+            "content": f"Scroll {direction} by {amount} pixels"
+        })
+        return browser_agent.chat_messages[-1]['content'] if browser_agent.chat_messages else "Scrolled"
     
     @staticmethod
-    def wait(browser, seconds=2):
+    def wait(browser_agent, seconds: float = 2):
         """Wait for content to load"""
-        time.sleep(seconds)
+        browser_agent.receive_message({
+            "role": "user",
+            "content": f"Wait {seconds} seconds for page to load"
+        })
+        return browser_agent.chat_messages[-1]['content'] if browser_agent.chat_messages else "Waited"
     
     @staticmethod
-    def extract_info(browser, element_selector):
-        """Extract text or data from element"""
-        return browser.get_element_text(element_selector)
+    def extract_info(browser_agent, element_selector: str):
+        """Extract text from an element"""
+        browser_agent.receive_message({
+            "role": "user",
+            "content": f"Extract text from element: {element_selector}"
+        })
+        return browser_agent.chat_messages[-1]['content'] if browser_agent.chat_messages else "Text extracted"
+
+# Example usage
+executor = WebActionExecutor()
+result = executor.click(executor.browser_agent, "submit_button")
+result = executor.type_text(executor.browser_agent, "search_field", "flights to LA")
 ```
 
 ## Vision-Language Models for Web Understanding
@@ -157,22 +190,41 @@ The VLM uses visual understanding to identify buttons, forms, links, and text, c
 Agents must ground their understanding in real web content, not hallucinate:
 
 ```python
-def ground_understanding(screenshot, vLM_description):
-    """Verify that VLM understanding matches actual page"""
+from autogen import AssistantAgent, ConversableAgent
+
+# Grounding VLM understanding in actual web content using MAF
+def ground_web_understanding(visionlm_description: str, ocr_text: str):
+    # Verification agent checks if LLM understanding matches reality
+    verifier = AssistantAgent(
+        name="Verifier",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You verify that VLM descriptions match actual OCR text from screenshots. "
+                      "Flag hallucinations and inconsistencies."
+    )
     
-    # VLM says "There's a login button"
-    # Verify it's actually in the screenshot
+    # Send verification request via chat_messages
+    verifier.receive_message({
+        "role": "user",
+        "content": f"VLM said: '{visionlm_description}'\n\nActual OCR text: '{ocr_text}'\n\n"
+                  f"Does the VLM description match the actual content? Flag any hallucinations."
+    })
     
-    # OCR the screenshot to get actual text
-    actual_text = ocr_screenshot(screenshot)
+    # Get verification result from agent's chat_messages
+    verification_result = verifier.chat_messages[-1]['content'] if verifier.chat_messages else "Unverified"
     
-    # Check if VLM's description aligns with actual content
-    if "login" in actual_text or "Sign In" in actual_text:
-        # VLM was correct
-        return True
-    else:
-        # VLM hallucinated
-        return False
+    return {
+        "visionlm_description": visionlm_description,
+        "actual_text": ocr_text,
+        "verification": verification_result,
+        "is_grounded": "matches" in verification_result.lower()
+    }
+
+# Example: Verify VLM understanding
+result = ground_web_understanding(
+    visionlm_description="There's a blue login button in the top-right",
+    ocr_text="Sign In | Register | Help | Contact Us"
+)
+print(f"Grounded: {result['is_grounded']}")
 ```
 
 ## 🎯 Key Takeaways

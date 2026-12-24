@@ -17,77 +17,80 @@ ChainBuddy addresses a critical problem: how do you design complex LLM pipelines
 **1. Requirement Gathering**: ConversationalAgent collects requirements from the user.
 
 ```python
-class ChainBuddyRequirementGatherer:
+from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
+
+# ChainBuddy requirement gathering using MAF
+class ChainBuddyRequirementGathererMAF:
     def __init__(self):
-        self.chat_history = []
-        self.gathered_requirements = {}
+        # Requirement analyst gathers needs through conversation
+        self.requirement_analyst = AssistantAgent(
+            name="RequirementAnalyst",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Gather pipeline requirements through structured conversation."
+        )
+        
+        # User provides input
+        self.user = UserProxyAgent(
+            name="user",
+            human_input_mode="NEVER",
+            code_execution_config={"work_dir": "tmp"}
+        )
     
-    def gather_requirements(self):
-        """Interactive conversation to understand needs"""
+    def gather_requirements(self, initial_description: str):
+        # Create conversation to understand needs
+        self.user.initiate_chat(
+            self.requirement_analyst,
+            message=f"Initial description: {initial_description}\n"
+                   f"Ask clarifying questions to understand full requirements."
+        )
         
-        questions = [
-            "What's your overall goal?",
-            "What data do you have as input?",
-            "What should the output look like?",
-            "Are there any constraints (latency, cost)?",
-            "Do you need explanations/reasoning?"
-        ]
-        
-        for question in questions:
-            print(question)
-            answer = input("> ")
-            
-            self.chat_history.append({"q": question, "a": answer})
-            self.extracted_requirements(answer)
-        
-        return self.gathered_requirements
-    
-    def extracted_requirements(self, response):
-        """Extract structured requirements from natural language"""
-        
-        # Use LLM to understand what user meant
-        analysis = llm.analyze(f"User said: {response}\nExtract requirements:")
-        
-        # Merge into gathered requirements
-        self.gathered_requirements.update(analysis)
+        # Return gathered requirements from chat_messages
+        return self.requirement_analyst.chat_messages
+
+# Example
+gatherer = ChainBuddyRequirementGathererMAF()
+result = gatherer.gather_requirements("Build a text processing pipeline")
 ```
 
 **2. Pipeline Generation**: Based on requirements, generate candidate pipeline configurations.
 
 ```python
-class ChainBuddyPipelineGenerator:
-    def generate_pipelines(self, requirements):
-        """Generate candidate pipelines"""
-        
-        prompt = f"""
-        Task requirements:
-        {requirements}
-        
-        Generate 5 different LLM pipeline configurations that could solve this.
-        Each should:
-        1. Define the steps/components
-        2. Specify prompts/models for each step
-        3. Explain the data flow
-        
-        Consider different approaches:
-        - Sequential processing
-        - Parallel branches with merging
-        - Iterative refinement
-        - Hierarchical decomposition
-        """
-        
-        candidates = llm.generate(prompt)
-        return self.parse_pipeline_configs(candidates)
+from autogen import AssistantAgent
+
+# ChainBuddy pipeline generation using MAF
+class ChainBuddyPipelineGeneratorMAF:
+    def __init__(self):
+        self.generator = AssistantAgent(
+            name="PipelineGenerator",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Generate multiple LLM pipeline configurations based on requirements."
+        )
     
-    def parse_pipeline_configs(self, generated_text):
-        """Extract pipeline configs from LLM output"""
-        # Parse into structured pipeline objects
-        pipelines = []
+    def generate_pipelines(self, requirements: str):
+        # Generate candidate pipelines via agent reasoning
+        self.generator.receive_message({
+            "role": "user",
+            "content": f"Requirements:\n{requirements}\n\n"
+                      f"Generate 5 different pipeline configurations.\n"
+                      f"Consider: sequential, parallel, hierarchical, iterative approaches."
+        })
         
-        for config_text in generated_text.split("---"):
-            pipeline = {
-                "steps": extract_steps(config_text),
-                "models": extract_models(config_text),
+        # Extract pipelines from chat_messages
+        return self.generator.chat_messages[-1]['content'] if self.generator.chat_messages else "No pipelines"
+    
+    def evaluate_pipeline(self, pipeline_config: str, requirements: str):
+        # Evaluate pipeline fitness for requirements
+        self.generator.receive_message({
+            "role": "user",
+            "content": f"Pipeline:\n{pipeline_config}\n\nRequirements:\n{requirements}\n\n"
+                      f"Evaluate fit and suggest improvements."
+        })
+        return self.generator.chat_messages[-1]['content'] if self.generator.chat_messages else "Evaluated"
+
+# Example
+generator = ChainBuddyPipelineGeneratorMAF()
+pipelines = generator.generate_pipelines("Process customer text feedback -> extract sentiment -> generate response")
+```
                 "prompts": extract_prompts(config_text),
                 "reasoning": extract_reasoning(config_text)
             }

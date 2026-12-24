@@ -115,27 +115,43 @@ No agent is perfect. Good design anticipates failures:
 
 > **Example**: Robust execution with retry and escalation logic:
 
+> **Example using Microsoft Agent Framework**:
+
 ```python
+from autogen import AssistantAgent, UserProxyAgent
+
 def robust_agent_execution(agent, goal, max_retries=3):
+    """Execute MAF agent with retry and escalation logic"""
+    user = UserProxyAgent(name="user", human_input_mode="NEVER")
+    
     for attempt in range(max_retries):
         try:
-            result = agent.run(goal)
-            return result
-        
-        except ToolFailureError as e:
-            # Try alternative tool
-            agent.use_fallback_tool()
-        
-        except UnknownError as e:
-            # Log and retry
+            # Attempt to solve goal
+            user.initiate_chat(agent, message=goal)
+            
+            # Check if successful from chat history
+            if agent.chat_messages:
+                return agent.chat_messages[-1].get("content")
+            
+        except Exception as e:
+            # Log and retry with modified goal
             logger.error(f"Attempt {attempt} failed: {e}")
+            
             if attempt < max_retries - 1:
-                # Modify goal slightly for retry
-                goal = agent.refine_goal(goal, error=e)
+                # Refine goal based on error
+                goal = f"{goal}\n(Previous attempt failed with: {str(e)}. Please try a different approach.)"
             else:
-                # Escalate
+                # Escalate to human
                 return escalate_to_human(goal, error=e)
+    
+    return "Max retries exhausted"
 ```
+
+**How MAF Robust Execution Works**:
+- Try-catch wraps MAF chat operations
+- Failed chats examined via `chat_messages`
+- Goal refined and agent retries with new approach
+- Escalation if all retries fail
 
 ---
 
@@ -152,22 +168,47 @@ Before and after deploying improvements, measure impact:
 
 > **Example**: AgentMetrics class for comprehensive tracking:
 
+> **Example using Microsoft Agent Framework**:
+
 ```python
+from autogen import ConversableAgent
+
 class AgentMetrics:
+    """Track MAF agent performance"""
     def __init__(self):
         self.successes = 0
         self.failures = 0
-        self.total_tools_called = 0
+        self.total_messages = 0  # MAF tracks via chat_messages length
         self.total_time_seconds = 0
         self.user_ratings = []
     
-    def record(self, success, tools_called, time_taken, user_rating=None):
+    def record(self, agent: ConversableAgent, success, time_taken, user_rating=None):
+        """Record metrics from MAF agent"""
         if success:
             self.successes += 1
         else:
             self.failures += 1
         
-        self.total_tools_called += tools_called
+        # In MAF, messages are stored in agent.chat_messages
+        self.total_messages += len(agent.chat_messages)
+        self.total_time_seconds += time_taken
+        
+        if user_rating:
+            self.user_ratings.append(user_rating)
+    
+    def success_rate(self):
+        total = self.successes + self.failures
+        return self.successes / total if total > 0 else 0
+    
+    def average_time_per_message(self):
+        return self.total_time_seconds / self.total_messages if self.total_messages > 0 else 0
+```
+
+**How MAF Metrics Work**:
+- Each agent stores full conversation in `chat_messages`
+- Length of `chat_messages` = total interactions
+- Track success/failure per agent run
+- Calculate efficiency metrics from collected data
         self.total_time_seconds += time_taken
         
         if user_rating:

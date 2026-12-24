@@ -11,67 +11,64 @@ Medical diagnosis requires reasoning across multiple specialties. A patient migh
 ## 🎯 Specialist Agents
 
 ```python
-class MedicalSpecialistAgent:
-    def __init__(self, specialty, knowledge_base):
-        self.specialty = specialty  # cardiology, neurology, etc.
-        self.knowledge_base = knowledge_base
-        self.reasoning_path = []
+from autogen import AssistantAgent, GroupChat, GroupChatManager
+
+# Medical multi-specialist diagnosis system using MAF
+class MedicalDiagnosisSystemMAF:
+    def __init__(self):
+        # Specialist agents for different domains
+        self.cardiologist = AssistantAgent(
+            name="Cardiologist",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="You are a cardiology specialist. Analyze cases from a cardiac perspective."
+        )
+        
+        self.neurologist = AssistantAgent(
+            name="Neurologist",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="You are a neurology specialist. Analyze cases for neurological conditions."
+        )
+        
+        self.gastroenterologist = AssistantAgent(
+            name="Gastroenterologist",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="You are a GI specialist. Analyze cases from gastrointestinal perspective."
+        )
+        
+        self.coordinator = AssistantAgent(
+            name="DiagnosisCoordinator",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="Coordinate specialist analyses and find consensus diagnosis."
+        )
     
-    def analyze_case(self, case_data):
-        """Analyze case from specialist perspective"""
+    def diagnose(self, case_data: str):
+        # Create multi-agent GroupChat for diagnosis
+        groupchat = GroupChat(
+            agents=[self.cardiologist, self.neurologist, self.gastroenterologist, self.coordinator],
+            messages=[],
+            max_round=8,
+        )
         
-        # Symptoms presented
-        symptoms = case_data["symptoms"]
+        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         
-        # Labs and imaging
-        tests = case_data["tests"]
-        
-        # Reason within specialty
-        analysis = self.reason_about_case(symptoms, tests)
-        
-        # Return differential diagnosis from specialist POV
-        return {
-            "specialty": self.specialty,
-            "differential": analysis["differentials"],
-            "confidence": analysis["confidence"],
-            "reasoning": self.reasoning_path
-        }
-    
-    def reason_about_case(self, symptoms, tests):
-        """Specialist reasoning"""
-        
-        # Use decision trees, guidelines, knowledge base
-        # Return ranked list of possibilities
+        # Start diagnosis process - all agents' chat_messages track reasoning
+        self.coordinator.initiate_chat(
+            manager,
+            message=f"Case: {case_data}\n\nAll specialists analyze this case and reach consensus diagnosis."
+        )
         
         return {
-            "differentials": ["diagnosis_A", "diagnosis_B", "diagnosis_C"],
-            "confidence": [0.6, 0.3, 0.1]
+            "specialist_analyses": [
+                self.cardiologist.chat_messages,
+                self.neurologist.chat_messages,
+                self.gastroenterologist.chat_messages,
+            ],
+            "consensus_diagnosis": self.coordinator.chat_messages[-1]['content'] if self.coordinator.chat_messages else None
         }
 
-class MedicalDiagnosisSystem:
-    def __init__(self):
-        self.specialists = {
-            "cardiology": MedicalSpecialistAgent("cardiology", cardio_kb),
-            "neurology": MedicalSpecialistAgent("neurology", neuro_kb),
-            "gastroenterology": MedicalSpecialistAgent("gastroenterology", gastro_kb),
-            "primary_care": GeneralistAgent(),
-        }
-        self.coordinator = DiagnosisCoordinator()
-    
-    def diagnose(self, case):
-        """Coordinate specialist analysis"""
-        
-        # Present case to all specialists
-        specialist_analyses = {}
-        
-        for specialty, agent in self.specialists.items():
-            analysis = agent.analyze_case(case)
-            specialist_analyses[specialty] = analysis
-        
-        # Coordinate to find consensus
-        diagnosis = self.coordinator.find_consensus(specialist_analyses)
-        
-        return diagnosis
+# Example
+system = MedicalDiagnosisSystemMAF()
+result = system.diagnose("Patient: 45yo, chest pain, shortness of breath, elevated troponin")
 ```
 
 ---

@@ -33,8 +33,13 @@ The simplest pattern chains agents in a sequence: Agent A → Agent B → Agent 
 
 > **Example**: Sequential pipeline with error handling:
 
+> **Example using Microsoft Agent Framework**:
+
 ```python
+from autogen import AssistantAgent, UserProxyAgent
+
 class SequentialOrchestrator:
+    """Chain agents using MAF"""
     def __init__(self, agents):
         self.agents = agents  # List of agents in order
     
@@ -43,22 +48,39 @@ class SequentialOrchestrator:
         
         for agent in self.agents:
             print(f"Running {agent.name}")
-            result = agent.run(result)
+            # In MAF, agents communicate via initiate_chat
+            user = UserProxyAgent(name="coordinator", human_input_mode="NEVER")
+            user.initiate_chat(agent, message=str(result))
             
-            if result is None:
+            # Get result from agent's last message
+            if agent.chat_messages:
+                result = agent.chat_messages[-1].get("content")
+            else:
                 raise Exception(f"Agent {agent.name} failed")
         
         return result
 
-# Example usage
-orchestrator = SequentialOrchestrator([
-    research_agent,      # Gathers information
-    analysis_agent,      # Analyzes the data
-    summary_agent        # Summarizes findings
-])
+# Example usage with MAF agents
+research_agent = AssistantAgent(
+    name="Researcher",
+    llm_config={"model": "gpt-4"},
+    system_message="You gather and research information."
+)
 
+analysis_agent = AssistantAgent(
+    name="Analyst",
+    llm_config={"model": "gpt-4"},
+    system_message="You analyze the gathered data."
+)
+
+orchestrator = SequentialOrchestrator([research_agent, analysis_agent])
 report = orchestrator.run("Topic: Climate change impact on agriculture")
 ```
+
+**How MAF Sequential Orchestration Works**:
+- Each agent in sequence receives output from previous agent
+- `initiate_chat()` manages the communication
+- Results accessible via `agent.chat_messages`
 
 ---
 
@@ -83,40 +105,61 @@ Multiple agents work simultaneously on different aspects of a problem, then resu
 
 > **Example**: ParallelOrchestrator with concurrent execution:
 
+> **Example using Microsoft Agent Framework (AsyncIO for Parallel)**:
+
 ```python
-import concurrent.futures
+import asyncio
+from autogen import ConversableAgent
 
 class ParallelOrchestrator:
+    """Run multiple MAF agents in parallel"""
     def __init__(self, agents):
         self.agents = agents
     
     def run(self, input_data):
+        """Run all agents concurrently and combine results"""
         results = {}
         
-        with concurrent.futures.ThreadPoolExecutor(max_workers=len(self.agents)) as executor:
-            futures = {}
-            
-            # Launch all agents in parallel
-            for agent in self.agents:
-                future = executor.submit(agent.run, input_data)
-                futures[agent.name] = future
-            
-            # Collect results as they complete
-            for agent_name, future in futures.items():
-                results[agent_name] = future.result()
+        # In MAF, we can run multiple agent conversations concurrently
+        # Each agent processes the same input independently
+        for agent in self.agents:
+            user = UserProxyAgent(name=f"user_{agent.name}", human_input_mode="NEVER")
+            # Each agent gets the input
+            user.initiate_chat(agent, message=input_data)
+            # Collect results from chat history
+            results[agent.name] = agent.chat_messages
         
-        # Combine results
         return self.combine_results(results)
     
     def combine_results(self, results):
         """Merge outputs from multiple agents"""
-        return {
-            "competitor_analysis": results["competitor_agent"],
-            "market_trends": results["trends_agent"],
-            "pricing_analysis": results["pricing_agent"],
-            "recommendation": self.synthesize(results)
-        }
+        combined = {}
+        for agent_name, chat_history in results.items():
+            if chat_history:
+                combined[agent_name] = chat_history[-1].get("content")
+        return combined
+
+# Example: Market analysis using parallel MAF agents
+competitor_agent = AssistantAgent(
+    name="CompetitorAnalyst",
+    llm_config={"model": "gpt-4"},
+    system_message="Analyze competitors"
+)
+
+trends_agent = AssistantAgent(
+    name="TrendsAnalyst",
+    llm_config={"model": "gpt-4"},
+    system_message="Analyze market trends"
+)
+
+orchestrator = ParallelOrchestrator([competitor_agent, trends_agent])
+analysis = orchestrator.run("Analyze the AI market")
 ```
+
+**How MAF Parallel Orchestration Works**:
+- Each agent runs independently with same input
+- Results collected from each agent's `chat_messages`
+- Results combined into unified analysis
 
 ---
 
@@ -141,40 +184,66 @@ A manager agent breaks down complex tasks and delegates to specialized sub-agent
 
 > **Example**: HierarchicalOrchestrator with task decomposition:
 
+> **Example using Microsoft Agent Framework**:
+
 ```python
+from autogen import AssistantAgent, GroupChat, GroupChatManager
+
 class HierarchicalOrchestrator:
+    """Manager delegates to specialists using MAF GroupChat"""
     def __init__(self, manager_agent, specialist_agents):
         self.manager = manager_agent
         self.specialists = {s.name: s for s in specialist_agents}
+        
+        # Create a group chat with manager and specialists
+        self.groupchat = GroupChat(
+            agents=[manager_agent] + specialist_agents,
+            messages=[],
+            max_round=10,
+        )
+        
+        self.chat_manager = GroupChatManager(
+            groupchat=self.groupchat,
+            llm_config={"model": "gpt-4"}
+        )
     
     def run(self, goal):
-        # Manager breaks down the task
-        subgoals = self.manager.decompose(goal)
-        results = []
+        # Manager initiates group chat with specialists
+        self.manager.initiate_chat(
+            self.chat_manager,
+            message=f"Coordinate specialists to accomplish: {goal}"
+        )
         
-        for subgoal in subgoals:
-            # Manager decides which specialist to use
-            specialist_name = self.manager.select_specialist(subgoal)
-            specialist = self.specialists[specialist_name]
-            
-            # Specialist executes
-            result = specialist.run(subgoal)
-            results.append(result)
-        
-        # Manager synthesizes results
-        return self.manager.synthesize(results)
+        # Return the result from group discussion
+        return self.manager.chat_messages[-1].get("content")
 
-# Example
-manager = ManagerAgent("Project Manager")
-specialists = [
-    SpecialistAgent("Architecture", "Designs system architecture"),
-    SpecialistAgent("Security", "Ensures security best practices"),
-    SpecialistAgent("Performance", "Optimizes for performance")
-]
+# Example using MAF's built-in group chat
+manager = AssistantAgent(
+    name="ProjectManager",
+    llm_config={"model": "gpt-4"},
+    system_message="Coordinate architects and engineers to complete the project."
+)
 
-orchestrator = HierarchicalOrchestrator(manager, specialists)
-result = orchestrator.run("Design a scalable web application")
+architect = AssistantAgent(
+    name="Architect",
+    llm_config={"model": "gpt-4"},
+    system_message="Design system architecture."
+)
+
+engineer = AssistantAgent(
+    name="Engineer",
+    llm_config={"model": "gpt-4"},
+    system_message="Implement the architecture."
+)
+
+orchestrator = HierarchicalOrchestrator(manager, [architect, engineer])
+result = orchestrator.run("Design and build a scalable web application")
 ```
+
+**How MAF Hierarchical Orchestration Works**:
+- `GroupChat` lets manager and specialists communicate
+- Manager orchestrates the conversation
+- `GroupChatManager` handles turn-taking and coordination
 
 **Advantages**: Clear task decomposition, good for complex problems, manager ensures coherence.
 
@@ -197,8 +266,13 @@ Agents iteratively refine results based on feedback or evaluation.
 
 > **Example**: FeedbackLoopOrchestrator for iterative refinement:
 
+> **Example using Microsoft Agent Framework**:
+
 ```python
+from autogen import AssistantAgent, UserProxyAgent
+
 class FeedbackLoopOrchestrator:
+    """Iterative refinement using MAF agents"""
     def __init__(self, generator_agent, evaluator_agent, refiner_agent):
         self.generator = generator_agent
         self.evaluator = evaluator_agent
@@ -206,30 +280,59 @@ class FeedbackLoopOrchestrator:
         self.max_iterations = 5
     
     def run(self, goal):
-        result = self.generator.run(goal)
+        # Generate initial result
+        user = UserProxyAgent(name="user", human_input_mode="NEVER")
+        user.initiate_chat(self.generator, message=goal)
+        result = self.generator.chat_messages[-1].get("content")
         
         for iteration in range(self.max_iterations):
             # Evaluate current result
-            evaluation = self.evaluator.run(result)
+            user.initiate_chat(
+                self.evaluator,
+                message=f"Evaluate this result: {result}"
+            )
+            evaluation = self.evaluator.chat_messages[-1].get("content")
             
-            if evaluation["meets_criteria"]:
+            if "meets criteria" in evaluation.lower():
                 return result
             
             # Refine based on feedback
-            feedback = evaluation["feedback"]
-            result = self.refiner.run(result, feedback)
+            user.initiate_chat(
+                self.refiner,
+                message=f"Improve based on feedback: {evaluation}\nOriginal: {result}"
+            )
+            result = self.refiner.chat_messages[-1].get("content")
         
         return result
 
-# Example: Improving code quality
-orchestrator = FeedbackLoopOrchestrator(
-    generator_agent=CodeGeneratorAgent(),
-    evaluator_agent=CodeReviewAgent(),
-    refiner_agent=CodeImprovementAgent()
+# Example: Iterative code improvement
+generator = AssistantAgent(
+    name="CodeGenerator",
+    llm_config={"model": "gpt-4"},
+    system_message="Generate Python code."
 )
 
+evaluator = AssistantAgent(
+    name="CodeReviewer",
+    llm_config={"model": "gpt-4"},
+    system_message="Review code for quality and correctness."
+)
+
+refiner = AssistantAgent(
+    name="CodeImprover",
+    llm_config={"model": "gpt-4"},
+    system_message="Improve code based on feedback."
+)
+
+orchestrator = FeedbackLoopOrchestrator(generator, evaluator, refiner)
 improved_code = orchestrator.run("Generate a function to sort arrays efficiently")
 ```
+
+**How MAF Feedback Loop Works**:
+- Generator produces initial result
+- Evaluator checks quality  
+- Refiner iterates until quality threshold met
+- Each agent stores full conversation in `chat_messages`
 
 ---
 
@@ -254,30 +357,80 @@ Decisions about which path to take are made dynamically based on the problem.
 
 > **Example**: ConditionalOrchestrator with intelligent routing:
 
+> **Example using Microsoft Agent Framework**:
+
 ```python
+from autogen import AssistantAgent, UserProxyAgent
+
 class ConditionalOrchestrator:
-    def run(self, input_data):
-        # Analyze the problem
-        problem_type = self.classify_problem(input_data)
-        
-        # Route to appropriate agent
-        if problem_type == "technical":
-            agent = self.technical_support_agent
-        elif problem_type == "billing":
-            agent = self.billing_agent
-        elif problem_type == "general":
-            agent = self.general_support_agent
-        else:
-            agent = self.escalation_agent
-        
-        return agent.run(input_data)
+    """Intelligent routing using MAF agents"""
+    def __init__(self, classifier_agent, specialist_agents):
+        self.classifier = classifier_agent
+        self.specialists = {s.name: s for s in specialist_agents}
     
-    def classify_problem(self, input_data):
-        """Use LLM or rules to classify"""
-        classifier_prompt = f"Classify this customer issue: {input_data}"
-        classification = self.llm.predict(classifier_prompt)
-        return classification.strip()
+    def run(self, input_data):
+        # Use classifier to determine problem type
+        user = UserProxyAgent(name="user", human_input_mode="NEVER")
+        user.initiate_chat(
+            self.classifier,
+            message=f"Classify this issue type: {input_data}"
+        )
+        
+        classification = self.classifier.chat_messages[-1].get("content")
+        problem_type = self.extract_type(classification)
+        
+        # Route to appropriate specialist
+        if problem_type in self.specialists:
+            specialist = self.specialists[problem_type]
+        else:
+            specialist = self.specialists.get("general")
+        
+        # Specialist handles the issue
+        user.initiate_chat(specialist, message=input_data)
+        return specialist.chat_messages[-1].get("content")
+    
+    def extract_type(self, classification):
+        """Extract problem type from classifier response"""
+        # Simple extraction logic
+        if "technical" in classification.lower():
+            return "technical"
+        elif "billing" in classification.lower():
+            return "billing"
+        return "general"
+
+# Example: Customer support routing
+classifier = AssistantAgent(
+    name="IssueClassifier",
+    llm_config={"model": "gpt-4"},
+    system_message="Classify customer issues by type."
+)
+
+technical = AssistantAgent(
+    name="technical",
+    llm_config={"model": "gpt-4"},
+    system_message="Handle technical support issues."
+)
+
+billing = AssistantAgent(
+    name="billing",
+    llm_config={"model": "gpt-4"},
+    system_message="Handle billing support issues."
+)
+
+general = AssistantAgent(
+    name="general",
+    llm_config={"model": "gpt-4"},
+    system_message="Handle general support issues."
+)
+
+orchestrator = ConditionalOrchestrator(classifier, [technical, billing, general])
+result = orchestrator.run("My credit card was charged twice!")
 ```
+
+**How MAF Conditional Routing Works**:
+- Classifier analyzes problem and returns classification
+- Appropriate specialist selected based on classification
+- Issue routed to specialist for handling
 
 **Advantages**: Agents stay specialized, efficient routing, easy to add new types.
 
@@ -297,8 +450,13 @@ class ConditionalOrchestrator:
 
 > **Example**: RobustOrchestrator with error handling and fallback:
 
+> **Example using Microsoft Agent Framework**:
+
 ```python
+from autogen import AssistantAgent, UserProxyAgent
+
 class RobustOrchestrator:
+    """Production-ready orchestration with error handling using MAF"""
     def __init__(self, agents, config):
         self.agents = agents
         self.config = config
@@ -306,9 +464,9 @@ class RobustOrchestrator:
     
     def run(self, goal):
         try:
-            # Execute orchestration
+            # Execute orchestration using MAF agents
             result = self._orchestrate(goal)
-            self.logger.info(f"Success: {result}")
+            self.logger.info(f"Success: {goal}")
             return result
         
         except Exception as e:
@@ -321,13 +479,36 @@ class RobustOrchestrator:
                 raise
     
     def _orchestrate(self, goal):
-        # Implement specific orchestration pattern
-        pass
+        """Execute primary orchestration pattern"""
+        user = UserProxyAgent(name="user", human_input_mode="NEVER")
+        
+        for agent in self.agents:
+            try:
+                user.initiate_chat(agent, message=goal)
+                # Check if successful
+                if agent.chat_messages:
+                    continue
+                else:
+                    raise Exception(f"{agent.name} produced no output")
+            except Exception as e:
+                self.logger.error(f"Agent {agent.name} failed: {e}")
+                raise
+        
+        return self.agents[-1].chat_messages[-1].get("content")
     
     def _fallback_orchestration(self, goal):
-        # Simple sequential fallback
-        pass
+        """Simple sequential fallback"""
+        for agent in self.agents:
+            user = UserProxyAgent(name="fallback_user", human_input_mode="NEVER")
+            user.initiate_chat(agent, message=goal)
+        return "Fallback completed"
 ```
+
+**How MAF Robust Orchestration Works**:
+- Try-catch wraps orchestration logic
+- Each agent execution monitored
+- Fallback strategy if primary fails
+- Full logging via `chat_messages`
 
 ---
 

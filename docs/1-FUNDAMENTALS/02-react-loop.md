@@ -82,32 +82,51 @@ Let's say we have an agent tasked with **"Find the current weather in New York a
 
 > **Example in Code**:
 
+> **Example in Code (Using Microsoft Agent Framework)**:
+
 ```python
-def react_loop(goal, agent_tools):
-    agent_memory = []
-    max_iterations = 10
-    
-    for iteration in range(max_iterations):
-        # THOUGHT: Reason about current state
-        current_state = summarize_memory(agent_memory)
-        thought = llm.generate(f"Given: {current_state}\nGoal: {goal}\nWhat should I do?")
-        
-        # ACTION: Choose and execute a tool
-        action = parse_action(thought)
-        if action.type == "final_answer":
-            return action.content
-        
-        result = execute_tool(action.tool, action.args)
-        
-        # OBSERVATION: Record what happened
-        agent_memory.append({
-            "thought": thought,
-            "action": action,
-            "observation": result
-        })
-    
-    return "Max iterations reached"
+from autogen import AssistantAgent, UserProxyAgent, register_function_for_executor
+
+# Define tools that the agent can use
+def weather_api(location: str, forecast: bool = False) -> str:
+    """Get current weather or forecast for a location."""
+    # This would call real weather API
+    return f"Weather data for {location}"
+
+# Create the agent
+agent = AssistantAgent(
+    name="WeatherAssistant",
+    llm_config={
+        "model": "gpt-4",
+        "api_key": "YOUR_API_KEY",
+    },
+    system_message="You are a weather assistant. Use the weather_api tool to find information.",
+)
+
+# Register the tool so agent can use it
+register_function_for_executor(weather_api, agent)
+
+# Create user proxy
+user_proxy = UserProxyAgent(name="user", human_input_mode="NEVER")
+
+# Start the ReAct loop
+# The agent will iterate: Thought → Action (call tool) → Observation → Repeat
+user_proxy.initiate_chat(
+    agent,
+    message="Find the current weather in New York and tell me if I need an umbrella."
+)
+
+# View the agent's reasoning loop
+print("Agent's ReAct iterations:")
+for msg in agent.chat_messages:
+    print(f"- {msg}")  # Each message shows Thought/Action/Observation
 ```
+
+**How this implements ReAct**:
+- **Thought**: LLM reasons about the goal and available tools
+- **Action**: Agent calls weather_api (the tool)
+- **Observation**: Tool returns weather data to the agent
+- **Repeat**: Agent decides if more actions needed based on observation
 
 ---
 

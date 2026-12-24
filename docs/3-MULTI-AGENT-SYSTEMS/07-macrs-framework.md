@@ -91,97 +91,51 @@ User feedback improves recommendations:
 
 
 ```python
-class MACRSSystem:
-    def __init__(self):
-        self.dialogue_manager = DialogueManager()
-        self.preference_analyst = PreferenceAnalystAgent()
-        self.recommender = RecommenderAgent()
-        self.explainer = ExplainerAgent()
-        self.user_model = UserPreferenceModel()
-    
-    def run_conversation(self, user_query):
-        # Maintain conversation state
-        conversation_state = {
-            "user_query": user_query,
-            "clarifications_needed": [],
-            "preferences_gathered": {},
-            "recommendations": None
-        }
-        
-        while True:
-            # Decide what to do next
-            next_action = self.dialogue_manager.decide_action(conversation_state)
-            
-            if next_action.type == "ask_clarification":
-                # Ask a clarifying question
-                question = next_action.question
-                response = get_user_input(question)
-                
-                # Analyze response
-                preferences = self.preference_analyst.analyze(response)
-                self.user_model.update(preferences)
-                conversation_state["preferences_gathered"].update(preferences)
-            
-            elif next_action.type == "generate_recommendations":
-                # Generate recommendations
-                candidates = self.recommender.generate(self.user_model.get_preferences())
-                conversation_state["recommendations"] = candidates
-                
-                # Explain recommendations
-                explanation = self.explainer.explain(candidates, self.user_model)
-                return explanation
-            
-            elif next_action.type == "refine_recommendations":
-                # User provided feedback, refine further
-                feedback = next_action.feedback
-                candidates = self.recommender.refine(
-                    conversation_state["recommendations"],
-                    feedback
-                )
-                conversation_state["recommendations"] = candidates
-                
-                explanation = self.explainer.explain(candidates, self.user_model)
-                return explanation
+from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
 
-class PreferenceAnalystAgent:
-    def analyze(self, user_statement):
-        """Extract preferences from user statement"""
-        preferences = {}
-        
-        # Use NLP to extract entities and preferences
-        entities = extract_entities(user_statement)
-        
-        for entity in entities:
-            if entity["type"] == "budget":
-                preferences["budget"] = entity["value"]
-            elif entity["type"] == "use_case":
-                preferences["use_case"] = entity["value"]
-            elif entity["type"] == "feature_importance":
-                preferences["important_features"] = entity["value"]
-        
-        return preferences
+# Create specialized MACRS agents using MAF
+preference_analyst = AssistantAgent(
+    name="PreferenceAnalyst",
+    llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+    system_message="You analyze user statements to extract preferences for laptops. Extract budget, use case, and feature importance."
+)
 
-class DialogueManager:
-    def decide_action(self, state):
-        """Decide next action in conversation"""
-        preferences = state["preferences_gathered"]
-        
-        # Determine which key information is missing
-        missing = []
-        if "budget" not in preferences:
-            missing.append("budget")
-        if "use_case" not in preferences:
-            missing.append("use_case")
-        if "important_features" not in preferences:
-            missing.append("important_features")
-        
-        if missing:
-            # Ask for missing information
-            question = generate_clarification_question(missing)
-            return Action(type="ask_clarification", question=question)
-        else:
-            # Have enough info, generate recommendations
-            return Action(type="generate_recommendations")
+recommender = AssistantAgent(
+    name="Recommender",
+    llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+    system_message="You generate laptop recommendations based on user preferences and explain the reasoning."
+)
+
+explainer = AssistantAgent(
+    name="Explainer",
+    llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+    system_message="You help users understand recommendations by explaining tradeoffs and benefits."
+)
+
+dialogue_manager = UserProxyAgent(
+    name="DialogueManager",
+    human_input_mode="NEVER",
+    code_execution_config={"work_dir": "tmp"},
+    system_message="You orchestrate the conversation between agents."
+)
+
+# Create multi-agent system using GroupChat
+groupchat = GroupChat(
+    agents=[preference_analyst, recommender, explainer, dialogue_manager],
+    messages=[],
+    max_round=10,
+)
+
+manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+
+# Start conversation - agents maintain chat_messages history automatically
+user_query = "I want a laptop for programming and light gaming with a $1500 budget"
+dialogue_manager.initiate_chat(manager, message=f"User request: {user_query}")
+
+# Access conversation history via agent's chat_messages
+print("Conversation history:")
+for msg in dialogue_manager.chat_messages:
+    print(f"{msg['role']}: {msg['content'][:100]}...")
 ```
 
 ## Multi-Agent Collaboration Patterns
@@ -201,32 +155,49 @@ Agents in MACRS communicate through several patterns:
 User feedback improves recommendations:
 
 ```python
-class FeedbackHandler:
-    def __init__(self, macrs_system):
-        self.system = macrs_system
-    
-    def handle_feedback(self, recommendation, feedback_type, details):
-        """Process user feedback and improve future recommendations"""
-        
-        if feedback_type == "not_helpful":
-            # User didn't like this recommendation
-            self.system.preference_analyst.refine_model(details)
-            self.system.recommender.downweight_similar_items(recommendation)
-        
-        elif feedback_type == "partial_match":
-            # User liked some aspects but not others
-            positive_aspects = details["liked"]
-            negative_aspects = details["disliked"]
-            
-            self.system.user_model.update_preferences(positive_aspects)
-            self.system.recommender.avoid_negative_aspects(negative_aspects)
-        
-        elif feedback_type == "request_alternative":
-            # User wants different recommendations
-            self.system.recommender.generate_diverse_set(
-                current_recommendations,
-                diversity_preference=details["diversity_level"]
-            )
+from autogen import AssistantAgent, UserProxyAgent, register_function_for_executor
+
+# Create a feedback handling agent using MAF
+feedback_agent = AssistantAgent(
+    name="FeedbackHandler",
+    llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+    system_message="You process user feedback and suggest recommendation refinements."
+)
+
+# Register tools for handling different feedback types
+def handle_negative_feedback(recommendation: str, reason: str) -> str:
+    """Handle feedback when user didn't like a recommendation"""
+    return f"Downweighting recommendations similar to '{recommendation}' because: {reason}"
+
+def handle_partial_feedback(liked: list, disliked: list) -> str:
+    """Handle feedback for aspects user liked/disliked"""
+    return f"Positive aspects to emphasize: {liked}, Negative aspects to avoid: {disliked}"
+
+def refine_recommendations(current_set: list, diversity_level: str) -> str:
+    """Generate diverse alternative recommendations"""
+    return f"Generating {diversity_level} diverse alternatives to: {current_set}"
+
+# Register these functions as tools the agent can use
+register_function_for_executor(handle_negative_feedback, feedback_agent)
+register_function_for_executor(handle_partial_feedback, feedback_agent)
+register_function_for_executor(refine_recommendations, feedback_agent)
+
+# User proxy to test feedback handling
+user = UserProxyAgent(
+    name="user",
+    human_input_mode="NEVER",
+)
+
+# Test the feedback handling workflow
+user.initiate_chat(
+    feedback_agent, 
+    message="User feedback: 'The Dell laptop you recommended is too expensive. I liked the specs though. Can you suggest something with similar features but lower price?'"
+)
+
+# Access feedback history from agent's chat_messages
+print("\nFeedback handling conversation:")
+for msg in feedback_agent.chat_messages:
+    print(f"{msg['role']}: {msg['content'][:80]}...")
 ```
 
 ## 🎯 Key Advantages of MACRS

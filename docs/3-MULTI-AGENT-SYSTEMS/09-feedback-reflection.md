@@ -124,88 +124,67 @@ Reflection is when agents think about their performance and identify areas for i
 **Meta-Reflection**: "This is my third failed recommendation this week. The issue isn't just individual problems, it's that I'm not understanding user preferences well enough in conversation. I need better clarification strategies."
 
 ```python
-class ReflectiveAgent:
-    def __init__(self, base_agent):
-        self.agent = base_agent
-        self.reflection_log = []
-        self.learned_patterns = []
+from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
+
+# Reflective agent using MAF - learns from feedback
+class ReflectiveAgentMAF:
+    def __init__(self):
+        # Main task agent that performs the work
+        self.task_agent = AssistantAgent(
+            name="TaskAgent",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="You solve tasks and provide recommendations."
+        )
+        
+        # Reflection agent analyzes performance from chat_messages
+        self.reflection_agent = AssistantAgent(
+            name="ReflectionAgent",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="You analyze task performance and extract lessons learned."
+        )
     
-    def run_with_reflection(self, goal):
-        # Execute task
-        result = self.agent.run(goal)
+    def run_with_reflection(self, goal: str, user_feedback: str):
+        # Task execution - conversation stored in chat_messages
+        user = UserProxyAgent(name="user", human_input_mode="NEVER")
+        user.initiate_chat(self.task_agent, message=goal)
         
-        # Collect feedback asynchronously
-        feedback_future = self.collect_feedback_async(result)
+        # Extract result and history from task agent's chat_messages
+        task_result = self.task_agent.chat_messages[-1]['content'] if self.task_agent.chat_messages else ""
         
+        # Create GroupChat for reflection discussion
+        groupchat = GroupChat(
+            agents=[self.task_agent, self.reflection_agent],
+            messages=[],
+            max_round=3,
+        )
+        
+        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+        
+        # Start reflection - all agents' chat_messages updated
+        self.reflection_agent.initiate_chat(
+            manager,
+            message=f"Task: {goal}\nResult: {task_result}\nFeedback: {user_feedback}\nAnalyze what went wrong."
+        )
+        
+        # Return results with full chat history
         return {
-            "result": result,
-            "on_feedback": lambda fb: self.reflect_and_learn(goal, result, fb)
+            "task_result": task_result,
+            "reflection": self.reflection_agent.chat_messages[-1]['content'] if self.reflection_agent.chat_messages else "",
+            "task_history": self.task_agent.chat_messages,
+            "reflection_history": self.reflection_agent.chat_messages
         }
-    
-    def reflect_and_learn(self, goal, result, feedback):
-        """Reflect on performance given feedback"""
-        
-        if feedback["rating"] < 3:
-            # Failed to satisfy user, reflect on why
-            reflection = self.simple_reflection(goal, result, feedback)
-            
-            # Analyze causal factors
-            causes = self.identify_causes(goal, result, reflection)
-            
-            # Extract learnable patterns
-            pattern = self.extract_pattern(causes)
-            self.learned_patterns.append(pattern)
-            
-            # Update agent behavior
-            self.agent.incorporate_pattern(pattern)
-            
-            self.reflection_log.append({
-                "goal": goal,
-                "result": result,
-                "feedback": feedback,
-                "reflection": reflection,
-                "causes": causes,
-                "pattern": pattern
-            })
-    
-    def simple_reflection(self, goal, result, feedback):
-        prompt = f"""
-        Goal: {goal}
-        My recommendation: {result}
-        User feedback: {feedback['comment']}
-        
-        What went wrong with my recommendation?
-        """
-        return self.agent.model.reflect(prompt)
-    
-    def identify_causes(self, goal, result, reflection):
-        """Identify root causes of failure"""
-        causes = []
-        
-        # Analyze conversation history
-        if "insufficient_information" in reflection.lower():
-            causes.append("didn't ask clarifying questions")
-        
-        if "wrong_preference" in reflection.lower():
-            causes.append("misunderstood user preferences")
-        
-        if "outdated_data" in reflection.lower():
-            causes.append("used stale product information")
-        
-        return causes
-    
-    def extract_pattern(self, causes):
-        """Extract reusable lesson"""
-        # If common cause appears multiple times, it's a pattern to address
-        return {
-            "causes": causes,
-            "lesson": self.generate_lesson(causes),
-            "applies_to": self.determine_scope(causes)
-        }
-    
-    def generate_lesson(self, causes):
-        cause_text = ", ".join(causes)
-        return f"When addressing queries related to {self.scope}, pay attention to: {cause_text}"
+
+# Example usage
+reflective_system = ReflectiveAgentMAF()
+
+result = reflective_system.run_with_reflection(
+    goal="Recommend a laptop for video editing with $2000 budget",
+    user_feedback="Your recommendation was too focused on gaming, not video editing specs"
+)
+
+# Access full conversation history via chat_messages
+print(f"Task result: {result['task_result']}")
+print(f"Reflection: {result['reflection']}")
 ```
 
 ## 🔄 Adaptive Conversations

@@ -19,70 +19,66 @@ The process mimics biological evolution: variation, selection, and reproduction.
 **Reproduction**: The best performers are used as the basis for the next generation.
 
 ```python
-class EvolutionaryRewardSearch:
-    def __init__(self, rl_trainer, population_size=10, num_generations=20):
-        self.rl_trainer = rl_trainer
-        self.population_size = population_size
-        self.num_generations = num_generations
-        self.population = []
-        self.fitness_history = []
+from autogen import AssistantAgent, GroupChat, GroupChatManager
+import random
+
+# Evolutionary search for optimal rewards using MAF
+def run_evolutionary_reward_search(initial_reward: str, num_generations: int = 10):
+    # Population manager tracks fitness
+    population_manager = AssistantAgent(
+        name="PopulationManager",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You manage the population of reward functions and track fitness scores."
+    )
     
-    def evolve(self, initial_population, env, task):
-        """Main evolution loop"""
-        
-        self.population = initial_population
-        
-        for generation in range(self.num_generations):
-            # Evaluate fitness
-            fitness = self.evaluate_population(env, task)
-            best_idx = np.argmax(fitness)
-            best_fitness = fitness[best_idx]
-            
-            self.fitness_history.append(best_fitness)
-            
-            # Selection: keep top performers
-            top_indices = np.argsort(fitness)[-self.population_size//2:]
-            survivors = [self.population[i] for i in top_indices]
-            
-            # Mutation: create variations
-            offspring = []
-            for parent in survivors:
-                offspring.append(self.mutate(parent))
-            
-            # New population
-            self.population = survivors + offspring
-            
-            print(f"Generation {generation}: Best fitness = {best_fitness}")
-        
-        # Return best found
-        final_fitness = self.evaluate_population(env, task)
-        best_idx = np.argmax(final_fitness)
-        return self.population[best_idx]
+    # Mutator creates variations
+    mutator = AssistantAgent(
+        name="Mutator",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You create mutations of reward functions by modifying coefficients, adding terms, or restructuring."
+    )
     
-    def evaluate_population(self, env, task):
-        """Train agent with each reward and measure performance"""
-        fitness_scores = []
-        
-        for reward_fn in self.population:
-            agent = self.rl_trainer.train(env, reward_fn, episodes=1000)
-            score = self.rl_trainer.evaluate(agent, env)
-            fitness_scores.append(score)
-        
-        return np.array(fitness_scores)
+    # Evaluator assesses fitness
+    evaluator = AssistantAgent(
+        name="Evaluator",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You evaluate reward functions by running RL training and measuring task performance."
+    )
     
-    def mutate(self, reward_fn):
-        """Create a variation of the reward"""
-        mutation_type = random.choice(['coefficient', 'component', 'structure'])
-        
-        if mutation_type == 'coefficient':
-            # Change a coefficient
-            return self.mutate_coefficients(reward_fn)
-        elif mutation_type == 'component':
-            # Add/remove a component
-            return self.add_remove_component(reward_fn)
-        else:
-            # Change structure
-            return self.restructure(reward_fn)
+    # Coordinator orchestrates evolution
+    coordinator = AssistantAgent(
+        name="EvolutionCoordinator",
+        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        system_message="You coordinate the evolutionary search: generate populations, evaluate, select survivors, create offspring."
+    )
+    
+    # Multi-agent evolutionary search
+    groupchat = GroupChat(
+        agents=[coordinator, mutator, evaluator, population_manager],
+        messages=[],
+        max_round=num_generations * 3,
+    )
+    
+    manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+    
+    # Start evolution - all agents' chat_messages track progress
+    coordinator.initiate_chat(
+        manager,
+        message=f"Initial reward: {initial_reward}\n"
+                f"Run {num_generations} generations of evolutionary search to improve this reward."
+    )
+    
+    return {
+        "best_reward": coordinator.chat_messages[-1]['content'] if coordinator.chat_messages else initial_reward,
+        "evolution_history": coordinator.chat_messages,
+        "fitness_progression": evaluator.chat_messages
+    }
+
+# Run evolutionary optimization
+evolution_results = run_evolutionary_reward_search(
+    initial_reward="reward = blocks_stacked * 10 - time_steps * 0.1",
+    num_generations=10
+)
 ```
 
 ---
@@ -94,22 +90,50 @@ Different mutation types explore different areas of reward space:
 **Coefficient Mutation**: Adjust numerical values. If the original reward has `progress * 10`, try `progress * 15` or `progress * 8`.
 
 ```python
-def mutate_coefficients(reward_fn_code):
-    """Modify coefficients in reward function"""
-    import re
+from autogen import AssistantAgent
+
+# Mutation strategy agent using MAF
+class MutationStrategies:
+    def __init__(self):
+        self.coefficient_mutator = AssistantAgent(
+            name="CoefficientMutator",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="You mutate reward function coefficients by modifying numerical values ±20%."
+        )
+        
+        self.component_adjuster = AssistantAgent(
+            name="ComponentAdjuster",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="You add or remove reward components like bonuses, penalties, and terms."
+        )
+        
+        self.structure_innovator = AssistantAgent(
+            name="StructureInnovator",
+            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+            system_message="You restructure reward functions by changing composition and combining terms differently."
+        )
     
-    mutated = reward_fn_code
+    def mutate_coefficients(self, reward_function: str) -> str:
+        # Request coefficient mutation from specialized agent
+        response = self.coefficient_mutator.send_message(
+            f"Mutate this reward function's coefficients by ±20%:\n{reward_function}"
+        )
+        # Extract mutated version from agent's chat_messages
+        return response
     
-    # Find all numbers and modify some randomly
-    numbers = re.findall(r'\d+', reward_fn_code)
+    def add_remove_component(self, reward_function: str) -> str:
+        # Request component modification
+        response = self.component_adjuster.send_message(
+            f"Add or remove a reward component:\n{reward_function}"
+        )
+        return response
     
-    for num in numbers:
-        if random.random() < 0.3:  # 30% of coefficients mutate
-            factor = random.uniform(0.8, 1.2)  # 20% variation
-            new_num = int(float(num) * factor)
-            mutated = mutated.replace(str(num), str(new_num), 1)
-    
-    return mutated
+    def restructure(self, reward_function: str) -> str:
+        # Request restructuring
+        response = self.structure_innovator.send_message(
+            f"Restructure this reward function:\n{reward_function}"
+        )
+        return response
 ```
 
 **Component Addition/Removal**: Add new reward terms or remove existing ones.

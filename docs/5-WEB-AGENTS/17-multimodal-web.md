@@ -19,35 +19,47 @@ Together: "The red button in the top-right corner labeled 'Search' should be cli
 Modern VLMs can analyze screenshots and answer questions about them.
 
 ```python
-class WebVLM:
-    def __init__(self, model):
-        self.model = model  # Vision-language model
+from autogen import AssistantAgent, ConversableAgent
+
+# Web Vision-Language Model agent using MAF
+class WebVLMAgent:
+    def __init__(self):
+        self.visionlm = AssistantAgent(
+            name="WebVisionLM",
+            llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
+            system_message="Analyze screenshots and answer visual questions. Locate elements, extract data, understand layouts."
+        )
     
-    def analyze_screenshot(self, screenshot, question):
-        """Answer question about screenshot"""
-        # Question examples:
-        # "What buttons are on this page?"
-        # "Find the input field for email address"
-        # "What's the main heading?"
-        
-        answer = self.model.answer_question(screenshot, question)
-        return answer
+    def analyze_screenshot(self, screenshot_desc: str, question: str):
+        # Ask VLM to analyze screenshot
+        self.visionlm.receive_message({
+            "role": "user",
+            "content": f"Screenshot: {screenshot_desc}\n\nQuestion: {question}"
+        })
+        return self.visionlm.chat_messages[-1]['content'] if self.visionlm.chat_messages else "Analyzed"
     
-    def find_element_in_screenshot(self, screenshot, description):
-        """Locate element based on visual description"""
-        # Description: "red submit button in lower right"
-        # Returns: (x, y) coordinates
-        
-        response = self.model.locate_object(screenshot, description)
-        return response['coordinates']
+    def find_element_in_screenshot(self, screenshot_desc: str, element_description: str):
+        # Locate element visually
+        self.visionlm.receive_message({
+            "role": "user",
+            "content": f"Screenshot: {screenshot_desc}\n\nFind this element: {element_description}\nReturn coordinates."
+        })
+        return self.visionlm.chat_messages[-1]['content'] if self.visionlm.chat_messages else "Not found"
     
-    def extract_table_data(self, screenshot):
-        """Extract structured data from visual table"""
-        # Identify table structure visually
-        # Extract all rows and columns
-        
-        table_data = self.model.extract_table(screenshot)
-        return table_data
+    def extract_table_data(self, screenshot_desc: str):
+        # Extract structured data from table
+        self.visionlm.receive_message({
+            "role": "user",
+            "content": f"Screenshot: {screenshot_desc}\n\nExtract all table data as structured rows and columns."
+        })
+        return self.visionlm.chat_messages[-1]['content'] if self.visionlm.chat_messages else "No data"
+
+# Example usage
+vlm = WebVLMAgent()
+vlm.analyze_screenshot("Flight search results page", "What buttons are available?")
+buttons = vlm.analyze_screenshot("Flight page", "List all clickable buttons")
+element_coords = vlm.find_element_in_screenshot("Flight page", "blue search button")
+table = vlm.extract_table_data("Price comparison table screenshot")
 ```
 
 ---
@@ -57,33 +69,41 @@ class WebVLM:
 Complex tasks require reasoning about multiple screenshots over time:
 
 ```python
-class VisualReasoningAgent:
-    def __init__(self, vLM):
-        self.vLM = vLM
-        self.interaction_trace = []
-    
-    def compare_pages(self, before_screenshot, after_screenshot):
-        """Understand what changed after an action"""
-        
-        analysis = self.vLM.compare_images(
-            before_screenshot,
-            after_screenshot,
-            question="What changed on the page?"
+from autogen import AssistantAgent, GroupChat, GroupChatManager
+
+# Multi-step visual reasoning with MAF
+class VisualReasoningAgentMAF:
+    def __init__(self):
+        self.reasoning_agent = AssistantAgent(
+            name="VisualReasoner",
+            llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
+            system_message="Reason about multiple screenshots. Compare pages, understand changes, answer complex queries."
         )
-        
-        return analysis
     
-    def answer_complex_query(self, screenshots, query):
-        """Answer questions requiring multiple screenshots"""
-        # Query: "What's the cheapest flight option?"
-        # Requires: understanding multiple flight cards
-        
-        answer = self.vLM.multi_image_reasoning(
-            screenshots,
-            query
-        )
-        
-        return answer
+    def compare_pages(self, before_desc: str, after_desc: str):
+        # Understand what changed between screenshots
+        self.reasoning_agent.receive_message({
+            "role": "user",
+            "content": f"Before: {before_desc}\nAfter: {after_desc}\nWhat changed on the page?"
+        })
+        return self.reasoning_agent.chat_messages[-1]['content'] if self.reasoning_agent.chat_messages else "Analyzed"
+    
+    def answer_complex_query(self, screenshots_desc: list, query: str):
+        # Answer questions requiring multiple screenshots
+        screenshots_text = "\n".join([f"Screenshot {i}: {desc}" for i, desc in enumerate(screenshots_desc)])
+        self.reasoning_agent.receive_message({
+            "role": "user",
+            "content": f"Screenshots:\n{screenshots_text}\n\nAnswer: {query}"
+        })
+        return self.reasoning_agent.chat_messages[-1]['content'] if self.reasoning_agent.chat_messages else "No answer"
+
+# Example: Compare before/after screenshots
+reasoner = VisualReasoningAgentMAF()
+changes = reasoner.compare_pages("Search page with results", "Same page after clicking filter")
+answer = reasoner.answer_complex_query(
+    ["Flight card 1: $500", "Flight card 2: $400", "Flight card 3: $600"],
+    "What is the cheapest flight?"
+)
 ```
 
 ---
