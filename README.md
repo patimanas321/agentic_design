@@ -36,8 +36,19 @@ Not just theory—actual working agents built on **real Azure infrastructure**:
 | **Orchestrator** | Request routing & coordination | Manage multi-agent systems |
 | **Interview Coach** | Q&A, interview prep | Mock interview practice |
 
-### 💡 100+ Working Code Examples
-Every major concept includes practical, copy-paste-ready Python implementations. No pseudo-code—real code that runs.
+### 💡 100+ Working Code Examples (Using Microsoft Agent Framework)
+Every major concept includes practical, **production-ready Python implementations using MAF**. Not pseudo-code—real code that follows Microsoft Agent Framework patterns.
+
+**All examples use**:
+- ✅ **Microsoft Agent Framework (MAF)** – Latest patterns and best practices
+- ✅ **Python 3.9+** – Modern, maintainable code
+- ✅ **Azure integration** – OpenAI, Key Vault, Cosmos DB
+- ✅ **Copy-paste ready** – Run immediately in your projects
+
+**📖 Official Resources**:
+- [Microsoft Agent Framework Documentation](https://microsoft.github.io/autogen/)
+- [AutoGen GitHub Repository](https://github.com/microsoft/autogen)
+- [Running Agents Guide](./agents/README.md) – In this repository
 
 ---
 
@@ -80,7 +91,41 @@ Interviewers love hearing: "In production systems like medical AI..."
 
 ---
 
-## 📖 Quick Navigation
+## 🤖 Microsoft Agent Framework (MAF) Focus
+
+> **All code examples in this repository use Microsoft Agent Framework – the industry standard for production AI agents.**
+
+### Why MAF?
+- ✅ **Production-Ready** – Used by Microsoft and enterprise companies
+- ✅ **Recommended for Interviews** – Shows you know modern frameworks
+- ✅ **Full Python Support** – Native Python, not just pseudocode
+- ✅ **Azure Integration** – OpenAI, Key Vault, Cosmos DB built-in
+- ✅ **Multi-Agent** – Designed for complex agent systems
+- ✅ **Well-Documented** – Official docs and examples
+
+### Learning MAF in This Repository
+
+**Start with the working agents** in `/agents/`:
+- 10 fully functional agents ready to run
+- Real Azure infrastructure integration
+- Production patterns and best practices
+- Python code you can study and adapt
+
+**See MAF patterns in docs**:
+- Every code example uses MAF classes and patterns
+- Shows `ChatAgent`, tool registration, state management
+- Real-world scenarios solved with MAF
+- Interview-ready implementations
+
+### Official Resources
+
+📖 **[Microsoft Agent Framework Docs](https://microsoft.github.io/autogen/)**
+
+🔗 **[AutoGen on GitHub](https://github.com/microsoft/autogen)**
+
+💻 **[Running Agents Locally](./agents/README.md)**
+
+---
 
 ### 🟢 New to AI Agents? Start Here
 1. [`docs/01-agent-fundamentals.md`](./docs/01-agent-fundamentals.md) - What agents are and why they matter
