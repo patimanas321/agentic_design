@@ -1,0 +1,110 @@
+2026-12-24 20:45:13,245 - root - INFO - Initializing Agent Manager...
+2026-12-24 20:45:13,245 - services.agent_manager - INFO - 🚀 Initializing Agent Manager
+2026-12-24 20:45:13,245 - services.agent_manager - INFO - 
+============================================================
+2026-12-24 20:45:13,245 - services.agent_manager - INFO - INITIALIZING AGENTS
+2026-12-24 20:45:13,245 - services.agent_manager - INFO - ============================================================
+
+2026-12-24 20:45:13,245 - base_agent - INFO - ✓ Loaded prompt from /Users/manas/sandbox/agentic_design/agents/agents/fundamentals/prompt.md
+2026-12-24 20:45:13,245 - base_agent - INFO - ✓ Initialized Fundamentals Expert (agent-fundamentals)
+2026-12-24 20:45:13,246 - base_agent - INFO - ✓ Loaded prompt from /Users/manas/sandbox/agentic_design/agents/agents/trustworthiness/prompt.md
+2026-12-24 20:45:13,246 - base_agent - INFO - ✓ Initialized Trustworthiness Expert (agent-trustworthiness)
+2026-12-24 20:45:13,246 - base_agent - INFO - ✓ Loaded prompt from /Users/manas/sandbox/agentic_design/agents/agents/macrs/prompt.md
+2026-12-24 20:45:13,246 - base_agent - INFO - ✓ Initialized MACRS Expert (agent-macrs)
+2026-12-24 20:45:13,247 - base_agent - INFO - ✓ Loaded prompt from /Users/manas/sandbox/agentic_design/agents/agents/eureka/prompt.md
+2026-12-24 20:45:13,247 - base_agent - INFO - ✓ Initialized EUREKA Expert (agent-eureka)
+2026-12-24 20:45:13,247 - base_agent - INFO - ✓ Loaded prompt from /Users/manas/sandbox/agentic_design/agents/agents/web_agents/prompt.md
+2026-12-24 20:45:13,247 - base_agent - INFO - ✓ Initialized Web Agents Expert (agent-web-agents)
+2026-12-24 20:45:13,247 - base_agent - INFO - ✓ Loaded prompt from /Users/manas/sandbox/agentic_design/agents/agents/multimodal/prompt.md
+2026-12-24 20:45:13,247 - base_agent - INFO - ✓ Initialized Multimodal Expert (agent-multimodal)
+2026-12-24 20:45:13,247 - base_agent - INFO - ✓ Loaded prompt from /Users/manas/sandbox/agentic_design/agents/agents/pipelines/prompt.md
+2026-12-24 20:45:13,247 - base_agent - INFO - ✓ Initialized Pipelines Expert (agent-pipelines)
+2026-12-24 20:45:13,247 - base_agent - INFO - ✓ Loaded prompt from /Users/manas/sandbox/agentic_design/agents/agents/applications/prompt.md
+2026-12-24 20:45:13,247 - base_agent - INFO - ✓ Initialized Applications Expert (agent-applications)
+2026-12-24 20:45:13,247 - services.agent_manager - INFO - ✓ Created Fundamentals Expert
+2026-12-24 20:45:13,247 - services.agent_manager - INFO - ✓ Created Trustworthiness Expert
+2026-12-24 20:45:13,247 - services.agent_manager - INFO - ✓ Created MACRS Expert
+2026-12-24 20:45:13,247 - services.agent_manager - INFO - ✓ Created EUREKA Expert
+2026-12-24 20:45:13,247 - services.agent_manager - INFO - ✓ Created Web Agents Expert
+2026-12-24 20:45:13,247 - services.agent_manager - INFO - ✓ Created Multimodal Expert
+2026-12-24 20:45:13,247 - services.agent_manager - INFO - ✓ Created Pipelines Expert
+2026-12-24 20:45:13,247 - services.agent_manager - INFO - ✓ Created Applications Expert
+2026-12-24 20:45:13,247 - services.agent_manager - INFO - 
+✓ Initialized 8 agents
+2026-12-24 20:45:13,247 - root - INFO - Loading Course Tools...
+2026-12-24 20:45:13,256 - services.course_tools - INFO - ✓ Loaded 43 course files
+2026-12-24 20:45:13,256 - root - INFO - 
+============================================================
+2026-12-24 20:45:13,256 - root - INFO - RUNNING DEMO
+2026-12-24 20:45:13,256 - root - INFO - ============================================================
+2026-12-24 20:45:13,256 - root - INFO - 
+📌 Demo: Fundamentals Agent
+2026-12-24 20:45:13,256 - root - INFO - ------------------------------------------------------------
+2026-12-24 20:45:13,257 - root - INFO - Request: What is the ReAct framework?
+2026-12-24 20:45:13,257 - root - INFO - Response (first 200 chars): I'm here to help you understand AI Agent Fundamentals!
+
+Your Question: What is the ReAct framework and how does it work?
+
+Based on the fundamentals course content, I can help you with:
+- **Agent Archi...
+2026-12-24 20:45:13,257 - root - INFO - 
+📌 Demo: MACRS Agent
+2026-12-24 20:45:13,257 - root - INFO - ------------------------------------------------------------
+2026-12-24 20:45:13,257 - root - INFO - Request: How do I design a multi-agent system?
+2026-12-24 20:45:13,257 - root - INFO - Response (first 200 chars): I'm here to help you design Multi-Agent Conversational Systems!
+
+Your Question: How do I design a multi-agent conversational system?
+
+## Key Topics
+- **Multi-Agent Coordination**: Communication and de...
+2026-12-24 20:45:13,257 - root - INFO - 
+📊 System Status:
+2026-12-24 20:45:13,257 - root - INFO - {
+  "created_at": "2026-12-24T20:45:13.245289",
+  "total_agents": 8,
+  "total_requests": 2,
+  "agents": {
+    "agent-fundamentals": {
+      "name": "Fundamentals Expert",
+      "request_count": 1,
+      "error_count": 0
+    },
+    "agent-trustworthiness": {
+      "name": "Trustworthiness Expert",
+      "request_count": 0,
+      "error_count": 0
+    },
+    "agent-macrs": {
+      "name": "MACRS Expert",
+      "request_count": 1,
+      "error_count": 0
+    },
+    "agent-eureka": {
+      "name": "EUREKA Expert",
+      "request_count": 0,
+      "error_count": 0
+    },
+    "agent-web-agents": {
+      "name": "Web Agents Expert",
+      "request_count": 0,
+      "error_count": 0
+    },
+    "agent-multimodal": {
+      "name": "Multimodal Expert",
+      "request_count": 0,
+      "error_count": 0
+    },
+    "agent-pipelines": {
+      "name": "Pipelines Expert",
+      "request_count": 0,
+      "error_count": 0
+    },
+    "agent-applications": {
+      "name": "Applications Expert",
+      "request_count": 0,
+      "error_count": 0
+    }
+  }
+}
+2026-12-24 20:45:13,257 - root - INFO - 
+✓ Demo complete
