@@ -1,12 +1,16 @@
-# Module 5.2: WebVoyager Architecture
+# Module 5.2: 🕸️ WebVoyager Architecture
 
-## What is WebVoyager?
+---
+
+## 🎯 What is WebVoyager?
 
 WebVoyager is a web agent framework that uses a multimodal ReAct loop to navigate websites. It combines vision understanding, language reasoning, and tool use to complete complex web tasks.
 
 The key innovation of WebVoyager is treating web navigation as a reasoning problem: rather than hand-coding sequences of clicks, the agent reasons about what needs to happen and how to accomplish it using available tools (browser interactions).
 
-## The WebVoyager Loop
+---
+
+## 🔄 The WebVoyager Loop
 
 Similar to the ReAct pattern, WebVoyager cycles through:
 
@@ -72,7 +76,9 @@ class WebVoyager:
         return description + "\n" + elements_desc
 ```
 
-## Skill Learning
+---
+
+## 🎯 Skill Learning
 
 WebVoyager can learn reusable skills for common web patterns:
 
@@ -110,7 +116,9 @@ class SkillLibrary:
         return adapted_step
 ```
 
-## Error Recovery
+---
+
+## 🎯 Error Recovery
 
 WebVoyager must handle failures gracefully:
 
@@ -137,15 +145,25 @@ def handle_web_agent_error(agent, error_type):
         return "LOGIN_REQUIRED"
 ```
 
-## Evaluation on Real Websites
+---
+
+## 🎯 Evaluation on Real Websites
 
 WebVoyager is evaluated on real tasks on live websites (with permission). Success rates measure how often the agent completes tasks correctly and efficiently.
 
-## Key Takeaways
+---
 
-- WebVoyager uses multimodal ReAct for web navigation
-- Treats web browsing as a reasoning problem, not script execution
-- Learns reusable skills for common web patterns
-- Must handle errors like missing elements, timeouts, and unexpected pages
-- Evaluated on real-world web tasks
+## 🎯 Key Takeaways
+
+✅ **WebVoyager uses multimodal ReAct** for web navigation
+
+✅ **Treats web browsing** as a reasoning problem, not script execution
+
+✅ **Learns reusable skills** for common web patterns
+
+✅ **Must handle errors** like missing elements, timeouts, and unexpected pages
+
+✅ **Evaluated on real-world** web tasks
+
+✅ **Combines vision-language understanding** with browser automation
 - Combines vision-language understanding with browser automation

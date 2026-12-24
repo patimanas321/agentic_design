@@ -1,6 +1,8 @@
-# Module 6.3: MuLan - Multi-Object Image Generation
+# Module 6.3: 🎨 MuLan - Multi-Object Image Generation
 
-## What is MuLan?
+---
+
+## 🎯 What is MuLan?
 
 MuLan (Multi-Object Language Agent Navigation) is a system for generating images containing multiple objects based on text descriptions. It goes beyond simple "describe an image" to "generate an image matching complex specifications".
 
@@ -8,7 +10,9 @@ Traditional image generation models like DALL-E work well for simple prompts but
 
 MuLan decomposes complex generation tasks into staged processes to generate images matching detailed specifications.
 
-## Multi-Object Generation Challenges
+---
+
+## ⚠️ Multi-Object Generation Challenges
 
 **Object Consistency**: Generated objects should maintain internal consistency (all people look realistic, not morphing).
 
@@ -18,7 +22,9 @@ MuLan decomposes complex generation tasks into staged processes to generate imag
 
 **Attribute Binding**: Correctly assigning attributes to objects (this person is wearing red, that one blue).
 
-## MuLan Architecture
+---
+
+## 🏗️ MuLan Architecture
 
 MuLan uses a planning and execution approach:
 
@@ -96,7 +102,9 @@ class MuLan:
         return refined
 ```
 
-## Progressive Generation Strategy
+---
+
+## 🧩 Progressive Generation Strategy
 
 Rather than trying to generate everything at once, build up gradually:
 
@@ -132,7 +140,9 @@ class ProgressiveGeneration:
         return image
 ```
 
-## Evaluation and Feedback
+---
+
+## 🎯 Evaluation and Feedback
 
 Checking if generated image matches requirements:
 
@@ -174,11 +184,18 @@ class ImageEvaluator:
         return issues
 ```
 
-## Key Takeaways
+---
 
-- MuLan generates images with multiple objects and complex requirements
-- Decomposes complex generation into simpler sub-tasks
-- Progressive generation builds image layer by layer
-- Evaluation ensures generated image matches specification
-- Refinement improves imperfect results
-- Combines text-to-image with planning and composition
+## 🎯 Key Takeaways
+
+✅ **MuLan generates images** with multiple objects and complex requirements
+
+✅ **Decomposes complex generation** into simpler sub-tasks
+
+✅ **Progressive generation** builds image layer by layer
+
+✅ **Evaluation** ensures generated image matches specification
+
+✅ **Refinement** improves imperfect results
+
+✅ **Combines text-to-image** with planning and composition

@@ -2,7 +2,9 @@
 
 **Automate web navigation and interaction using WebVoyager and multimodal reasoning.**
 
-## 📚 What You'll Learn
+---
+
+## 🎯 📚 What You'll Learn
 
 This module covers practical web automation:
 - Overview of web agents and their capabilities
@@ -11,7 +13,9 @@ This module covers practical web automation:
 - Multimodal reasoning for web understanding
 - Real-world web automation scenarios
 
-## 📖 Files in This Module
+---
+
+## 🎯 📖 Files in This Module
 
 | # | Topic | Description |
 |---|-------|-------------|
@@ -19,6 +23,8 @@ This module covers practical web automation:
 | 2 | **WebVoyager** | Architecture and skill learning |
 | 3 | **Browser State** | Managing browser interactions |
 | 4 | **Multimodal Web** | Combining vision and language |
+
+---
 
 ## 🎯 Learning Path
 
@@ -30,7 +36,9 @@ This module covers practical web automation:
 
 **Time**: 2-3 hours | **Difficulty**: Intermediate
 
-## 🔑 Key Concepts You'll Master
+---
+
+## 🎯 🔑 Key Concepts You'll Master
 
 ✅ Web agent capabilities and limitations
 ✅ WebVoyager architecture
@@ -40,13 +48,17 @@ This module covers practical web automation:
 ✅ Skill learning and reuse
 ✅ Error recovery and robustness
 
-## 🎓 Interview Prep
+---
+
+## 🎯 🎓 Interview Prep
 
 **Common interview questions from this module:**
 1. "Design a web automation agent" - See `15-webvoyager.md`
 2. "How do you manage browser state?" - See `16-browser-state.md`
 3. "Explain WebVoyager" - See `15-webvoyager.md`
 4. "How do agents understand web pages?" - See `17-multimodal-web.md`
+
+---
 
 ## 💡 After This Module
 
@@ -60,3 +72,9 @@ You'll be able to:
 ---
 
 **Next Step**: Continue to [Module 6: Multimodal Systems](../module-6-multimodal-systems/README.md) for vision-language models
+
+---
+
+## 🎯 Key Takeaways
+
+✅ Key points added

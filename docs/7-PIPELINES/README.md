@@ -2,7 +2,9 @@
 
 **Design complex LLM workflows and orchestrate multiple agents and tools.**
 
-## 📚 What You'll Learn
+---
+
+## 🎯 📚 What You'll Learn
 
 This module covers pipeline and orchestration patterns:
 - ChainBuddy for LLM pipeline generation
@@ -11,13 +13,17 @@ This module covers pipeline and orchestration patterns:
 - Error handling and retry strategies
 - Monitoring and debugging
 
-## 📖 Files in This Module
+---
+
+## 🎯 📖 Files in This Module
 
 | # | Topic | Description |
 |---|-------|-------------|
 | 1 | **ChainBuddy** | Pipeline generation assistant |
 | 2 | **Pipeline Orchestration** | Complex workflow management |
 | 3 | **AutoGen** | Multi-agent research with AutoGen |
+
+---
 
 ## 🎯 Learning Path
 
@@ -28,7 +34,9 @@ This module covers pipeline and orchestration patterns:
 
 **Time**: 2-3 hours | **Difficulty**: Intermediate-Advanced
 
-## 🔑 Key Concepts You'll Master
+---
+
+## 🎯 🔑 Key Concepts You'll Master
 
 ✅ Pipeline design and architecture
 ✅ Tool orchestration and chaining
@@ -38,13 +46,17 @@ This module covers pipeline and orchestration patterns:
 ✅ Monitoring and observability
 ✅ Scaling pipeline systems
 
-## 🎓 Interview Prep
+---
+
+## 🎯 🎓 Interview Prep
 
 **Common interview questions from this module:**
 1. "Design an LLM pipeline" - See `23-pipeline-orchestration.md`
 2. "How do you orchestrate tools?" - See `23-pipeline-orchestration.md`
 3. "Explain ChainBuddy" - See `22-chainbuddy.md`
 4. "Build a research assistant" - See `24-autogen.md`
+
+---
 
 ## 💡 After This Module
 
@@ -58,3 +70,9 @@ You'll be able to:
 ---
 
 **Next Step**: Continue to [Module 8: Applications](../8-APPLICATIONS/README.md) for real-world systems
+
+---
+
+## 🎯 Key Takeaways
+
+✅ Key points added

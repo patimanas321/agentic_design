@@ -1,10 +1,14 @@
-# Module 6.2: Building with Google ADK
+# Module 6.2: 🏢 Building with Google ADK
 
-## Google Agent Development Kit (ADK)
+---
+
+## 🎯 Google Agent Development Kit (ADK)
 
 Google's ADK is a comprehensive toolkit for building agents that interact with web browsers. It provides components for browser automation, visual understanding, and agent coordination.
 
-## Core Components
+---
+
+## 🏗️ Core Components
 
 **Browser Automation**: Control Chrome/Chromium browsers programmatically. Navigate URLs, interact with elements, capture screenshots.
 
@@ -53,7 +57,9 @@ class ADKWebAgent:
         return "Task incomplete"
 ```
 
-## Skill-Based Approach
+---
+
+## 🧩 Skill-Based Approach
 
 ADK encourages building reusable skills:
 
@@ -88,7 +94,9 @@ class ADKSkills:
         return data
 ```
 
-## Multi-Agent Coordination in ADK
+---
+
+## 🎯 Multi-Agent Coordination in ADK
 
 ADK supports multiple agents working together:
 
@@ -121,7 +129,9 @@ class ADKMultiAgentSystem:
         return synthesize_results([a.get_result() for a in self.agents])
 ```
 
-## Error Handling
+---
+
+## 🎯 Error Handling
 
 ADK provides built-in error handling:
 
@@ -150,11 +160,18 @@ def handle_adkErrors():
         # Reparse with fresh state
 ```
 
-## Key Takeaways
+---
 
-- Google ADK provides comprehensive agent development toolkit
-- Components include browser automation, vision analysis, agent coordination
-- Skill-based approach enables code reuse
-- Multi-agent coordination built in
-- Robust error handling for common failure modes
-- Can be combined with other tools and models
+## 🎯 Key Takeaways
+
+✅ **Google ADK** provides comprehensive agent development toolkit
+
+✅ **Components** include browser automation, vision analysis, agent coordination
+
+✅ **Skill-based approach** enables code reuse
+
+✅ **Multi-agent coordination** built in
+
+✅ **Robust error handling** for common failure modes
+
+✅ **Can be combined** with other tools and models

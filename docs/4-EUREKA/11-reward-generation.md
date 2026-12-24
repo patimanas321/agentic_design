@@ -1,10 +1,14 @@
-# Module 4.2: Reward Generation
+# Module 4.2: 🎯 Reward Generation
 
-## LLM-Based Reward Synthesis
+---
+
+## 🎯 LLM-Based Reward Synthesis
 
 The core of Eureka is using an LLM to generate reward functions from environment descriptions and task goals. The LLM analyzes environment code, available actions, and observations, then proposes reward functions that capture task requirements.
 
-## Environment Analysis
+---
+
+## 🎯 Environment Analysis
 
 The LLM must understand what the environment offers:
 
@@ -47,7 +51,9 @@ def generate_reward_function(analysis, llm):
     return llm.generate_code(prompt)
 ```
 
-## Reward Function Patterns
+---
+
+## 🧩 Reward Function Patterns
 
 LLMs typically generate rewards following recognizable patterns:
 
@@ -87,7 +93,9 @@ def reward_comprehensive(state):
     return completion + progress + efficiency + safety + exploration
 ```
 
-## Zero-Shot Reward Generation
+---
+
+## 🎯 Zero-Shot Reward Generation
 
 Eureka can generate rewards from just the environment code without prior examples:
 
@@ -121,7 +129,9 @@ class ZeroShotRewardGenerator:
 
 The LLM uses code comprehension to reason about what the agent should optimize for, even without training examples.
 
-## Reward Function Properties
+---
+
+## 🎯 Reward Function Properties
 
 Good generated rewards have certain properties:
 
@@ -162,7 +172,9 @@ def validate_reward_function(reward_fn, env, task):
     return validation_results
 ```
 
-## Iterative Refinement
+---
+
+## 🎯 Iterative Refinement
 
 Generated rewards can be refined through interaction with RL results:
 
@@ -209,7 +221,9 @@ class IterativeRewardRefinement:
         return current_reward
 ```
 
-## Multi-Task Reward Sharing
+---
+
+## 🎯 Multi-Task Reward Sharing
 
 Once Eureka finds good rewards, they often transfer to similar tasks:
 
@@ -221,11 +235,18 @@ Once Eureka finds good rewards, they often transfer to similar tasks:
 
 This saves computation since you don't need to run Eureka separately for each variant.
 
-## Key Takeaways
+---
 
-- LLMs generate rewards by analyzing environment code and task descriptions
-- Generated rewards combine multiple patterns (completion, progress, efficiency, safety)
-- Zero-shot generation works without examples or prior data
-- Generated rewards can be validated for key properties
-- Iterative refinement improves rewards based on RL training results
-- Rewards often transfer across similar tasks in a task family
+## 🎯 Key Takeaways
+
+✅ **LLMs generate rewards** by analyzing environment code and task descriptions
+
+✅ **Generated rewards combine multiple patterns**: completion, progress, efficiency, safety
+
+✅ **Zero-shot generation** works without examples or prior data
+
+✅ **Validation** checks for key reward properties
+
+✅ **Iterative refinement** improves rewards based on RL training results
+
+✅ **Rewards often transfer** across similar tasks in a task family

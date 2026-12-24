@@ -1,10 +1,14 @@
-# Module 7.3: AutoGen
+# Module 7.3: 🤝 AutoGen
 
-## Multi-Agent Research Assistants
+---
+
+## 🎯 Multi-Agent Research Assistants
 
 AutoGen is a framework for building multi-agent AI systems where agents have distinct roles and collaborate to solve problems. Unlike orchestration patterns we saw earlier, AutoGen emphasizes natural conversation between agents as the coordination mechanism.
 
-## Key Concepts
+---
+
+## 🎯 Key Concepts
 
 **Agents with Roles**: Each agent has a specific expertise or responsibility. The "researcher" agent finds information, the "writer" agent drafts content, the "critic" agent reviews, etc.
 
@@ -12,7 +16,9 @@ AutoGen is a framework for building multi-agent AI systems where agents have dis
 
 **Human-Agent Teaming**: Humans can join the agent conversation, provide feedback, make decisions.
 
-## AutoGen Architecture
+---
+
+## 🏗️ AutoGen Architecture
 
 ```python
 from autogen import ConversableAgent, GroupChat
@@ -62,7 +68,9 @@ class ResearchTeam:
         return group_chat.messages
 ```
 
-## Multi-Agent Collaboration Patterns
+---
+
+## 🧩 Multi-Agent Collaboration Patterns
 
 **Sequential**: One agent finishes, hands off to next.
 
@@ -92,7 +100,9 @@ con_agent.argue_against(approach_a)
 resolution = human_or_llm_judge(pro_agent, con_agent)
 ```
 
-## Code Execution in Agents
+---
+
+## 🚀 Code Execution in Agents
 
 Agents can write and execute code:
 
@@ -114,7 +124,9 @@ class CodeExecutorAgent:
             raise SecurityError("Code is not safe to execute")
 ```
 
-## Human-Agent Interaction
+---
+
+## 🎯 Human-Agent Interaction
 
 ```python
 class HumanInTheLoop:
@@ -139,7 +151,9 @@ class HumanInTheLoop:
                 task = f"{task}\nHuman feedback: {feedback}"
 ```
 
-## Applications
+---
+
+## 🎯 Applications
 
 **Research**: Researcher finds sources, Writer synthesizes, Critic improves.
 
@@ -147,11 +161,18 @@ class HumanInTheLoop:
 
 **Analysis**: Analyst gathers data, Modeler builds models, Interpreter explains results.
 
-## Key Takeaways
+---
 
-- AutoGen enables multi-agent systems through conversation
-- Each agent has defined role and expertise
-- Agents coordinate through natural language
-- Supports human participation in agent conversations
-- Agents can write and execute code
-- Flexible collaboration patterns (sequential, consensus, debate)
+## 🎯 Key Takeaways
+
+✅ **AutoGen enables** multi-agent systems through conversation
+
+✅ **Each agent** has defined role and expertise
+
+✅ **Agents coordinate** through natural language
+
+✅ **Supports human** participation in agent conversations
+
+✅ **Agents can write** and execute code
+
+✅ **Flexible collaboration patterns**: sequential, consensus, debate

@@ -1,26 +1,81 @@
-# Module 4.1: Eureka Overview
+# Module 4.1: 🚀 Eureka Overview
 
-## What is Eureka?
+## 🤔 What is Eureka?
 
-Eureka is a framework for automated reward design in reinforcement learning. Rather than manually crafting reward functions, Eureka uses language models to generate rewards based on environment code and task descriptions. This approach discovers reward functions that lead to faster and better learning than hand-designed alternatives.
+**Eureka** is a framework for **automated reward design in reinforcement learning**. Rather than manually crafting reward functions, Eureka uses language models to generate rewards based on environment code and task descriptions.
 
-The key innovation: instead of human experts spending weeks designing a good reward function, an LLM can analyze the environment and generate multiple candidate rewards in minutes. These candidates are tested, evaluated, and refined to find the best rewards for the task.
+> **Key Innovation**: Instead of human experts spending weeks designing a good reward function, an LLM can analyze the environment and generate multiple candidate rewards in minutes. These are tested, evaluated, and refined to find the best rewards for the task.
 
-## The Reward Problem
+---
 
-In reinforcement learning, the reward function is crucial. It tells the agent what to optimize for. A poorly designed reward can lead to bizarre behaviors—like an agent that completes a task but in an inefficient way, or solves it in a way that breaks unrelated constraints.
+## ⚠️ The Reward Problem
 
-Example: Train an agent to stack blocks. A naive reward might be "blocks stacked = 1 point each". The agent learns to stack blocks but doesn't care if the stack is stable or wobbly. A better reward might be "blocks stacked AND stack height maintained for 5 seconds = points". This prevents the agent from just knocking blocks over.
+In reinforcement learning, the **reward function is crucial**—it tells the agent what to optimize for. A poorly designed reward can lead to bizarre behaviors.
 
-Discovering such nuanced rewards manually is tedious and error-prone. Eureka automates this.
+**Example**: Train an agent to stack blocks.
+- ❌ Naive reward: "blocks stacked = 1 point each"  
+  Result: Agent stacks blocks but doesn't care if the stack is stable or wobbly.
+- ✅ Better reward: "blocks stacked AND stack height maintained for 5 seconds = points"  
+  Result: Agent builds stable towers.
 
-## How Eureka Works
+> **Problem**: Discovering such nuanced rewards manually is tedious and error-prone. **Eureka automates this.**
+
+---
+
+## 🔄 How Eureka Works
 
 Eureka follows a three-step process:
 
-**1. Reward Generation**: An LLM analyzes the environment code (what actions are available, what sensors exist, what the environment looks like) and generates multiple reward function candidates. The LLM reasons about what an agent should be optimized for given the task.
+| Phase | Function |
+|---|---|
+| **1️⃣ Reward Generation** | LLM analyzes environment and generates candidate reward functions |
+| **2️⃣ Reward Evaluation** | Train RL agent with each reward, measure performance |
+| **3️⃣ Evolutionary Improvement** | Refine best rewards through mutation and selection |
 
-```python
+---
+
+## ✅ Advantages of Automated Reward Design
+
+| Advantage | Benefit |
+|---|---|
+| **🚀 Speed** | Hours instead of weeks of expert design |
+| **🧠 Diversity** | LLM generates rewards humans might not think of |
+| **📊 Empirical Validation** | Each reward tested against actual task performance |
+| **🔄 Adaptability** | Regenerate rewards when tasks change slightly |
+| **📈 Scalability** | Same approach for many different RL tasks |
+
+---
+
+## 🎯 When to Use Eureka
+
+**Eureka shines when:**
+- ✅ Many similar RL tasks (can share learned rewards)
+- ✅ Manual reward design is proving difficult  
+- ✅ Can simulate environment efficiently
+- ✅ Task description is clear to an LLM
+
+**Eureka is less useful when:**
+- ❌ Reward function is obvious  
+- ❌ Simulation is expensive  
+- ❌ Task is domain-specific  
+
+---
+
+## 🎯 Key Takeaways
+
+✅ **Eureka automates reward function discovery** using LLMs and RL training
+
+✅ **Three-phase approach**: generation → evaluation → evolution
+
+✅ **Much faster** than manual design while finding better rewards
+
+✅ **Leverages LLM reasoning** to generate good initial candidates
+
+✅ **Empirical evaluation** ensures rewards are validated
+
+✅ **Evolutionary search** refines promising rewards
+
+✅ **Scales to many tasks** without domain expertise```python
 # Example: Eureka analyzes the environment
 environment_code = """
 class BlockStackEnvironment:

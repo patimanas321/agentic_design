@@ -2,7 +2,9 @@
 
 **Master vision-language models and multimodal reasoning for agents.**
 
-## 📚 What You'll Learn
+---
+
+## 🎯 📚 What You'll Learn
 
 This module covers cutting-edge multimodal capabilities:
 - Vision-language models (VLMs) and their capabilities
@@ -11,7 +13,9 @@ This module covers cutting-edge multimodal capabilities:
 - Feedback-driven refinement
 - Practical multimodal agent applications
 
-## 📖 Files in This Module
+---
+
+## 🎯 📖 Files in This Module
 
 | # | Topic | Description |
 |---|-------|-------------|
@@ -19,6 +23,8 @@ This module covers cutting-edge multimodal capabilities:
 | 2 | **Google ADK** | Google Agent Development Kit toolkit |
 | 3 | **Image Generation** | MuLan multi-object generation |
 | 4 | **VLM Feedback** | Feedback-driven refinement |
+
+---
 
 ## 🎯 Learning Path
 
@@ -30,7 +36,9 @@ This module covers cutting-edge multimodal capabilities:
 
 **Time**: 2-3 hours | **Difficulty**: Intermediate-Advanced
 
-## 🔑 Key Concepts You'll Master
+---
+
+## 🎯 🔑 Key Concepts You'll Master
 
 ✅ Vision-language model capabilities
 ✅ Image understanding and reasoning
@@ -40,13 +48,17 @@ This module covers cutting-edge multimodal capabilities:
 ✅ Feedback loops for refinement
 ✅ Combining vision and language
 
-## 🎓 Interview Prep
+---
+
+## 🎯 🎓 Interview Prep
 
 **Common interview questions from this module:**
 1. "How do you combine vision and language?" - See `18-multimodal-basics.md`
 2. "Design an image generation system" - See `20-image-generation.md`
 3. "Explain VLM capabilities" - See `18-multimodal-basics.md`
 4. "How do you refine generated content?" - See `21-vlm-feedback.md`
+
+---
 
 ## 💡 After This Module
 
@@ -60,3 +72,9 @@ You'll be able to:
 ---
 
 **Next Step**: Continue to [Module 7: Pipelines](../7-PIPELINES/README.md) for orchestration
+
+---
+
+## 🎯 Key Takeaways
+
+✅ Key points added

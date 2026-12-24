@@ -1,12 +1,16 @@
-# Module 6.1: Multimodal Basics
+# Module 6.1: 🧠 Multimodal Basics
 
-## What are Vision-Language Models?
+---
+
+## 🎯 What are Vision-Language Models?
 
 Vision-Language Models (VLMs) are neural networks trained on massive datasets of images paired with text descriptions. They can understand images and answer questions about them, generate descriptions, and reason about visual content.
 
 Unlike traditional computer vision which extracts low-level features (edges, objects), VLMs understand high-level semantics. They know that a certain object is a "dog", a certain scene is "a person working at a desk", a certain emotion is "happy".
 
-## Key Capabilities
+---
+
+## 🎯 Key Capabilities
 
 **Image Understanding**: Analyze images and answer questions
 
@@ -53,7 +57,9 @@ class VLM:
         return differences
 ```
 
-## Applications in Agents
+---
+
+## 🎯 Applications in Agents
 
 VLMs enable agents to:
 
@@ -65,7 +71,9 @@ VLMs enable agents to:
 
 **Explain Reasoning**: "I clicked this button because it's labeled 'Search' and it's in the top-right corner."
 
-## Training vs. Using VLMs
+---
+
+## ⚖️ Training vs. Using VLMs
 
 You don't typically train VLMs from scratch—they're enormous and require massive datasets. Instead, you use pre-trained models from organizations like OpenAI (GPT-4V), Google (Gemini), Meta (Llama), etc.
 
@@ -92,7 +100,9 @@ def use_pretrained_vlm():
     return outputs.logits_per_image
 ```
 
-## Limitations
+---
+
+## 🎯 Limitations
 
 **Hallucination**: VLMs can confidently describe things that aren't in the image.
 
@@ -126,11 +136,18 @@ def handle_vlm_limitations():
         model = load_general_vlm()
 ```
 
-## Key Takeaways
+---
 
-- VLMs combine vision and language understanding
-- Capabilities include QA, captioning, grounding, reasoning, comparison
-- Enable agents to perceive complex visual environments
-- Pre-trained models are available; fine-tuning adapts them
-- Limitations include hallucination, small objects, domain specificity
-- Grounding in real data reduces hallucination risks
+## 🎯 Key Takeaways
+
+✅ **VLMs combine vision and language** understanding
+
+✅ **Capabilities** include QA, captioning, grounding, reasoning, comparison
+
+✅ **Enable agents** to perceive complex visual environments
+
+✅ **Pre-trained models** are available; fine-tuning adapts them
+
+✅ **Limitations** include hallucination, small objects, domain specificity
+
+✅ **Grounding in real data** reduces hallucination risks

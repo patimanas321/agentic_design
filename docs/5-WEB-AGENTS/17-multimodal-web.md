@@ -1,6 +1,8 @@
-# Module 5.4: Multimodal Web Navigation
+# Module 5.4: 🎨 Multimodal Web Navigation
 
-## Combining Vision and Language
+---
+
+## 🎯 Combining Vision and Language
 
 Web agents that use both vision (screenshots) and language (text extraction and reasoning) are more effective than either alone.
 
@@ -10,7 +12,9 @@ Web agents that use both vision (screenshots) and language (text extraction and 
 
 Together: "The red button in the top-right corner labeled 'Search' should be clicked" combines visual and textual understanding.
 
-## Vision-Language Models for Web Tasks
+---
+
+## 🎯 Vision-Language Models for Web Tasks
 
 Modern VLMs can analyze screenshots and answer questions about them.
 
@@ -46,7 +50,9 @@ class WebVLM:
         return table_data
 ```
 
-## Multi-Step Visual Reasoning
+---
+
+## 🎯 Multi-Step Visual Reasoning
 
 Complex tasks require reasoning about multiple screenshots over time:
 
@@ -80,7 +86,9 @@ class VisualReasoningAgent:
         return answer
 ```
 
-## Skill Transfer Between Similar Pages
+---
+
+## 🎯 Skill Transfer Between Similar Pages
 
 Similar web interfaces (different airlines, hotels) have comparable structures. Skills learned on one site can transfer to another.
 
@@ -109,7 +117,9 @@ class SkillTransfer:
         return adaptations
 ```
 
-## Handling Dynamic Content
+---
+
+## 🎯 Handling Dynamic Content
 
 Modern web pages load content dynamically. Agents must wait for and understand newly loaded content:
 
@@ -140,7 +150,9 @@ class DynamicContentHandler:
         return difference > threshold
 ```
 
-## Extracting Structured Data
+---
+
+## 🏗️ Extracting Structured Data
 
 Convert visual information to structured format:
 
@@ -180,12 +192,20 @@ class DataExtractor:
         return sorted(normalized, key=lambda x: x['price'])
 ```
 
-## Key Takeaways
+---
 
-- Combining vision and language enables richer understanding
-- VLMs can analyze screenshots and locate elements
-- Multi-step reasoning across screenshots reveals page changes
-- Skills learned on one site can transfer to similar sites
-- Dynamic content requires waiting for and recognizing changes
-- Structured data extraction converts visual info to usable form
-- Multimodal agents are more robust than text-only or vision-only
+## 🎯 Key Takeaways
+
+✅ **Combining vision and language** enables richer understanding
+
+✅ **VLMs can analyze screenshots** and locate elements
+
+✅ **Multi-step reasoning** across screenshots reveals page changes
+
+✅ **Skills learned** on one site can transfer to similar sites
+
+✅ **Dynamic content** requires waiting for and recognizing changes
+
+✅ **Structured data extraction** converts visual info to usable form
+
+✅ **Multimodal agents** are more robust than text-only or vision-only

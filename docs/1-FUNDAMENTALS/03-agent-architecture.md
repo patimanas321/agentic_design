@@ -1,38 +1,39 @@
 # Module 1.3: Agent Architecture
 
-## Understanding Agent Components
+## 🏗️ Understanding Agent Components
 
 An agent's architecture defines how its various parts interact. While the ReAct loop provides the high-level flow, the architecture specifies what tools are available, how memory works, how decisions are made, and how results are delivered.
 
-## The Core Architecture
+---
+
+## 🔧 The Core Architecture
 
 A production-ready agent typically consists of these major components:
 
-**Input Interface**: This is where the agent receives tasks or queries. It might be a REST API, a chat interface, a scheduled job, or integration with external systems. The interface standardizes how information enters the agent.
+| Component | Purpose |
+|---|---|
+| **Input Interface** | Where agent receives tasks or queries (REST API, chat, scheduled job, integrations). Standardizes how information enters. |
+| **Perception Module** | Raw input preprocessed here. Text cleaned, images processed, documents parsed. Enriches signal for reasoning. |
+| **Memory Systems** | Multiple memory types: working (current context), episodic (what happened), semantic (domain knowledge), long-term (past patterns). |
+| **Reasoning Engine** | LLM processes context, memory, and goals to decide next action. **Prompt engineering is critical.** |
+| **Tool Registry** | Manages which tools agent can access. Includes interface, capabilities, failure modes, constraints. |
+| **Execution Layer** | Handles authentication, error handling, timeouts, result formatting when tools are used. |
+| **Output Interface** | Delivers agent's decisions or answers to users or downstream systems. |
 
-**Perception Module**: Raw input is preprocessed here. Text might be cleaned, images processed, documents parsed. This stage enriches the signal for downstream reasoning.
+---
 
-**Memory Systems**: Agents need multiple memory types. Immediate working memory (the current task context), episodic memory (what happened in this conversation), semantic memory (domain knowledge), and long-term memory (patterns from previous interactions).
-
-**Reasoning Engine**: The LLM processes current context, memory, and goals to decide what happens next. The prompt engineering here is critical—it shapes how the agent thinks.
-
-**Tool Registry**: This component manages which tools the agent can access. Each tool includes its interface, capabilities, failure modes, and constraints.
-
-**Execution Layer**: When the agent decides to use a tool, the execution layer handles authentication, error handling, timeouts, and result formatting.
-
-**Output Interface**: The agent's decisions or answers flow through here to reach the user or downstream systems.
-
-## Memory Management
+## 💾 Memory Management
 
 Effective memory is crucial for agent performance:
 
-**Working Memory**: The current context window containing the user's goal, relevant previous messages, and information the agent has gathered so far. This is typically the conversation history.
+| Memory Type | Purpose | Example |
+|---|---|---|
+| **Working Memory** | Current context window with user's goal, previous messages, gathered info. Typically conversation history. | Current conversation state |
+| **Episodic Memory** | Record of past interactions. Provides continuity. | "Last week user asked about sales trends" |
+| **Semantic Memory** | General domain knowledge. | For customer service: products, troubleshooting, policies |
+| **Procedural Memory** | Patterns of how to accomplish tasks. Learned tool combinations. | Which tool sequence typically works |
 
-**Episodic Memory**: A record of past interactions. An agent that remembers "last week the user asked about sales trends" can provide continuity.
-
-**Semantic Memory**: General knowledge about the domain. For a customer service agent, this might include product information, troubleshooting procedures, and policies.
-
-**Procedural Memory**: Patterns of how to accomplish common tasks. The agent learns which tool combinations typically work for different problems.
+> **Example**: AgentMemory class with working/episodic/semantic separation:
 
 ```python
 class AgentMemory:
@@ -58,17 +59,20 @@ class AgentMemory:
         }
 ```
 
-## Tool Design
+---
+
+## 🛠️ Tool Design
 
 Tools are how agents affect their world. Good tool design is essential:
 
-**Clarity**: Each tool should have a clear name, description, and expected inputs/outputs. The agent must understand what each tool does.
+| Property | Importance | Example |
+|---|---|---|
+| **Clarity** | Each tool needs clear name, description, expected inputs/outputs. Agent must understand what it does. | `search_api("query")` → `List[Document]` |
+| **Reliability** | Tools fail gracefully with informative error messages. Silent failures confuse agents. | "API Error 404: Not found" vs empty response |
+| **Composability** | Tools work together naturally. Can output from one tool pipe into another? | `get_weather()` → `recommend_clothing()` |
+| **Safety** | Tool access is controlled. Not every agent needs access to every system. | Restrict delete operations to admins only |
 
-**Reliability**: Tools should fail gracefully with informative error messages. An API that silently returns empty results confuses agents.
-
-**Composability**: Tools should work together naturally. Can you pipe output from one tool into another?
-
-**Safety**: Tool access should be controlled. Not every agent needs access to every system.
+> **Example**: Tool class with error handling and timeout:
 
 ```python
 class Tool:
@@ -93,17 +97,20 @@ class Tool:
             return {"success": False, "error": str(e)}
 ```
 
-## Prompt Engineering for Agents
+---
 
-The prompt you give an agent shapes its behavior:
+## 📝 Prompt Engineering for Agents
 
-**Goal Definition**: Clearly state what success looks like. "Find three alternatives for..." is better than "Look for things about..."
+The prompt you give an agent shapes its behavior. Key elements:
 
-**Tool Instructions**: Explain when and how to use each tool. "Use search_api to find current information" is better than just listing tools.
+| Element | Purpose | Example |
+|---|---|---|
+| **Goal Definition** | Clearly state what success looks like | "Find three alternatives for..." vs "Look for things about..." |
+| **Tool Instructions** | Explain when and how to use each tool | "Use search_api to find current information" |
+| **Constraints** | Set limitations and boundaries | "Up to 5 API calls" or "Do not access personal data" |
+| **Output Format** | Specify exactly how results should be presented | Structured JSON output easier to process |
 
-**Constraints**: Tell the agent about limitations. "You can make up to 5 API calls" or "Do not access user personal data" sets boundaries.
-
-**Output Format**: Specify exactly how results should be presented. Structured output is easier to process downstream.
+> **Example**: Building a well-structured agent prompt:
 
 ```python
 def build_agent_prompt(goal, available_tools, constraints):
@@ -130,29 +137,33 @@ For each step, provide:
 Then wait for the observation before proceeding."""
 ```
 
-## Error Handling and Recovery
+---
 
-Robust agents recover from failures:
+## 🔄 Error Handling and Recovery
 
-**Tool Failures**: If a tool call fails, the agent should try an alternative approach. Retry with different parameters or use a different tool.
+Robust agents recover from failures gracefully:
 
-**Hallucinations**: If the agent insists something is true despite evidence to the contrary, force reconsideration by showing the conflicting information.
+| Issue | Description | Solution |
+|---|---|---|
+| **Tool Failures** | Tool call fails | Try alternative approach or use different tool |
+| **Hallucinations** | Agent insists something is true despite evidence | Force reconsideration by showing conflicting info |
+| **Stuck Loops** | Agent keeps taking same action | Detect and either suggest alternatives or escalate |
+| **Resource Limits** | Hitting timeouts, rate limits, memory bounds | Respect computational constraints |
 
-**Stuck Loops**: If the agent keeps taking the same action, detect this and either suggest alternatives or escalate to a human.
+---
 
-**Resource Limits**: Agents should respect computational constraints—timeouts, API rate limits, and memory bounds.
+## 📈 Scaling Agent Architecture
 
-## Scaling Agent Architecture
+For enterprise use, consider:
 
-For enterprise use:
+| Concern | Solution |
+|---|---|
+| **Load Balancing** | Distribute agent instances across multiple servers |
+| **Caching** | Store results of common queries to avoid repeated computation |
+| **Monitoring** | Track agent performance, failure rates, resource usage |
+| **Logging** | Record all decisions for auditing and debugging |
 
-**Load Balancing**: Distribute agent instances across multiple servers.
-
-**Caching**: Store results of common queries to avoid repeated computation.
-
-**Monitoring**: Track agent performance, failure rates, and resource usage.
-
-**Logging**: Record all decisions for auditing and debugging.
+> **Production RobustAgent example**:
 
 ```python
 class RobustAgent:
@@ -187,11 +198,22 @@ class RobustAgent:
         return "Unable to complete task"
 ```
 
-## Key Takeaways
+---
 
-- Agent architecture separates perception, memory, reasoning, tools, and execution
-- Multiple memory types support different aspects of agent reasoning
-- Well-designed tools are clear, reliable, composable, and safe
-- Prompt engineering shapes how agents think and decide
-- Error handling and recovery are essential for robust agents
-- Production systems need monitoring, logging, and resource management
+## 🎯 Key Takeaways
+
+✅ **Architecture separates concerns** – Perception, Memory, Reasoning, Tools, Execution are distinct
+
+✅ **Multiple memory types are essential** – Working, episodic, semantic, and procedural each serve specific purposes
+
+✅ **Tool design is critical** – Clear, reliable, composable, and safe tool design enables robust agents
+
+✅ **Prompts shape behavior** – Well-engineered prompts guide agent thinking and decision-making
+
+✅ **Error handling prevents cascades** – Graceful recovery from failures keeps agents on track
+
+✅ **Production systems scale intelligently** – Load balancing, caching, monitoring, and logging are non-negotiable
+
+---
+
+**Next**: Learn about [Orchestration Patterns](./04-orchestration-patterns.md) — how to coordinate multiple agents and complex workflows.

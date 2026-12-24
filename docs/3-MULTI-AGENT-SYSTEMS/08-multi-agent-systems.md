@@ -1,29 +1,22 @@
-# Module 3.2: Multi-Agent Systems Design
+# Module 3.2: 🏗️ Multi-Agent Systems Design
 
-## Scaling Beyond Single Agents
+## ⚡ Scaling Beyond Single Agents
 
-As problems become more complex, single agents hit limits. A customer service agent might need specialists: one for technical issues, one for billing, one for account management. Rather than trying to make one agent handle everything, multi-agent systems divide labor and coordinate.
+As problems become more complex, single agents hit limits. A customer service agent might need specialists: one for technical issues, one for billing, one for account management.
 
-The key insight is that **coordination overhead is worth paying when specialization benefits exceed the cost of coordination**.
+> **Key Insight**: Coordination overhead is worth paying when **specialization benefits exceed the cost of coordination**.
 
-## Multi-Agent System Architectures
+---
 
-**Flat Architecture**: All agents are peers with no hierarchy. They communicate directly and negotiate outcomes.
+## 🏗️ Multi-Agent System Architectures
 
-Advantages: No bottleneck, flexible, resilient (if one agent fails, others continue).
-Disadvantages: Coordination is complex, conflicts are hard to resolve, difficult to ensure global coherence.
+| Architecture | Coordination | Pros | Cons |
+|---|---|---|---|
+| **Flat** | Peer-to-peer negotiation | ✅ No bottleneck, flexible, resilient | ❌ Complex coordination, hard conflict resolution |
+| **Hierarchical** | Manager directs others | ✅ Clear authority, global constraints, debuggable | ❌ Manager bottleneck, single point of failure |
+| **Market-based** | Auction-based task allocation | ✅ Load balancing, self-organizing, scalable | ❌ Price calculation complex, suboptimal solutions |
 
-**Hierarchical Architecture**: A manager or coordinator agent directs other agents.
-
-Advantages: Clear authority, easier to maintain global constraints, easier to debug (decisions have clear accountability).
-Disadvantages: Manager becomes a bottleneck, if manager fails the whole system fails, less flexibility.
-
-**Market-based Architecture**: Agents act as buyers and sellers of services. Problems are auctioned to the agent best suited to solve them.
-
-Advantages: Natural load balancing, agents self-organize, inherently scalable.
-Disadvantages: Price calculation is non-trivial, might not find optimal solutions, overhead of running "auctions".
-
-```python
+---```python
 class HierarchicalMultiAgentSystem:
     def __init__(self, manager_agent, specialist_agents):
         self.manager = manager_agent
@@ -289,12 +282,18 @@ Good monitoring is essential:
 
 **Efficiency**: Is specialization actually improving performance or just adding overhead?
 
-## Key Takeaways
+## 🎯 Key Takeaways
 
-- Choose architecture (flat, hierarchical, market-based) based on problem characteristics
-- Specialization works when coordination overhead is worth the benefits
-- Clear communication protocols and standardized messages enable agent coordination
-- Conflict resolution strategies vary: voting, authority, debate, compromise
-- Coordination patterns (event-driven, goal-driven, contract-based, publish-subscribe) enable different workflows
-- Prevent deadlock and livelock through timeouts, priority, and detection
-- Monitor health, messaging, consensus, and efficiency of multi-agent systems
+✅ **Architecture choice** matters: flat, hierarchical, and market-based designs have different tradeoffs
+
+✅ **Specialization** works when coordination benefits exceed overhead
+
+✅ **Communication protocols** enable clear message passing between agents
+
+✅ **Conflict resolution** strategies (voting, authority, debate, compromise) determine how disagreements are handled
+
+✅ **Coordination patterns** (event-driven, goal-driven, contract-based, publish-subscribe) enable different workflows
+
+✅ **Deadlock prevention** requires timeouts, priority schemes, and cycle detection
+
+✅ **Monitoring** tracks agent health, messaging flow, consensus quality, and efficiency

@@ -1,10 +1,14 @@
-# Module 4.3: Evolutionary Search
+# Module 4.3: 🧬 Evolutionary Search
 
-## Improving Rewards Through Evolution
+---
+
+## 🎯 Improving Rewards Through Evolution
 
 After generating initial candidate rewards, Eureka uses evolutionary algorithms to refine and improve them. This process tests variations of successful rewards, keeps the best performers, and generates new variations from them.
 
-## Evolutionary Algorithm Basics
+---
+
+## 🎯 Evolutionary Algorithm Basics
 
 The process mimics biological evolution: variation, selection, and reproduction.
 
@@ -81,7 +85,9 @@ class EvolutionaryRewardSearch:
             return self.restructure(reward_fn)
 ```
 
-## Mutation Strategies
+---
+
+## 🎯 Mutation Strategies
 
 Different mutation types explore different areas of reward space:
 
@@ -127,7 +133,9 @@ def add_remove_component(reward_fn_code):
 
 **Structural Mutation**: Change the overall structure—how components combine, what conditions they depend on.
 
-## Selection and Reproduction
+---
+
+## 🎯 Selection and Reproduction
 
 The best rewards are more likely to produce offspring:
 
@@ -159,7 +167,9 @@ class SelectionStrategy:
         return population[winner_idx]
 ```
 
-## Convergence Monitoring
+---
+
+## 🎯 Convergence Monitoring
 
 Evolution can converge prematurely if the population becomes too similar. Monitoring helps:
 
@@ -214,7 +224,9 @@ class EvolutionMonitor:
         return sum(1 for a, b in zip(lines1, lines2) if a != b)
 ```
 
-## Adaptive Evolution
+---
+
+## 🎯 Adaptive Evolution
 
 Evolution strategy can adapt based on progress:
 
@@ -242,7 +254,9 @@ class AdaptiveEvolution:
                 self.generations_since_improvement = 0
 ```
 
-## Multi-Objective Evolution
+---
+
+## 🎯 Multi-Objective Evolution
 
 Sometimes rewards need to optimize multiple objectives (efficiency AND safety):
 
@@ -281,12 +295,20 @@ class ParetoDominance:
         return pareto_front
 ```
 
-## Key Takeaways
+---
 
-- Evolutionary search refines initially generated rewards
-- Mutation strategies (coefficient, component, structural) explore different aspects
-- Selection keeps best-performing rewards for reproduction
-- Diversity monitoring prevents premature convergence
-- Adaptive strategies adjust exploration vs. exploitation over time
-- Multi-objective evolution finds balanced solutions across multiple goals
-- Evolution can run for many generations, finding increasingly good rewards
+## 🎯 Key Takeaways
+
+✅ **Evolutionary search refines** initially generated rewards
+
+✅ **Mutation strategies** (coefficient, component, structural) explore different aspects
+
+✅ **Selection keeps best-performing** rewards for reproduction
+
+✅ **Diversity monitoring** prevents premature convergence
+
+✅ **Adaptive strategies** adjust exploration vs. exploitation over time
+
+✅ **Multi-objective evolution** finds balanced solutions across multiple goals
+
+✅ **Evolution can run** for many generations, finding increasingly good rewards

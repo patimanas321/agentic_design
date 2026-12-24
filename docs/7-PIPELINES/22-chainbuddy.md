@@ -1,6 +1,8 @@
-# Module 7.1: ChainBuddy
+# Module 7.1: 🔗 ChainBuddy
 
-## Solving the LLM Pipeline Blank Page Problem
+---
+
+## ⚠️ Solving the LLM Pipeline Blank Page Problem
 
 ChainBuddy addresses a critical problem: how do you design complex LLM pipelines when you're not sure what steps are needed?
 
@@ -8,7 +10,9 @@ ChainBuddy addresses a critical problem: how do you design complex LLM pipelines
 
 **The Solution**: ChainBuddy is an AI assistant that helps design LLM pipelines. It understands pipeline components, can reason about data flow, and can generate pipeline configurations.
 
-## How ChainBuddy Works
+---
+
+## 🏗️ How ChainBuddy Works
 
 **1. Requirement Gathering**: ConversationalAgent collects requirements from the user.
 
@@ -148,7 +152,9 @@ class ChainBuddyEvaluator:
                 return improvements
 ```
 
-## Pipeline Orchestration
+---
+
+## 🎯 Pipeline Orchestration
 
 ChainBuddy can generate complex orchestration patterns:
 
@@ -180,11 +186,18 @@ def example_generated_pipeline():
     ])
 ```
 
-## Key Takeaways
+---
 
-- ChainBuddy automates LLM pipeline design
-- Interactive requirement gathering phase
-- Generates multiple candidate pipelines
-- Tests and ranks candidates
-- Suggests improvements for underperforming pipelines
-- Reduces time from idea to working pipeline
+## 🎯 Key Takeaways
+
+✅ **ChainBuddy automates** LLM pipeline design
+
+✅ **Interactive requirement gathering** phase
+
+✅ **Generates multiple candidate** pipelines
+
+✅ **Tests and ranks candidates** on actual data
+
+✅ **Suggests improvements** for underperforming pipelines
+
+✅ **Reduces time** from idea to working pipeline
