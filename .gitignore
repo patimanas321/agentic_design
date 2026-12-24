@@ -146,3 +146,6 @@ package-lock.json
 !main.py
 !run_agents.py
 !.gitkeep
+
+# Session artifacts (operational/report files)
+.session_artifacts/
