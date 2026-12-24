@@ -88,130 +88,91 @@ Agents in MACRS communicate through several patterns:
 
 User feedback improves recommendations:
 
----
-
 ```python
 import asyncio
-from typing import Dict, Any
+from typing import Dict, Any, List
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
 
-def create_recommendation_agents() -> Dict[str, Agent]:
-    """Create specialized MACRS agents using MAF."""
-    preference_analyst = Agent(
-        client=OpenAIChatClient(),
-        name="PreferenceAnalyst",
-        instructions="Analyze user statements to extract preferences for laptops. Extract budget, use case, and feature importance.",
-    )
 
-    recommender = Agent(
-        client=OpenAIChatClient(),
-        name="Recommender",
-        instructions="Generate laptop recommendations based on user preferences and explain the reasoning.",
-    )
+class FeedbackHandler:
+    """Handle user feedback to refine recommendations"""
+    
+    def __init__(self):
+        self.feedback_agent = Agent(
+            client=OpenAIChatClient(),
+            name="FeedbackHandler",
+            instructions="Process user feedback and suggest recommendation refinements."
+        )
+        self.feedback_history: List[Dict[str, str]] = []
+    
+    async def handle_negative_feedback(self, recommendation: str, reason: str) -> str:
+        """Process feedback when user didn't like a recommendation"""
+        feedback_msg = f"User didn't like: {recommendation}\nReason: {reason}"
+        result = await self.feedback_agent.run(feedback_msg)
+        self.feedback_history.append({"type": "negative", "result": result})
+        return result
+    
+    async def handle_partial_feedback(self, liked: List[str], disliked: List[str]) -> str:
+        """Process feedback for aspects user liked/disliked"""
+        feedback_msg = f"Liked: {liked}\nDisliked: {disliked}"
+        result = await self.feedback_agent.run(feedback_msg)
+        self.feedback_history.append({"type": "partial", "result": result})
+        return result
+    
+    async def refine_recommendations(
+        self, 
+        current_set: List[str], 
+        diversity_level: str = "medium"
+    ) -> str:
+        """Generate diverse alternative recommendations based on feedback"""
+        refine_msg = f"Current recommendations: {current_set}\nGenerate {diversity_level} diversity alternatives"
+        result = await self.feedback_agent.run(refine_msg)
+        self.feedback_history.append({"type": "refinement", "result": result})
+        return result
 
-    explainer = Agent(
-        client=OpenAIChatClient(),
-        name="Explainer",
-        instructions="Help users understand recommendations by explaining tradeoffs and benefits.",
-    )
-
-    return {
-        "analyzer": preference_analyst,
-        "recommender": recommender,
-        "explainer": explainer,
-    }
-
-async def run_laptop_recommendation_system(user_query: str) -> Dict[str, Any]:
-    """Run multi-agent laptop recommendation system."""
-    agents = create_recommendation_agents()
-    
-    # Step 1: Analyze preferences
-    preferences = await agents["analyzer"].chat(
-        f"User request: {user_query}\nExtract their preferences."
-    )
-    
-    # Step 2: Generate recommendations
-    recommendations = await agents["recommender"].chat(
-        f"User preferences: {preferences}\nGenerate laptop recommendations with reasoning."
-    )
-    
-    # Step 3: Explain recommendations
-    explanation = await agents["explainer"].chat(
-        f"Recommendations: {recommendations}\nExplain the tradeoffs and benefits."
-    )
-    
-    return {
-        "query": user_query,
-        "preferences": preferences,
-        "recommendations": recommendations,
-        "explanation": explanation,
-    }
 
 async def main() -> None:
-    # Example conversation
-    user_query = "I want a laptop for programming and light gaming with a $1500 budget"
-    result = await run_laptop_recommendation_system(user_query)
+    handler = FeedbackHandler()
     
-    print(f"Preferences: {result['preferences']}")
-    print(f"Recommendations: {result['recommendations']}")
-    print(f"Explanation: {result['explanation']}")
+    # Test negative feedback handling
+    result = await handler.handle_negative_feedback(
+        "Laptop A",
+        "Too expensive for the specs"
+    )
+    print(f"Negative feedback handled: {result[:100]}")
+    
+    # Test partial feedback
+    result = await handler.handle_partial_feedback(
+        liked=["Good GPU", "Long battery"],
+        disliked=["Heavy", "Expensive"]
+    )
+    print(f"Partial feedback handled: {result[:100]}")
+    
+    # Refine recommendations
+    result = await handler.refine_recommendations(
+        current_set=["Laptop A", "Laptop B"],
+        diversity_level="high"
+    )
+    print(f"Refined recommendations: {result[:100]}")
+
 
 if __name__ == "__main__":
     asyncio.run(main())
 ```
-```
 
-## Multi-Agent Collaboration Patterns
+---
+
+## 🔀 Multi-Agent Collaboration Patterns
 
 Agents in MACRS communicate through several patterns:
 
-**Sequential**: One agent finishes, passes output to next. Example: Preference analyst → Recommender → Explainer.
-
-**Parallel**: Multiple agents work simultaneously then combine. Example: Multiple recommender agents run different recommendation algorithms in parallel, then results are merged.
-
-**Voting**: Multiple agents vote on best recommendation. If 3 out of 5 recommender agents agree on a pick, confidence is high.
-
-**Debate**: Agents argue for and against recommendations. Example: "This laptop is best for gaming" vs. "This one offers better value". Dialogue shows users the tradeoffs.
-
-## Handling User Feedback
-
-User feedback improves recommendations:
-
-```python
-from agent_framework import Agent
-from agent_framework.openai import OpenAIChatClient
-from agent_framework import tool
-# Create a feedback handling agent using MAF
-feedback_agent = Agent(
-        client=OpenAIChatClient(),
-        name="FeedbackHandler",
-        instructions="You process user feedback and suggest recommendation refinements.",
-    )
-
-# Register tools for handling different feedback types
-def handle_negative_feedback(recommendation: str, reason: str) -> str:
-    """Handle feedback when user didn't like a recommendation"""
-    return f"Downweighting recommendations similar to '{recommendation}' because: {reason}"
-
-def handle_partial_feedback(liked: list, disliked: list) -> str:
-    """Handle feedback for aspects user liked/disliked"""
-    return f"Positive aspects to emphasize: {liked}, Negative aspects to avoid: {disliked}"
-
-def refine_recommendations(current_set: list, diversity_level: str) -> str:
-    """Generate diverse alternative recommendations"""
-    return f"Generating {diversity_level} diverse alternatives to: {current_set}"
-
-# Register these functions as tools the agent can use
-# User proxy to test feedback handling
-# Test the feedback handling workflow
-# Access feedback history from agent's chat_messages
-print("\nFeedback handling conversation:")
-for msg in feedback_agent.chat_messages:
-    print(f"{msg['role']}: {msg['content'][:80]}...")
-```
-
-## 🎯 Key Advantages of MACRS
+| Pattern | Function | Example |
+|---|---|---|
+| **Sequential** | One agent finishes, passes output to next | Preference analyst → Recommender → Explainer |
+| **Parallel** | Multiple agents work simultaneously then merge | Multiple recommender algorithms run in parallel |
+| **Voting** | Multiple agents vote on best recommendation | 3 of 5 recommender agents agree = high confidence |
+| **Debate** | Agents argue for/against recommendations | "Best for gaming" vs "Best value" tradeoff discussion |
 
 | Advantage | Benefit |
 |---|---|
