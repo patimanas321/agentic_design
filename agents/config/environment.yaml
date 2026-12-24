@@ -1,0 +1,9 @@
+# EUREKA Pipeline - Environment Configuration
+# Configuration for the Brax environment
+
+# Environment name (must be available in Brax)
+name: "walker2d"
+
+# Brax backend to use
+# Options: positional, spring
+backend: "positional"

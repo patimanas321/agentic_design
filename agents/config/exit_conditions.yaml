@@ -1,0 +1,14 @@
+# EUREKA Pipeline - Exit Conditions
+# Criteria for terminating the reward learning loop
+
+# Target score threshold (exit if achieved)
+target_score: 0.9
+
+# Window size for convergence detection (iterations)
+convergence_window: 3
+
+# Minimum improvement threshold (exit if below this)
+convergence_threshold: 0.01
+
+# Maximum runtime in hours
+max_time_hours: 24.0

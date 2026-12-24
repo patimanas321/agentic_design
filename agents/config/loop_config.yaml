@@ -1,0 +1,20 @@
+# EUREKA Pipeline - Loop Configuration
+# Configuration for the iterative reward learning loop
+
+# Maximum number of iterations to run
+max_iterations: 10
+
+# Random seed for reproducibility
+initial_seed: 42
+
+# Number of reward function candidates to generate per iteration
+num_candidates: 4
+
+# PPO training steps per candidate
+training_steps_per_candidate: 1000
+
+# OpenAI LLM configuration
+openai_model: "gpt-4o-mini"  # Options: gpt-4o-mini, gpt-4o, gpt-4-turbo
+
+# OpenAI API key (can also be set via OPENAI_API_KEY environment variable)
+# openai_api_key: "sk-..."

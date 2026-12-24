@@ -1,0 +1,12 @@
+# EUREKA Pipeline - Task Specification
+# Configuration for the evaluation task
+
+# Number of episodes for evaluating each policy
+num_episodes: 10
+
+# Maximum steps per episode (episode horizon)
+horizon: 1000
+
+# Brax environment to use
+# Options: walker2d, ant, humanoid, fetch, halfcheetah, hopper, etc.
+task: "walker2d"
