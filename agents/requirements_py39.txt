@@ -1,0 +1,33 @@
+# Fallback for Python 3.9
+# Note: agent-framework requires Python 3.10+
+# Using alternative patterns and core dependencies
+
+# Core Azure and LLM
+azure-openai>=1.0.0
+openai>=1.0.0
+
+# Azure Services (compatible with 3.9)
+azure-identity>=1.15.0
+azure-keyvault-secrets>=4.8.0
+azure-cosmos>=4.6.0
+azure-servicebus>=7.10.0
+
+# API & HTTP
+httpx>=0.24.0
+fastapi>=0.100.0
+uvicorn>=0.24.0
+pydantic>=2.0.0
+
+# Utilities
+python-dotenv>=1.0.0
+pyyaml>=6.0
+click>=8.0
+
+# Development & Testing
+pytest>=7.0
+pytest-asyncio>=0.20.0
+pytest-cov>=4.0
+
+# Telemetry (optional)
+opentelemetry-api>=1.0.0
+opentelemetry-sdk>=1.0.0
