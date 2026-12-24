@@ -38,27 +38,36 @@ Effective memory is crucial for agent performance:
 > **Example using Microsoft Agent Framework**:
 
 ```python
-from autogen import ConversableAgent, AssistantAgent
+import asyncio
+from agent_framework import Agent, AgentSession
+from agent_framework.openai import OpenAIChatClient
 
-# MAF automatically manages chat_messages as agent memory
+# MAF automatically manages conversation history through AgentSession
 class AgentMemory:
     def __init__(self):
-        # In MAF, ConversableAgent maintains chat_messages automatically
-        self.agent = ConversableAgent(
+        self.agent = Agent(
+            client=OpenAIChatClient(),
             name="MemoryAgent",
-            llm_config={"model": "gpt-4"},
+            instructions="You are a helpful assistant."
         )
+        # Sessions store conversation history automatically
+        self.session: AgentSession | None = None
     
-    def summarize_for_llm(self):
-        """Compress MAF's chat history for context window"""
-        messages = self.agent.chat_messages
-        if not messages:
+    async def initialize_session(self):
+        """Create a session for persistent memory"""
+        self.session = self.agent.create_session()
+    
+    async def summarize_for_llm(self):
+        """Get summary of recent interactions from session"""
+        if not self.session:
             return {"current_goal": None, "recent_actions": []}
         
+        # MAF sessions automatically maintain conversation history
+        # You can query the session for recent messages
         return {
-            "current_goal": messages[-1] if messages else None,
-            "recent_actions": messages[-5:],  # Last 5 messages
-            "total_interactions": len(messages)
+            "current_goal": "Last user message",
+            "recent_actions": "Available from session history",
+            "total_interactions": "Tracked by session"
         }
 ```
 
@@ -85,40 +94,45 @@ Tools are how agents affect their world. Good tool design is essential:
 > **Example using Microsoft Agent Framework**:
 
 ```python
-from autogen import AssistantAgent, register_function_for_executor
+import asyncio
+from typing import Annotated
+from pydantic import Field
+from agent_framework import Agent, tool
+from agent_framework.openai import OpenAIChatClient
 
-class Tool:
-    """Tool wrapper for MAF integration"""
-    def __init__(self, name, description, execute_fn, params_schema):
-        self.name = name
-        self.description = description
-        self.execute_fn = execute_fn
-        self.params_schema = params_schema
+# Define a tool using the @tool decorator
+# MAF automatically handles error handling and parameter validation
+@tool(description="Search for information")
+def search_tool(
+    query: Annotated[str, Field(description="The search query")]
+) -> dict:
+    """Execute search with error handling"""
+    try:
+        # Simulate search with timeout
+        if not query:
+            raise ValueError("Search query cannot be empty")
+        
+        # This would call a real search API
+        result = {"success": True, "results": f"Results for '{query}'"}
+        return result
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+async def main() -> None:
+    # Create agent with the tool
+    agent = Agent(
+        client=OpenAIChatClient(),
+        name="ToolAgent",
+        tools=[search_tool],  # Pass tools as list
+        instructions="You are an agent with access to tools. Use them wisely."
+    )
     
-    def call(self, **kwargs):
-        """Execute tool with error handling"""
-        try:
-            # Validate parameters
-            for param_name, param_type in self.params_schema.items():
-                if param_name not in kwargs:
-                    raise ValueError(f"Missing parameter: {param_name}")
-            
-            # Execute with timeout
-            result = timeout_execute(self.execute_fn, kwargs, timeout_seconds=30)
-            return {"success": True, "result": result}
-        except Exception as e:
-            return {"success": False, "error": str(e)}
+    # Run agent - MAF handles tool calling automatically
+    response = await agent.run("Search for information about Python")
+    print(response)
 
-# Create agent and register tools
-agent = AssistantAgent(
-    name="ToolAgent",
-    llm_config={"model": "gpt-4"},
-    system_message="You are an agent with access to tools. Use them wisely."
-)
-
-# Register tools with MAF
-tool = Tool("search", "Search for information", search_fn, {"query": str})
-register_function_for_executor(tool.call, agent)
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 **How MAF Tool Integration Works**:
@@ -144,41 +158,57 @@ The prompt you give an agent shapes its behavior. Key elements:
 > **Example using Microsoft Agent Framework**:
 
 ```python
-from autogen import AssistantAgent, UserProxyAgent
+import asyncio
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 
-def build_agent_prompt(goal, available_tools, constraints):
-    tool_descriptions = "\n".join([
-        f"- {tool.name}: {tool.description}"
-        for tool in available_tools
-    ])
+def build_agent_instructions(goal: str, available_tools: list, constraints: str) -> str:
+    """Build well-structured agent instructions"""
     
-    return f"""You are a helpful AI agent. Your goal is: {goal}
+    tool_descriptions = "\n".join([
+        f"- {tool_name}: Use for specific tasks"
+        for tool_name in available_tools
+    ]) if available_tools else "- No external tools available"
+    
+    return f"""You are a helpful AI agent with a specific goal.
 
-Available tools:
+🎯 Goal: {goal}
+
+Available Tools:
 {tool_descriptions}
 
-Constraints:
-- Think step by step
-- Use tools when you need information
+📋 Constraints:
+- Think step by step before each action
+- Use tools when you need information or capabilities
 - {constraints}
 
-For each step, provide:
-1. Your thought about what to do next
-2. The tool to use (or "FINAL_ANSWER" if done)
-3. The parameters for that tool
+🔄 Process:
+1. Analyze what you're asked to do
+2. Break down the problem into steps
+3. Use tools only when necessary
+4. Provide clear reasoning for your choices
+5. Report progress and results
 
-Then wait for the observation before proceeding."""
+Remember: Focus on accuracy and efficiency."""
 
-# Create agent with well-engineered prompt
-agent = AssistantAgent(
-    name="PromptedAgent",
-    llm_config={"model": "gpt-4"},
-    system_message=build_agent_prompt(
-        goal="Provide a comprehensive analysis",
-        available_tools=[],  # Your tools here
-        constraints="Max 5 API calls, focus on accuracy"
+async def main() -> None:
+    # Create agent with well-engineered instructions
+    agent = Agent(
+        client=OpenAIChatClient(),
+        name="PromptedAgent",
+        instructions=build_agent_instructions(
+            goal="Provide a comprehensive analysis",
+            available_tools=["search_tool", "analysis_tool"],
+            constraints="Max 5 API calls, focus on accuracy"
+        )
     )
-)
+    
+    # Run the agent
+    response = await agent.run("Analyze this data for me")
+    print(response)
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 ---
@@ -212,52 +242,68 @@ For enterprise use, consider:
 > **Example using Microsoft Agent Framework**:
 
 ```python
-from autogen import AssistantAgent, UserProxyAgent
+import asyncio
+import logging
+from agent_framework import Agent, AgentSession
+from agent_framework.openai import OpenAIChatClient
+
+# Set up logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 class RobustAgent:
     """Production-ready agent using MAF"""
-    def __init__(self, tools, llm_config, config):
-        self.tools = {t.name: t for t in tools}
-        self.config = config
-        self.logger = setup_logging()
-        
-        # Create the agent
-        self.agent = AssistantAgent(
+    def __init__(self, tools=None, instructions="You are a helpful assistant."):
+        self.client = OpenAIChatClient()
+        self.agent = Agent(
+            client=self.client,
             name="RobustAgent",
-            llm_config=llm_config,
-            system_message="Handle errors gracefully and report them clearly."
+            tools=tools or [],
+            instructions=instructions
         )
-        
-        # Create user proxy for orchestration
-        self.user = UserProxyAgent(
-            name="user",
-            human_input_mode="NEVER",
-            code_execution_config={"work_dir": "tmp"}
-        )
+        self.session = None
     
-    def run(self, goal):
-        """Execute goal with error handling"""
-        self.logger.info(f"Starting goal: {goal}")
+    async def run(self, goal: str) -> str:
+        """Execute goal with error handling and logging"""
+        logger.info(f"Starting goal: {goal}")
         
         try:
-            # MAF handles the loop automatically
-            self.user.initiate_chat(self.agent, message=goal)
+            # Create session for persistent memory
+            if not self.session:
+                self.session = self.agent.create_session()
             
-            # Access MAF's automatic memory
-            if self.agent.chat_messages:
-                return self.format_result(self.agent.chat_messages)
-            else:
-                return "No progress made"
+            # MAF handles errors and retries automatically
+            response = await self.agent.run(goal, session=self.session)
+            
+            logger.info(f"Completed successfully")
+            return response
                 
         except Exception as e:
-            self.logger.error(f"Error: {e}")
+            logger.error(f"Error executing goal: {e}", exc_info=True)
             raise
+
+async def main() -> None:
+    # Create a robust agent
+    agent = RobustAgent(
+        tools=[],  # Add your tools here
+        instructions="Handle errors gracefully and report them clearly."
+    )
+    
+    # Run with error handling
+    try:
+        result = await agent.run("Your task here")
+        print(f"Result: {result}")
+    except Exception as e:
+        print(f"Failed: {e}")
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 **How MAF Makes Agents Robust**:
-- `initiate_chat()` handles iteration loop automatically
-- `chat_messages` preserves full history for debugging
-- Built-in error handling in message exchange
+- `await agent.run()` handles execution and retries automatically
+- `AgentSession` preserves full conversation history for debugging
+- Built-in error handling and logging throughout the framework
 
 ---
 

@@ -80,46 +80,48 @@ Let's say we have an agent tasked with **"Find the current weather in New York a
 - **Action**: Return result
 - **Observation**: Task complete
 
-> **Example in Code**:
-
 > **Example in Code (Using Microsoft Agent Framework)**:
 
 ```python
-from autogen import AssistantAgent, UserProxyAgent, register_function_for_executor
+import asyncio
+from typing import Annotated
+from pydantic import Field
+from agent_framework import Agent, tool
+from agent_framework.openai import OpenAIChatClient
 
-# Define tools that the agent can use
-def weather_api(location: str, forecast: bool = False) -> str:
+# Define tool using @tool decorator
+@tool(description="Get weather for a location, optionally with forecast")
+def weather_api(
+    location: Annotated[str, Field(description="The location to get weather for")],
+    forecast: Annotated[bool, Field(description="Include forecast if True")] = False
+) -> str:
     """Get current weather or forecast for a location."""
     # This would call real weather API
     return f"Weather data for {location}"
 
-# Create the agent
-agent = AssistantAgent(
-    name="WeatherAssistant",
-    llm_config={
-        "model": "gpt-4",
-        "api_key": "YOUR_API_KEY",
-    },
-    system_message="You are a weather assistant. Use the weather_api tool to find information.",
-)
+async def main() -> None:
+    # Create the agent with the weather tool
+    agent = Agent(
+        client=OpenAIChatClient(),
+        name="WeatherAssistant",
+        tools=[weather_api],  # Pass tools directly
+        instructions="You are a weather assistant. Use the weather_api tool to find information.",
+    )
+    
+    # Create a session to track the ReAct loop iterations
+    session = agent.create_session()
+    
+    # Run the agent - it will iterate: Thought → Action (call tool) → Observation → Repeat
+    response = await agent.run(
+        "Find the current weather in New York and tell me if I need an umbrella.",
+        session=session
+    )
+    
+    # Print the response
+    print(f"Agent: {response}")
 
-# Register the tool so agent can use it
-register_function_for_executor(weather_api, agent)
-
-# Create user proxy
-user_proxy = UserProxyAgent(name="user", human_input_mode="NEVER")
-
-# Start the ReAct loop
-# The agent will iterate: Thought → Action (call tool) → Observation → Repeat
-user_proxy.initiate_chat(
-    agent,
-    message="Find the current weather in New York and tell me if I need an umbrella."
-)
-
-# View the agent's reasoning loop
-print("Agent's ReAct iterations:")
-for msg in agent.chat_messages:
-    print(f"- {msg}")  # Each message shows Thought/Action/Observation
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 **How this implements ReAct**:

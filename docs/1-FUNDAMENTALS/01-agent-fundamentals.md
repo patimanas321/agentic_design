@@ -179,38 +179,37 @@ Here's what you need:
 ### Minimal Agent Loop (using Microsoft Agent Framework)
 
 ```python
-from autogen import AssistantAgent, UserProxyAgent
+import asyncio
+from azure.identity import DefaultAzureCredential
+from agent_framework import Agent
+from agent_framework.openai import AzureOpenAIChatClient
 
-# Step 1: Create an agent with reasoning engine (LLM)
-# AssistantAgent = The AI that reasons and decides what to do
-agent = AssistantAgent(
-    name="AssistantAgent",
-    llm_config={
-        "model": "gpt-4",
-        "api_key": "YOUR_API_KEY",
-        "base_url": "https://your-deployment.openai.azure.com/",
-    },
-    system_message="You are a helpful AI assistant. Perceive the problem, reason about it, and suggest actions.",
-)
+async def main() -> None:
+    # Step 1: Create an Azure OpenAI client
+    # AzureOpenAIChatClient = Connects to Azure resources for the LLM
+    client = AzureOpenAIChatClient(
+        endpoint="https://your-deployment.openai.azure.com/",
+        model="gpt-4",
+        credential=DefaultAzureCredential(),
+    )
+    
+    # Step 2: Create an agent with the client
+    # Agent = The AI that reasons and decides what to do
+    agent = Agent(
+        client=client,
+        instructions="You are a helpful AI assistant. Perceive the problem, reason about it, and suggest actions.",
+    )
+    
+    # Step 3: Run the agent
+    # The agent automatically handles the perception-reasoning-action loop
+    response = await agent.run("Your task or goal here")
+    
+    # Step 4: Access the agent's response
+    # agent.run() returns the agent's output
+    print(f"Agent response: {response}")
 
-# Step 2: Create a user proxy (represents human interaction)
-# UserProxyAgent = The human who interacts with the agent
-user_proxy = UserProxyAgent(
-    name="user",
-    human_input_mode="NEVER",
-    code_execution_config={"work_dir": "tmp"},
-)
-
-# Step 3: Run the agent loop
-# initiate_chat() starts the conversation and runs the perception-reason-act-learn loop
-user_proxy.initiate_chat(
-    agent,
-    message="Help me solve this problem: [your goal here]"
-)
-
-# Step 4: Access agent's memory (conversation history)
-# agent.chat_messages contains all past interactions (perception + reasoning)
-print(f"Agent learned from {len(agent.chat_messages)} interactions")
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 **How this implements the agent loop**:
