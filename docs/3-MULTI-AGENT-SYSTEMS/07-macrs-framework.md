@@ -230,9 +230,3 @@ class FeedbackHandler:
 - Multi-agent patterns include sequential, parallel, voting, and debate approaches
 - User feedback continuously improves the recommendation model
 - Transparency about reasoning builds user confidence and enables better feedback
-
-## See Also
-
-- Module 1.4: Orchestration Patterns - Multi-agent coordination
-- Module 3.2: Multi-Agent Systems - Design patterns
-- Module 3.3: Feedback and Reflection - Improvement mechanisms

@@ -234,9 +234,3 @@ class PrivacyAwareAssistant:
 - Can delegate and automate common patterns
 - Privacy-first design protects sensitive information
 - Grows more helpful over time
-
-## See Also
-
-- Module 1.3: Agent Architecture - Memory systems
-- Module 3.3: Feedback and Reflection - Learning mechanisms
-- Module 2: Building Trustworthy Agents - Privacy and oversight

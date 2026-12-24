@@ -206,9 +206,3 @@ As you deploy agents to handle more tasks:
 - Measure performance on relevant metrics
 - Start with human oversight, reduce gradually
 - Test edge cases thoroughly before production
-
-## See Also
-
-- Module 1.3: Agent Architecture - Building blocks
-- Module 2: Building Trustworthy Agents - Safety focus
-- Module 1.4: Orchestration Patterns - Multi-agent coordination

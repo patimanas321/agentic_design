@@ -269,9 +269,3 @@ class RobustOrchestrator:
 - Conditional: Efficient routing, requires good classification
 - Always start simple and add complexity gradually
 - Explicit interfaces and error handling are essential
-
-## See Also
-
-- Module 1.3: Agent Architecture - Individual agent design
-- Module 1.5: Design Strategies - Patterns and challenges
-- Module 3: Multi-Agent Systems - Advanced MACRS framework

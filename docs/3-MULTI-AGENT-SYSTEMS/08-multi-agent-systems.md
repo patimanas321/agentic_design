@@ -298,9 +298,3 @@ Good monitoring is essential:
 - Coordination patterns (event-driven, goal-driven, contract-based, publish-subscribe) enable different workflows
 - Prevent deadlock and livelock through timeouts, priority, and detection
 - Monitor health, messaging, consensus, and efficiency of multi-agent systems
-
-## See Also
-
-- Module 1.4: Orchestration Patterns - Single-agent orchestration
-- Module 3.1: MACRS Framework - Specific multi-agent approach
-- Module 3.3: Feedback and Reflection - Improvement mechanisms

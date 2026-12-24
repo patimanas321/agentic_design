@@ -182,9 +182,3 @@ def ground_understanding(screenshot, vLM_description):
 - Vision-language models enable understanding complex visual layouts
 - Grounding in actual page content prevents hallucination
 - Handling dynamics, errors, and timing is essential for reliability
-
-## See Also
-
-- Module 5.2: WebVoyager - Specific web agent architecture
-- Module 5.3: Browser State - Managing interaction history
-- Module 5.4: Multimodal Web - Vision + text understanding

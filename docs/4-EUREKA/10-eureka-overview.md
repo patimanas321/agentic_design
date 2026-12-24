@@ -266,9 +266,3 @@ Eureka is less useful when:
 - Empirical evaluation ensures rewards are validated before use
 - Evolutionary search refines promising rewards
 - Scales to many different RL tasks without domain expertise
-
-## See Also
-
-- Module 4.2: Reward Generation - Deep dive into LLM generation
-- Module 4.3: Evolutionary Search - Improving rewards through evolution
-- Module 4.4: Loop Control - Managing reward learning loops

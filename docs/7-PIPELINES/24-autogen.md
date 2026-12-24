@@ -155,9 +155,3 @@ class HumanInTheLoop:
 - Supports human participation in agent conversations
 - Agents can write and execute code
 - Flexible collaboration patterns (sequential, consensus, debate)
-
-## See Also
-
-- Module 1.4: Orchestration Patterns - Coordination concepts
-- Module 3.2: Multi-Agent Systems - System design patterns
-- Module 7.2: Pipeline Orchestration - Workflow management

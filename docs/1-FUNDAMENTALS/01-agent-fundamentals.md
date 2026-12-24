@@ -96,9 +96,3 @@ Agents face several difficulties in practice:
 - Key components include memory, reasoning engines, and tool access
 - Success requires careful design of tools, evaluation mechanisms, and safety measures
 - Agents learn from interactions and improve through feedback
-
-## See Also
-
-- Module 1.2: ReAct Loop - Understanding the core decision loop
-- Module 1.3: Agent Architecture - Deep dive into component design
-- Module 1.4: Orchestration Patterns - Structuring complex agent behavior

@@ -158,9 +158,3 @@ def handle_adkErrors():
 - Multi-agent coordination built in
 - Robust error handling for common failure modes
 - Can be combined with other tools and models
-
-## See Also
-
-- Module 6.1: Multimodal Basics - Understanding VLMs
-- Module 5.2: WebVoyager - Architecture patterns
-- Module 1.4: Orchestration Patterns - Agent coordination

@@ -229,9 +229,3 @@ This saves computation since you don't need to run Eureka separately for each va
 - Generated rewards can be validated for key properties
 - Iterative refinement improves rewards based on RL training results
 - Rewards often transfer across similar tasks in a task family
-
-## See Also
-
-- Module 4.1: Eureka Overview - Framework and architecture
-- Module 4.3: Evolutionary Search - Improving generated rewards
-- Module 4.4: Loop Control - Managing the full Eureka pipeline

@@ -139,9 +139,3 @@ The basic ReAct loop can be enhanced in several ways:
 - The pattern is simple but powerful, enabling complex multi-step reasoning
 - ReAct can be extended with reflection, better memory, and human oversight
 - Transparency of each step enables debugging and trust
-
-## See Also
-
-- Module 1.1: Agent Fundamentals - Components and concepts
-- Module 1.3: Agent Architecture - Building robust agents
-- Module 1.4: Orchestration Patterns - Combining multiple ReAct loops

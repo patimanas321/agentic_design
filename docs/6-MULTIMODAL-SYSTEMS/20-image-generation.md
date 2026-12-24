@@ -182,9 +182,3 @@ class ImageEvaluator:
 - Evaluation ensures generated image matches specification
 - Refinement improves imperfect results
 - Combines text-to-image with planning and composition
-
-## See Also
-
-- Module 6.1: Multimodal Basics - Vision-language models
-- Module 6.4: VLM Feedback - Using feedback for improvement
-- Module 1.4: Orchestration Patterns - Decomposition strategies

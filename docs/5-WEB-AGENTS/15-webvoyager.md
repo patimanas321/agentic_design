@@ -149,9 +149,3 @@ WebVoyager is evaluated on real tasks on live websites (with permission). Succes
 - Must handle errors like missing elements, timeouts, and unexpected pages
 - Evaluated on real-world web tasks
 - Combines vision-language understanding with browser automation
-
-## See Also
-
-- Module 5.1: Web Agents - Overview of web agent concepts
-- Module 5.3: Browser State - Managing browser interaction history
-- Module 5.4: Multimodal Web - Vision and language integration

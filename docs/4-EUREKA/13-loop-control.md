@@ -299,9 +299,3 @@ def resume_eureka_search(env, task, checkpoint_path):
 - Monitor and log progress for understanding and debugging
 - Support checkpointing and resumption for large searches
 - Diminishing returns means you should stop when improvements become marginal
-
-## See Also
-
-- Module 4.1: Eureka Overview - Full framework
-- Module 4.2: Reward Generation - Generating candidates
-- Module 4.3: Evolutionary Search - Improving through evolution

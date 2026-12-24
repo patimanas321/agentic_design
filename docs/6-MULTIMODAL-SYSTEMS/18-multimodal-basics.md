@@ -134,9 +134,3 @@ def handle_vlm_limitations():
 - Pre-trained models are available; fine-tuning adapts them
 - Limitations include hallucination, small objects, domain specificity
 - Grounding in real data reduces hallucination risks
-
-## See Also
-
-- Module 5.4: Multimodal Web - Applying to web navigation
-- Module 6.2: Google ADK - Toolkit for multimodal agents
-- Module 6.3: Image Generation - Reverse capability (text → image)

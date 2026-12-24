@@ -182,9 +182,3 @@ class FeedbackLearner:
 - Adversarial evaluation finds weaknesses
 - Learn general patterns from feedback history
 - Transfer learned patterns to future generations
-
-## See Also
-
-- Module 6.1: Multimodal Basics - VLM capabilities
-- Module 6.3: Image Generation - MuLan generation approach
-- Module 3.3: Feedback and Reflection - General feedback mechanisms

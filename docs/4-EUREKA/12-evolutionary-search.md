@@ -290,9 +290,3 @@ class ParetoDominance:
 - Adaptive strategies adjust exploration vs. exploitation over time
 - Multi-objective evolution finds balanced solutions across multiple goals
 - Evolution can run for many generations, finding increasingly good rewards
-
-## See Also
-
-- Module 4.1: Eureka Overview - Full pipeline
-- Module 4.2: Reward Generation - Initial candidate rewards
-- Module 4.4: Loop Control - Managing multiple reward searches

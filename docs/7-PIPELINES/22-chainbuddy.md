@@ -188,9 +188,3 @@ def example_generated_pipeline():
 - Tests and ranks candidates
 - Suggests improvements for underperforming pipelines
 - Reduces time from idea to working pipeline
-
-## See Also
-
-- Module 1.4: Orchestration Patterns - Pipeline concepts
-- Module 7.2: Pipeline Orchestration - Advanced patterns
-- Module 7.3: AutoGen - Multi-agent approach to pipelines

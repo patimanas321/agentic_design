@@ -228,9 +228,3 @@ class RealWorldConstraints:
 - Real-world constraints and regulations must be respected
 - Continuous monitoring and enforcement ensures compliance
 - System benefits all users through better utilization
-
-## See Also
-
-- Module 1.4: Orchestration Patterns - Coordination
-- Module 3.2: Multi-Agent Systems - System design
-- Module 1.5: Design Strategies - Real-world considerations

@@ -203,9 +203,3 @@ class DiagnosisLearner:
 - Safety mechanisms ensure high-confidence or escalation
 - Continuous learning from outcomes improves future diagnoses
 - Transparent reasoning enables clinician review and override
-
-## See Also
-
-- Module 1.4: Orchestration Patterns - Coordination strategies
-- Module 3.2: Multi-Agent Systems - System design
-- Module 2: Building Trustworthy Agents - Safety and oversight

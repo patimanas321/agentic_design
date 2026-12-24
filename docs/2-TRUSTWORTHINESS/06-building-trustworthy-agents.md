@@ -307,9 +307,3 @@ Trust isn't instant; it's built through consistent positive interactions:
 - Collect feedback and continuously improve to maintain trust
 - Security considerations include prompt injection resistance and data privacy
 - Build trust gradually through demonstrated reliability and transparency
-
-## See Also
-
-- Module 1.3: Agent Architecture - Designing trustworthy systems
-- Module 1.5: Design Strategies - Patterns and anti-patterns
-- Module 3: Multi-Agent Conversations - Complex oversight scenarios

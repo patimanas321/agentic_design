@@ -201,9 +201,3 @@ class PipelineMonitor:
 - Retry logic handles transient failures
 - Caching avoids redundant computation
 - Monitoring identifies optimization opportunities
-
-## See Also
-
-- Module 7.1: ChainBuddy - Pipeline generation
-- Module 7.3: AutoGen - Multi-agent approach
-- Module 1.4: Orchestration Patterns - Foundational concepts

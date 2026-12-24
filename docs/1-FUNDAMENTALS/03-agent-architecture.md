@@ -195,9 +195,3 @@ class RobustAgent:
 - Prompt engineering shapes how agents think and decide
 - Error handling and recovery are essential for robust agents
 - Production systems need monitoring, logging, and resource management
-
-## See Also
-
-- Module 1.2: ReAct Loop - The decision cycle
-- Module 1.4: Orchestration Patterns - Combining multiple agents
-- Module 2: Building Trustworthy Agents - Safety and oversight

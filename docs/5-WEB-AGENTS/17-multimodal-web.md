@@ -189,9 +189,3 @@ class DataExtractor:
 - Dynamic content requires waiting for and recognizing changes
 - Structured data extraction converts visual info to usable form
 - Multimodal agents are more robust than text-only or vision-only
-
-## See Also
-
-- Module 5.1: Web Agents - Foundational concepts
-- Module 5.2: WebVoyager - Architecture using multimodal reasoning
-- Module 6: Multimodal Systems - Deeper vision-language integration

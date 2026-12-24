@@ -206,9 +206,3 @@ class StateCache:
 - Form management requires handling different field types
 - Waiting strategies handle asynchronous page loading
 - State caching reduces redundant work
-
-## See Also
-
-- Module 5.1: Web Agents - Overview
-- Module 5.2: WebVoyager - Architecture using state
-- Module 5.4: Multimodal Web - Vision-based state understanding

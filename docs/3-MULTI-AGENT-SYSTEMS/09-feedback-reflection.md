@@ -381,9 +381,3 @@ class ContinuousImprovementLoop:
 - Continuous improvement loops create agents that get better over time
 - Different feedback types (outcome, comparative, implicit) provide different signals
 - Learned patterns should be tested and validated before full adoption
-
-## See Also
-
-- Module 3.1: MACRS Framework - Goal-directed dialogue with feedback
-- Module 1.5: Design Strategies - Building robust systems
-- Module 2: Building Trustworthy Agents - Monitoring and verification
