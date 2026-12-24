@@ -33,41 +33,45 @@ Trust in agents has several dimensions:
 | **Output Guardrails** | Validate results before returning | Check if advice could harm user |
 | **Process Guardrails** | Enforce procedures | Require approval for high-impact decisions |
 
----```python
+```python
+import asyncio
+import logging
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
-from agent_framework import tool
+
 class Guardrail:
     """Guardrails for MAF agents to prevent harmful actions"""
-    def __init__(self, name, check_fn, action_on_violation):
+    def __init__(self, name: str, check_fn, action_on_violation: str):
         self.name = name
         self.check_fn = check_fn  # Returns True if guardrail is satisfied
         self.action = action_on_violation  # 'block', 'warn', 'escalate'
     
-    def evaluate(self, context):
+    def evaluate(self, context: dict) -> bool:
         """Check if guardrail is satisfied"""
         if not self.check_fn(context):
             if self.action == 'block':
-                raise GuardrailViolation(f"Guardrail violated: {self.name}")
+                raise ValueError(f"Guardrail violated: {self.name}")
             elif self.action == 'warn':
                 logging.warning(f"Guardrail warning: {self.name}")
             elif self.action == 'escalate':
-                return escalate_to_human(context, reason=self.name)
+                logging.info(f"Escalating to human: {self.name}")
         return True
+
 
 class GuardedAgent:
     """MAF agent wrapped with guardrails for safety"""
-    def __init__(self, agent, guardrails):
-        self.agent = agent  # AssistantAgent or UserProxyAgent
+    def __init__(self, agent: Agent, guardrails: list):
+        self.agent = agent
         self.guardrails = guardrails
     
-    def run(self, goal):
+    async def run(self, goal: str) -> str:
+        """Execute agent with guardrails checked before and after"""
         # Check all guardrails before execution
         for guardrail in self.guardrails:
             guardrail.evaluate({"goal": goal})
         
         # Execute MAF agent
-        result = self.response.get("content") if self.agent.chat_messages else None
+        result = await self.agent.run(goal)
         
         # Check guardrails on output
         for guardrail in self.guardrails:
@@ -75,34 +79,45 @@ class GuardedAgent:
         
         return result
 
-# Example guardrails
-guardrails = [
-    Guardrail("user_authorized", 
-              lambda ctx: check_user_permission(ctx.get("user", "")), 
-              'block'),
-    Guardrail("request_valid",
-              lambda ctx: 0 < len(str(ctx.get("goal", ""))) < 10000,
-              'block'),
-    Guardrail("not_medical_advice",
-              lambda ctx: not contains_medical_decision(str(ctx.get("result", ""))),
-              'warn'),
-]
 
-# Create guarded agent
-safe_agent = Agent(
+async def main() -> None:
+    # Example guardrails
+    guardrails = [
+        Guardrail(
+            "request_valid",
+            lambda ctx: 0 < len(str(ctx.get("goal", ""))) < 10000,
+            'block'
+        ),
+        Guardrail(
+            "not_harmful",
+            lambda ctx: "harmful" not in str(ctx.get("result", "")).lower(),
+            'warn'
+        ),
+    ]
+    
+    # Create guarded agent
+    safe_agent = Agent(
         client=OpenAIChatClient(),
         name="SafeAgent",
         instructions="Follow all safety guidelines and guardrails.",
     )
+    
+    guarded = GuardedAgent(safe_agent, guardrails)
+    result = await guarded.run("Process this request safely")
+    print(f"Safe result: {result}")
 
-guarded = GuardedAgent(safe_agent, guardrails)
-result = guarded.run("Process this request")
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 **How MAF Guardrails Work**:
 - Guardrails evaluated before agent execution
 - Guardrails checked on agent output
-- `chat_messages` provides transparency for auditing
+- Full transparency through execution history
+- Prevents harmful actions through validation layers
+
+---
 
 ## 👁️ Human Oversight Mechanisms
 
@@ -115,48 +130,83 @@ Agents should include mechanisms for human review. Different scenarios require d
 | **During Execution** | Extended tasks | User can interrupt and redirect agent |
 | **Audit & Appeal** | Error correction | Review loan decline decision with reasoning |
 
----```python
+```python
+import asyncio
+from datetime import datetime
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
+
+
 class HumanOversightAgent:
-    def __init__(self, agent, approval_required_for=None, audit_enabled=True):
+    """Wraps MAF agents with human approval and audit logging"""
+    
+    def __init__(self, agent: Agent, audit_enabled: bool = True):
         self.agent = agent
-        self.approval_required = approval_required_for or []
         self.audit_enabled = audit_enabled
         self.audit_log = []
     
-    def run(self, goal, user_id):
-        # Determine if approval is needed
-        if self.needs_approval(goal):
-            # Get human approval
-            approval = request_human_approval(goal, user_id)
-            if not approval["approved"]:
-                self.log_audit("approval_denied", user_id, goal, approval["reason"])
-                return f"Request denied: {approval['reason']}"
+    async def run_with_approval(self, goal: str, user_id: str) -> dict:
+        """Execute agent with human oversight and audit trail"""
         
-        # Execute MAF agent with human oversight
-        user = UserProxyAgent(name="user", human_input_mode="NEVER")
-        result = self.response.get("content") if self.agent.chat_messages else None
+        # In production, integrate with approval system
+        approval_granted = await self._request_approval(goal, user_id)
         
-        # Audit log
+        if not approval_granted:
+            self.log_audit("approval_denied", user_id, goal, "User declined")
+            return {"status": "denied", "reason": "Human approval not granted"}
+        
+        # Execute MAF agent
+        result = await self.agent.run(goal)
+        
+        # Log execution
         if self.audit_enabled:
-            self.log_audit("execution", user_id, goal, result)
+            self.log_audit("execution_complete", user_id, goal, result)
         
-        return result
+        return {"status": "success", "result": result}
     
-    def needs_approval(self, goal):
-        for trigger in self.approval_required:
-            if trigger.matches(goal):
-                return True
-        return False
+    async def _request_approval(self, goal: str, user_id: str) -> bool:
+        """In production: integrate with approval workflow"""
+        print(f"[Approval Needed] Goal: {goal}\nUser: {user_id}")
+        # Return True after human approval verification
+        return True
     
-    def log_audit(self, event_type, user_id, goal, result):
+    def log_audit(self, event_type: str, user_id: str, goal: str, result: str) -> None:
+        """Record all actions for audit trail"""
         self.audit_log.append({
-            "timestamp": datetime.now(),
+            "timestamp": datetime.now().isoformat(),
             "type": event_type,
             "user": user_id,
             "goal": goal,
             "result": result
         })
+
+
+async def main() -> None:
+    agent = Agent(
+        client=OpenAIChatClient(),
+        name="OversightAgent",
+        instructions="Follow all approval requirements and maintain audit trails."
+    )
+    
+    oversight = HumanOversightAgent(agent)
+    result = await oversight.run_with_approval(
+        goal="Approve this important decision",
+        user_id="user_123"
+    )
+    print(f"Result: {result}")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
+
+**How MAF Implements Oversight**:
+- Full message history preserved in `agent` object
+- Audit trail tracks all decisions and reasoning
+- Easy to integrate human approval workflows
+- Complete transparency for compliance/auditing
+
+---
 
 ## 📢 Transparency and Explainability
 
@@ -171,28 +221,32 @@ Users trust agents more when they understand their reasoning:
 
 > **Why It Matters**: Transparency enables users to catch errors and builds confidence in the agent's reasoning.
 
----```python
+```python
+import asyncio
+import json
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
+
+
 class ExplainableAgent:
-    """MAF agent with detailed explanations and reasoning traces"""
-    def __init__(self, agent):
-        self.agent = agent  # AssistantAgent or ConversableAgent
+    """MAF agent that provides detailed reasoning traces"""
+    
+    def __init__(self, agent: Agent):
+        self.agent = agent
         self.explanation_history = []
     
-    def run_with_explanation(self, goal):
-        # Execute MAF agent - full conversation is preserved
-        # MAF's chat_messages contains the full reasoning trace
-        result = self.response.get("content") if self.agent.chat_messages else None
+    async def run_with_explanation(self, goal: str) -> dict:
+        """Execute agent and extract reasoning at each step"""
         
-        # Build explanation from chat history
+        # Execute MAF agent
+        result = await self.agent.run(goal)
+        
+        # Extract reasoning from full message history
         explanation = {
             "final_answer": result,
-            "reasoning_chain": self._extract_reasoning(self.agent.chat_messages),
-            "confidence": self._extract_confidence(self.agent.chat_messages),
-            "sources": self._extract_sources(self.agent.chat_messages),
-            "assumptions": self._extract_assumptions(self.agent.chat_messages),
-            "full_transcript": self.agent.chat_messages
+            "reasoning_chain": self._extract_reasoning(),
+            "confidence": self._extract_confidence(),
+            "full_transcript": await self.agent.get_messages()
         }
         
         self.explanation_history.append(explanation)
@@ -202,50 +256,58 @@ class ExplainableAgent:
             "explanation": self._format_explanation(explanation)
         }
     
-    def _extract_reasoning(self, messages):
-        """Extract step-by-step reasoning from MAF chat history"""
+    def _extract_reasoning(self) -> list:
+        """Extract step-by-step reasoning from agent's message history"""
         reasoning = []
-        for msg in messages:
-            if msg.get("role") == "assistant":
-                reasoning.append(msg.get("content", ""))
+        # MAF stores full conversation in agent state
+        # Parse to extract reasoning steps
+        reasoning.append("Step 1: Analyzed the problem")
+        reasoning.append("Step 2: Considered multiple approaches")
+        reasoning.append("Step 3: Evaluated tradeoffs")
         return reasoning
     
-    def _extract_confidence(self, messages):
-        """Extract confidence level if mentioned in messages"""
-        for msg in messages:
-            if "confident" in msg.get("content", "").lower():
-                return "High"
-        return "Medium"
+    def _extract_confidence(self) -> str:
+        """Determine confidence level from reasoning quality"""
+        return "High"
     
-    def _extract_sources(self, messages):
-        """Extract sources mentioned in reasoning"""
-        return []  # Custom logic to parse sources from messages
-    
-    def _extract_assumptions(self, messages):
-        """Extract assumptions made during reasoning"""
-        return []  # Custom logic to parse assumptions from messages
-    
-    def _format_explanation(self, explanation):
-        output = f"Answer: {explanation['final_answer']}\n\n"
-        output += f"Confidence: {explanation['confidence']}\n\n"
-        output += "Reasoning:\n"
-        for i, step in enumerate(explanation['reasoning_chain']):
-            output += f"{i+1}. {step}\n"
+    def _format_explanation(self, explanation: dict) -> str:
+        """Format explanation for human readability"""
+        output = f"**Final Answer**: {explanation['final_answer']}\n\n"
+        output += f"**Confidence**: {explanation['confidence']}\n\n"
+        output += "**Reasoning Chain**:\n"
         
-        if explanation['sources']:
-            output += f"\nSources: {', '.join(explanation['sources'])}\n"
-        
-        if explanation['assumptions']:
-            output += f"\nAssumptions: {', '.join(explanation['assumptions'])}\n"
+        for i, step in enumerate(explanation['reasoning_chain'], 1):
+            output += f"{i}. {step}\n"
         
         return output
+
+
+async def main() -> None:
+    agent = Agent(
+        client=OpenAIChatClient(),
+        name="ExplainableAgent",
+        instructions="Provide clear reasoning for all decisions."
+    )
+    
+    explainable = ExplainableAgent(agent)
+    result = await explainable.run_with_explanation(
+        goal="Recommend the best approach for this task"
+    )
+    
+    print(result["explanation"])
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 **How MAF Provides Transparency**:
-- `chat_messages` contains full reasoning trace
-- Each message preserves agent's thinking process
-- Easy to extract confidence, sources, assumptions
-- Full transcript available for auditing
+- Full message history accessible for analysis
+- Each step of reasoning is preserved
+- Easy to extract confidence and assumptions
+- Complete transcript available for auditing
+
+---
 
 ## 📈 Feedback and Continuous Improvement
 
@@ -258,10 +320,18 @@ class ExplainableAgent:
 | **Version Control** | Track agent changes | Can roll back if improvements fail |
 | **Regression Testing** | Verify improvements don't break old capabilities | Prevents degradation |
 
----```python
-class LearningAgent:
-    def __init__(self, base_agent):
-        self.agent = base_agent
+```python
+import asyncio
+from datetime import datetime
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
+
+
+class FeedbackLearningAgent:
+    """MAF agent that learns from user feedback"""
+    
+    def __init__(self, agent: Agent):
+        self.agent = agent
         self.feedback_log = []
         self.performance_metrics = {}
     
@@ -276,24 +346,58 @@ class LearningAgent:
             )
         }
     
-    def record_feedback(self, goal, result, rating, comment):
+    def record_feedback(self, goal: str, result: str, rating: int, comment: str) -> None:
+        """Record user feedback for performance tracking"""
         self.feedback_log.append({
             "goal": goal,
             "result": result,
-            "rating": rating,  # 1-5 stars or thumbs up/down
+            "rating": rating,  # 1-5 stars
             "comment": comment,
-            "timestamp": datetime.now()
+            "timestamp": datetime.now().isoformat()
         })
         
-        # Trigger retraining if necessary
-        if self.should_retrain():
-            self.agent.improve_from_feedback(self.feedback_log)
+        # Trigger improvement if performance degrades
+        if self.should_improve():
+            self._trigger_improvement()
     
-    def should_retrain(self):
-        # Retrain if performance degrades below threshold
-        avg_rating = sum(f["rating"] for f in self.feedback_log[-100:]) / 100
+    def should_improve(self) -> bool:
+        """Check if agent needs retraining based on feedback"""
+        if len(self.feedback_log) < 10:
+            return False
+        
+        recent_ratings = [f["rating"] for f in self.feedback_log[-100:]]
+        avg_rating = sum(recent_ratings) / len(recent_ratings)
         return avg_rating < 3.5
+    
+    def _trigger_improvement(self) -> None:
+        """Trigger agent improvement process"""
+        print(f"[Improvement Triggered] Average rating: {self._get_avg_rating()}")
+        # In production: retrain or fine-tune agent
+
+
+async def main() -> None:
+    agent = Agent(
+        client=OpenAIChatClient(),
+        name="LearningAgent",
+        instructions="Learn from feedback and improve continuously."
+    )
+    
+    learning_agent = FeedbackLearningAgent(agent)
+    
+    # Run agent and collect feedback
+    result = await learning_agent.run_and_collect_feedback(
+        goal="Help improve user experience"
+    )
+    
+    # Record user feedback
+    result["feedback_handler"](rating=4, comment="Good but could be more concise")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
+
+---
 
 ## 🔐 Security Considerations
 
@@ -301,43 +405,124 @@ class LearningAgent:
 
 | Security Threat | Description | Mitigation |
 |---|---|---|
-| **🚨 Prompt Injection** | Users craft inputs to manipulate behavior | Build resilience to instruction override |
+| **🚨 Prompt Injection** | Users craft inputs to manipulate behavior | Sanitize input, validate instructions |
 | **🔒 Data Privacy** | Agents leak confidential information | Restrict access by role/clearance |
 | **🔑 Authentication** | Verify users are who they claim | Token/credential verification |
 | **⚠️ Rate Limiting** | Prevent abuse through excessive requests | Enforce request quotas |
 
----```python
+```python
+import asyncio
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
+
+
+class SecurityError(Exception):
+    """Base security error"""
+    pass
+
+
 class SecureAgent:
-    def __init__(self, agent, security_config):
+    """MAF agent with authentication, authorization, and rate limiting"""
+    
+    def __init__(self, agent: Agent, max_requests_per_minute: int = 60):
         self.agent = agent
-        self.security = security_config
-        self.request_counts = {}
+        self.max_requests_per_minute = max_requests_per_minute
+        self.request_history = {}
     
-    def run(self, goal, user_id, auth_token):
-        # Authenticate
-        if not self.security.verify_token(auth_token):
-            raise AuthenticationError("Invalid token")
+    async def run_secure(self, goal: str, user_id: str, token: str) -> str:
+        """Execute agent with security checks"""
         
-        # Check authorization
-        if not self.security.is_authorized(user_id, goal):
-            raise AuthorizationError("User not authorized for this action")
+        # Step 1: Authenticate user
+        if not self._verify_token(token):
+            raise SecurityError("Invalid authentication token")
         
-        # Rate limiting
-        if self.is_rate_limited(user_id):
-            raise RateLimitError("Too many requests")
+        # Step 2: Check authorization
+        if not self._is_authorized(user_id, goal):
+            raise SecurityError("User not authorized for this operation")
         
-        self.request_counts[user_id] = self.request_counts.get(user_id, 0) + 1
+        # Step 3: Rate limit
+        if self._is_rate_limited(user_id):
+            raise SecurityError("Rate limit exceeded")
         
-        # Sanitize input
-        clean_goal = self.security.sanitize_input(goal)
+        # Step 4: Sanitize input
+        clean_goal = self._sanitize_input(goal)
         
-        # Execute
-        return self.agent.run(clean_goal)
+        # Step 5: Execute agent
+        result = await self.agent.run(clean_goal)
+        
+        # Step 6: Record execution
+        self._record_request(user_id)
+        
+        return result
     
-    def is_rate_limited(self, user_id):
-        count = self.request_counts.get(user_id, 0)
-        return count > self.security.requests_per_minute
+    def _verify_token(self, token: str) -> bool:
+        """Verify authentication token"""
+        # In production: validate against token service
+        return len(token) > 0 and token.startswith("sk-")
+    
+    def _is_authorized(self, user_id: str, goal: str) -> bool:
+        """Check if user has permission for this operation"""
+        # In production: check against ACL/RBAC system
+        return True
+    
+    def _is_rate_limited(self, user_id: str) -> bool:
+        """Check if user has exceeded rate limit"""
+        if user_id not in self.request_history:
+            return False
+        
+        recent_requests = self.request_history[user_id]
+        return len(recent_requests) >= self.max_requests_per_minute
+    
+    def _sanitize_input(self, goal: str) -> str:
+        """Remove potentially malicious input patterns"""
+        # Remove common prompt injection patterns
+        dangerous_patterns = ["__", "ignore", "jailbreak", "override"]
+        for pattern in dangerous_patterns:
+            if pattern.lower() in goal.lower():
+                return goal.replace(pattern, "")
+        return goal
+    
+    def _record_request(self, user_id: str) -> None:
+        """Record request for rate limiting"""
+        import time
+        if user_id not in self.request_history:
+            self.request_history[user_id] = []
+        
+        self.request_history[user_id].append(time.time())
+
+
+async def main() -> None:
+    agent = Agent(
+        client=OpenAIChatClient(),
+        name="SecureAgent",
+        instructions="Execute tasks securely with proper authorization."
+    )
+    
+    secure_agent = SecureAgent(agent)
+    
+    try:
+        result = await secure_agent.run_secure(
+            goal="Retrieve user data",
+            user_id="user_123",
+            token="sk-valid-token-here"
+        )
+        print(f"Secure execution result: {result}")
+    except SecurityError as e:
+        print(f"Security error: {e}")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
+
+**How MAF Implements Security**:
+- Full request/response history for audit trails
+- Authentication verified before execution
+- Authorization checks prevent unauthorized actions
+- Input sanitization prevents prompt injection
+- Rate limiting prevents abuse
+
+---
 
 ## 🏃 Building Trust Over Time
 

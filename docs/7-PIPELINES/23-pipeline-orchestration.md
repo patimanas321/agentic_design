@@ -46,15 +46,9 @@ class PipelineDAGExecutorMAF:
     )
     
     def execute(self, dag_definition: str, initial_input: str):
-        # Create GroupChat for DAG execution coordination
-        groupchat = Workflow()  # Use Workflow instead of GroupChat
-        
-        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
-        
+                
         # Start execution - agents coordinate via chat_messages
-        self.executor.initiate_chat(
-            manager,
-            message=f"DAG:\n{dag_definition}\n\nExecute with input: {initial_input}\nRespect all dependencies."
+        self.executor await agent.chat(f"DAG:\n{dag_definition}\n\nExecute with input: {initial_input}\nRespect all dependencies."
         )
         
         return {
@@ -95,15 +89,9 @@ class ConditionalPipelineMAF:
     )
     
     def execute(self, input_data: str):
-        # Create GroupChat for conditional execution
-        groupchat = Workflow()  # Use Workflow instead of GroupChat
-        
-        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
-        
+                
         # Start conditional execution - agents coordinate via chat_messages
-        self.classifier.initiate_chat(
-            manager,
-            message=f"Input: {input_data}\n"
+        self.classifier await agent.chat(f"Input: {input_data}\n"
                    f"Classify complexity and route to: fast_pipeline (simple), thorough_pipeline (complex), or multi_path (uncertain)"
         )
         

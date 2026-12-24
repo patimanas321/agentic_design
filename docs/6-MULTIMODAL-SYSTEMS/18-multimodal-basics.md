@@ -155,12 +155,8 @@ class VLMLimitationHandler:
     
     def handle_hallucination(self, answer1: str, answer2: str):
         # Cross-verify answers via GroupChat
-        groupchat = Workflow()  # Use Workflow instead of GroupChat
-        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         
-        self.hallucination_checker.initiate_chat(
-            manager,
-            message=f"Answer 1: {answer1}\nAnswer 2: {answer2}\nAre these consistent or is there hallucination?"
+        self.hallucination_checker await agent.chat(f"Answer 1: {answer1}\nAnswer 2: {answer2}\nAre these consistent or is there hallucination?"
         )
         
         return self.hallucination_checker.chat_messages[-1]['content'] if self.hallucination_checker.chat_messages else "Unknown"

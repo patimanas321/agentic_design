@@ -46,55 +46,54 @@ A typical web agent includes:
 | **⚡ Action** | Click, type, scroll, or wait |
 | **🔧 Error Handling** | Detect failures and attempt recovery |
 
----```python
-from agent_framework import Agent
-from agent_framework.openai import OpenAIChatClientimport base64
+---
 
-# Web agent using MAF for browser automation coordination
-def create_web_agent():
+```python
+import asyncio
+from typing import Dict, Any
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
+
+async def create_web_agent() -> Dict[str, Agent]:
+    """Create web agent with vision understanding and action planning."""
     # Vision-understanding agent interprets screenshots
     vision_agent = Agent(
         client=OpenAIChatClient(),
         name="VisionAnalyzer",
-        instructions="You analyze website screenshots and describe interactive elements, text content, and page structure.",
+        instructions="Analyze website screenshots and describe interactive elements, text content, and page structure.",
     )
     
     # Decision-making agent decides what action to take
     action_agent = Agent(
         client=OpenAIChatClient(),
         name="ActionPlanner",
-        instructions="You are a helpful assistant.",
-    ) based on goal and page understanding."
+        instructions="Decide what browser action to take based on page analysis and goal.",
     )
     
-    # Executor agent performs browser actions
-    executor = UserProxyAgent(
-        name="BrowserExecutor",
-        human_input_mode="NEVER",
-        code_execution_config={"work_dir": "tmp"},
-        instructions="You execute browser actions and report results."
+    return {
+        "vision": vision_agent,
+        "action": action_agent,
+    }
+
+async def run_web_navigation_task() -> None:
+    """Execute web navigation task with vision and action coordination."""
+    agents = await create_web_agent()
+    
+    # First, analyze the page
+    page_analysis = await agents["vision"].chat(
+        "Take screenshot and analyze what's on the page"
     )
     
-    # Create multi-agent web navigation system
-    groupchat = Workflow()  # Use Workflow instead of GroupChat
+    # Then, decide action
+    action_plan = await agents["action"].chat(
+        f"Page analysis: {page_analysis}\nGoal: Book a flight from New York to Los Angeles\nWhat action should we take?"
+    )
     
-    return GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+    print(f"Page analysis: {page_analysis}")
+    print(f"Action plan: {action_plan}")
 
-# Run web navigation task
-manager = create_web_agent()
-
-# Start web task - all agents' chat_messages track progress
-vision_agent = manager.agents[0]
-vision_agent.initiate_chat(
-    manager,
-    message="Current goal: Book a flight from New York to Los Angeles\n"
-            "Take screenshot and analyze what's on the page"
-)
-
-# Access conversation history via chat_messages
-print("Web navigation history:")
-for msg in vision_agent.chat_messages:
-    print(f"{msg['role']}: {msg['content'][:100]}...")
+if __name__ == "__main__":
+    asyncio.run(run_web_navigation_task())
 ```
 
 ## Action Types
@@ -112,66 +111,69 @@ Web agents can perform several types of actions:
 **Extract**: Gather information from the page and return it.
 
 ```python
+import asyncio
+from typing import Optional, Dict, Any
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
-# Web action execution agent using MAF
+
 class WebActionExecutor:
-    def __init__(self):
+    """Execute web browser actions through agent coordination."""
+    
+    def __init__(self) -> None:
         self.browser_agent = Agent(
-        client=OpenAIChatClient(),
-        name="BrowserController",
-        instructions="You execute browser actions: click, type, scroll, wait, extract information.",
-    )
+            client=OpenAIChatClient(),
+            name="BrowserController",
+            instructions="Execute browser actions: click, type, scroll, wait, extract information.",
+        )
     
-    @staticmethod
-    def click(browser_agent, element_location: str):
-        """Click an element on the page"""
-        browser_agent.receive_message({
-            "role": "user",
-            "content": f"Click on the element at: {element_location}"
-        })
-        return browser_response['content'] if browser_agent.chat_messages else "Clicked"
+    async def click(self, element_location: str) -> str:
+        """Click an element on the page."""
+        response = await self.browser_agent.chat(
+            f"Click on the element at: {element_location}"
+        )
+        return response
     
-    @staticmethod
-    def type_text(browser_agent, field_location: str, text: str):
-        """Type into a field"""
-        browser_agent.receive_message({
-            "role": "user",
-            "content": f"Click field at {field_location} and type: {text}"
-        })
-        return browser_response['content'] if browser_agent.chat_messages else "Text entered"
+    async def type_text(self, field_location: str, text: str) -> str:
+        """Type into a field."""
+        response = await self.browser_agent.chat(
+            f"Click field at {field_location} and type: {text}"
+        )
+        return response
     
-    @staticmethod
-    def scroll(browser_agent, direction: str = 'down', amount: int = 3):
-        """Scroll the page"""
-        browser_agent.receive_message({
-            "role": "user",
-            "content": f"Scroll {direction} by {amount} pixels"
-        })
-        return browser_response['content'] if browser_agent.chat_messages else "Scrolled"
+    async def scroll(self, direction: str = 'down', amount: int = 3) -> str:
+        """Scroll the page."""
+        response = await self.browser_agent.chat(
+            f"Scroll {direction} by {amount} pixels"
+        )
+        return response
     
-    @staticmethod
-    def wait(browser_agent, seconds: float = 2):
-        """Wait for content to load"""
-        browser_agent.receive_message({
-            "role": "user",
-            "content": f"Wait {seconds} seconds for page to load"
-        })
-        return browser_response['content'] if browser_agent.chat_messages else "Waited"
+    async def wait(self, seconds: float = 2) -> str:
+        """Wait for content to load."""
+        await asyncio.sleep(seconds)
+        return f"Waited {seconds} seconds for page to load"
     
-    @staticmethod
-    def extract_info(browser_agent, element_selector: str):
-        """Extract text from an element"""
-        browser_agent.receive_message({
-            "role": "user",
-            "content": f"Extract text from element: {element_selector}"
-        })
-        return browser_response['content'] if browser_agent.chat_messages else "Text extracted"
+    async def extract_info(self, element_selector: str) -> str:
+        """Extract text from an element."""
+        response = await self.browser_agent.chat(
+            f"Extract text from element: {element_selector}"
+        )
+        return response
 
 # Example usage
-executor = WebActionExecutor()
-result = executor.click(executor.browser_agent, "submit_button")
-result = executor.type_text(executor.browser_agent, "search_field", "flights to LA")
+async def main() -> None:
+    executor = WebActionExecutor()
+    
+    # Execute web actions in sequence
+    result1 = await executor.click("submit_button")
+    result2 = await executor.type_text("search_field", "flights to LA")
+    result3 = await executor.wait(2.0)
+    
+    print(f"Click result: {result1}")
+    print(f"Type result: {result2}")
+    print(f"Wait result: {result3}")
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 ## Vision-Language Models for Web Understanding
@@ -187,26 +189,26 @@ The VLM uses visual understanding to identify buttons, forms, links, and text, c
 Agents must ground their understanding in real web content, not hallucinate:
 
 ```python
+import asyncio
+from typing import Dict, Any
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
-# Grounding VLM understanding in actual web content using MAF
-def ground_web_understanding(visionlm_description: str, ocr_text: str):
+
+async def ground_web_understanding(visionlm_description: str, ocr_text: str) -> Dict[str, Any]:
+    """Verify VLM understanding against actual OCR text."""
     # Verification agent checks if LLM understanding matches reality
     verifier = Agent(
         client=OpenAIChatClient(),
         name="Verifier",
-        instructions="You verify that VLM descriptions match actual OCR text from screenshots. ",
+        instructions="Verify that VLM descriptions match actual OCR text from screenshots.",
     )
     
-    # Send verification request via chat_messages
-    verifier.receive_message({
-        "role": "user",
-        "content": f"VLM said: '{visionlm_description}'\n\nActual OCR text: '{ocr_text}'\n\n"
-                  f"Does the VLM description match the actual content? Flag any hallucinations."
-    })
-    
-    # Get verification result from agent's chat_messages
-    verification_result = verifier.chat_messages[-1]['content'] if verifier.chat_messages else "Unverified"
+    # Send verification request
+    verification_result = await verifier.chat(
+        f"VLM said: '{visionlm_description}'\n\n"
+        f"Actual OCR text: '{ocr_text}'\n\n"
+        "Does the VLM description match the actual content? Flag any hallucinations."
+    )
     
     return {
         "visionlm_description": visionlm_description,
@@ -215,12 +217,16 @@ def ground_web_understanding(visionlm_description: str, ocr_text: str):
         "is_grounded": "matches" in verification_result.lower()
     }
 
-# Example: Verify VLM understanding
-result = ground_web_understanding(
-    visionlm_description="There's a blue login button in the top-right",
-    ocr_text="Sign In | Register | Help | Contact Us"
-)
-print(f"Grounded: {result['is_grounded']}")
+async def main() -> None:
+    # Verify VLM understanding
+    result = await ground_web_understanding(
+        visionlm_description="There's a blue login button in the top-right",
+        ocr_text="Sign In | Register | Help | Contact Us"
+    )
+    print(f"Grounded: {result['is_grounded']}")
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 ## 🎯 Key Takeaways

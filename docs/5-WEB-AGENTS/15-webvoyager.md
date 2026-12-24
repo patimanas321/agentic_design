@@ -22,55 +22,74 @@ Similar to the ReAct pattern, WebVoyager cycles through:
 
 **Observation**: See what changed. Did my click work?
 
+---
+
 ```python
+import asyncio
+from typing import Dict, Any, List
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
-# WebVoyager using MAF for autonomous web navigation
+
 class WebVoyagerMAF:
-    def __init__(self):
+    """WebVoyager using MAF for autonomous web navigation."""
+    
+    def __init__(self) -> None:
         # Vision agent understands screenshots
         self.vision_agent = Agent(
-        client=OpenAIChatClient(),
-        name="VisionAnalyzer",
-        instructions="Analyze screenshots and describe page state, elements, and possible actions.",
-    )
+            client=OpenAIChatClient(),
+            name="VisionAnalyzer",
+            instructions="Analyze screenshots and describe page state, elements, and possible actions.",
+        )
         
         # Reasoning agent decides actions
         self.reasoning_agent = Agent(
-        client=OpenAIChatClient(),
-        name="ReasoningAgent",
-        instructions="Given page state and goal, decide what action to take. Think through it step by step.",
-    )
-        
-        # Executor performs actions
-        self.executor = UserProxyAgent(
-            name="BrowserExecutor",
-            human_input_mode="NEVER",
-            code_execution_config={"work_dir": "tmp"}
+            client=OpenAIChatClient(),
+            name="ReasoningAgent",
+            instructions="Given page state and goal, decide what action to take step by step.",
         )
     
-    def navigate_to_goal(self, goal: str, max_steps: int = 50):
-        # Create GroupChat for coordinated web navigation
-        groupchat = Workflow()  # Use Workflow instead of GroupChat
+    async def navigate_to_goal(self, goal: str, max_steps: int = 50) -> Dict[str, Any]:
+        """Navigate web to achieve goal through ReAct loop."""
+        step_history: List[Dict[str, str]] = []
         
-        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+        for step in range(max_steps):
+            # Observation: Analyze current page
+            observation = await self.vision_agent.chat(
+                f"Goal: {goal}\nStep {step + 1}. Analyze current page state and describe what you see."
+            )
+            
+            # Thought/Action: Decide what to do
+            action = await self.reasoning_agent.chat(
+                f"Page observation: {observation}\nGoal: {goal}\n"
+                "What action should we take? Reason through it step by step."
+            )
+            
+            step_history.append({
+                "step": step + 1,
+                "observation": observation,
+                "action": action,
+            })
+            
+            # Check if goal is achieved
+            if "complete" in action.lower() or "done" in action.lower():
+                break
         
-        # Start navigation - all agents' chat_messages track progress
-        self.vision_agent.initiate_chat(
-            manager,
-            message=f"Goal: {goal}\nTake screenshot and describe current page state."
-        )
-        
-        # Return full navigation history from chat_messages
         return {
-            "vision_history": self.vision_agent.chat_messages,
-            "reasoning_history": self.reasoning_agent.chat_messages,
-            "result": self.vision_response['content'] if self.vision_agent.chat_messages else None
+            "goal": goal,
+            "steps_taken": len(step_history),
+            "history": step_history,
         }
 
-# Example: Navigate web to book flight
-voyager = WebVoyagerMAF()
-result = voyager.navigate_to_goal("Book a one-way flight from NYC to LA for tomorrow")
+async def main() -> None:
+    # Example: Navigate web to book flight
+    voyager = WebVoyagerMAF()
+    result = await voyager.navigate_to_goal("Book a one-way flight from NYC to LA for tomorrow")
+    print(f"Steps taken: {result['steps_taken']}")
+    for step in result['history']:
+        print(f"Step {step['step']}: {step['observation'][:100]}...")
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 ---
@@ -84,17 +103,21 @@ WebVoyager can learn reusable skills for common web patterns:
 Once learned, skills can be reused. If the agent needs to "search for a hotel", it can apply its "search" skill rather than re-learning.
 
 ```python
+import asyncio
+from typing import Dict, Any, List
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
-# Skill learning and reuse with MAF
+
 class SkillLibraryMAF:
-    def __init__(self):
+    """Skill learning and reuse with MAF."""
+    
+    def __init__(self) -> None:
         # Skill learner discovers reusable patterns
         self.skill_learner = Agent(
-        client=OpenAIChatClient(),
-        name="SkillLearner",
-        instructions="Learn reusable skills from successful action sequences. Register them for future use.",
-    )
+            client=OpenAIChatClient(),
+            name="SkillLearner",
+            instructions="Learn reusable skills from successful action sequences.",
+        )
         
         # Skill applier adapts skills to new contexts
         self.skill_applier = Agent(
@@ -147,26 +170,30 @@ def handle_web_agent_errors():
     recovery_specialist = Agent(
         client=OpenAIChatClient(),
         name="RecoverySpecialist",
-        instructions="Recovery strategies: scroll to find elements, wait for dynamic content, re-evaluate goals, escalate blockers.",
+        instructions="Recovery strategies: scroll to find elements, wait for dynamic content, re-evaluate goals.",
     )
     
-    # Executor performs recovery actions
-    executor = UserProxyAgent(name="executor", human_input_mode="NEVER")
-    
-    # Create error handling workflow
-    groupchat = Workflow()  # Use Workflow instead of GroupChat
-    
-    return GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+    return recovery_specialist
 
-# Use error handling in web navigation
-error_handler = handle_web_agent_errors()
-error_detector = error_handler.agents[0]
+async def handle_web_agent_errors() -> str:
+    """Handle web agent errors through specialized recovery agent."""
+    recovery_specialist = create_recovery_agent()
+    
+    # When error occurs, ask recovery specialist for strategy
+    recovery_strategy = await recovery_specialist.chat(
+        "Error detected: 'element not found'. Page screenshot shows dynamic content that hasn't loaded. "
+        "What recovery strategy should we use?"
+    )
+    
+    return recovery_strategy
 
-# When error occurs, start error recovery via chat_messages
-error_detector.initiate_chat(
-    error_handler,
-    message="Error detected: 'element not found'. Page screenshot shows dynamic content that hasn't loaded."
-)
+async def main() -> None:
+    # Use error handling in web navigation
+    result = await handle_web_agent_errors()
+    print(f"Recovery strategy: {result}")
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 ---

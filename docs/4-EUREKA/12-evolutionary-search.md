@@ -53,14 +53,9 @@ def run_evolutionary_reward_search(initial_reward: str, num_generations: int = 1
     )
     
     # Multi-agent evolutionary search
-    groupchat = Workflow()  # Use Workflow instead of GroupChat
-    
-    manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
     
     # Start evolution - all agents' chat_messages track progress
-    coordinator.initiate_chat(
-        manager,
-        message=f"Initial reward: {initial_reward}\n"
+    coordinator await agent.chat(f"Initial reward: {initial_reward}\n"
                 f"Run {num_generations} generations of evolutionary search to improve this reward."
     )
     

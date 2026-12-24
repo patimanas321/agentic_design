@@ -10,61 +10,84 @@ Medical diagnosis requires reasoning across multiple specialties. A patient migh
 
 ## 🎯 Specialist Agents
 
+---
+
 ```python
+import asyncio
+from typing import Dict, Any, List
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
-# Medical multi-specialist diagnosis system using MAF
+
 class MedicalDiagnosisSystemMAF:
-    def __init__(self):
+    """Medical multi-specialist diagnosis system using MAF."""
+    
+    def __init__(self) -> None:
         # Specialist agents for different domains
         self.cardiologist = Agent(
-        client=OpenAIChatClient(),
-        name="Cardiologist",
-        instructions="You are a cardiology specialist. Analyze cases from a cardiac perspective.",
-    )
+            client=OpenAIChatClient(),
+            name="Cardiologist",
+            instructions="You are a cardiology specialist. Analyze cases from a cardiac perspective.",
+        )
         
         self.neurologist = Agent(
-        client=OpenAIChatClient(),
-        name="Neurologist",
-        instructions="You are a neurology specialist. Analyze cases for neurological conditions.",
-    )
+            client=OpenAIChatClient(),
+            name="Neurologist",
+            instructions="You are a neurology specialist. Analyze cases for neurological conditions.",
+        )
         
         self.gastroenterologist = Agent(
-        client=OpenAIChatClient(),
-        name="Gastroenterologist",
-        instructions="You are a GI specialist. Analyze cases from gastrointestinal perspective.",
-    )
+            client=OpenAIChatClient(),
+            name="Gastroenterologist",
+            instructions="You are a GI specialist. Analyze cases from gastrointestinal perspective.",
+        )
         
         self.coordinator = Agent(
-        client=OpenAIChatClient(),
-        name="DiagnosisCoordinator",
-        instructions="Coordinate specialist analyses and find consensus diagnosis.",
-    )
+            client=OpenAIChatClient(),
+            name="DiagnosisCoordinator",
+            instructions="Coordinate specialist analyses and find consensus diagnosis.",
+        )
     
-    def diagnose(self, case_data: str):
-        # Create multi-agent GroupChat for diagnosis
-        groupchat = Workflow()  # Use Workflow instead of GroupChat
+    async def diagnose(self, case_data: str) -> Dict[str, Any]:
+        """Coordinate specialists for diagnosis."""
+        # Analyze from cardiology perspective
+        cardio_analysis = await self.cardiologist.chat(
+            f"Case: {case_data}\nProvide cardiology perspective and differential diagnoses."
+        )
         
-        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+        # Analyze from neurology perspective
+        neuro_analysis = await self.neurologist.chat(
+            f"Case: {case_data}\nProvide neurology perspective and differential diagnoses."
+        )
         
-        # Start diagnosis process - all agents' chat_messages track reasoning
-        self.coordinator.initiate_chat(
-            manager,
-            message=f"Case: {case_data}\n\nAll specialists analyze this case and reach consensus diagnosis."
+        # Analyze from gastroenterology perspective
+        gastro_analysis = await self.gastroenterologist.chat(
+            f"Case: {case_data}\nProvide gastroenterology perspective and differential diagnoses."
+        )
+        
+        # Coordinator finds consensus
+        consensus_diagnosis = await self.coordinator.chat(
+            f"Cardiology: {cardio_analysis}\n\n"
+            f"Neurology: {neuro_analysis}\n\n"
+            f"Gastroenterology: {gastro_analysis}\n\n"
+            "Find consensus diagnosis that explains all findings."
         )
         
         return {
-            "specialist_analyses": [
-                self.cardiologist.chat_messages,
-                self.neurologist.chat_messages,
-                self.gastroenterologist.chat_messages,
-            ],
-            "consensus_diagnosis": self.coordinator.chat_messages[-1]['content'] if self.coordinator.chat_messages else None
+            "case": case_data,
+            "cardiology": cardio_analysis,
+            "neurology": neuro_analysis,
+            "gastroenterology": gastro_analysis,
+            "consensus_diagnosis": consensus_diagnosis
         }
 
-# Example
-system = MedicalDiagnosisSystemMAF()
-result = system.diagnose("Patient: 45yo, chest pain, shortness of breath, elevated troponin")
+async def main() -> None:
+    # Example
+    system = MedicalDiagnosisSystemMAF()
+    result = await system.diagnose("Patient: 45yo, chest pain, shortness of breath, elevated troponin")
+    print(f"Diagnosis: {result['consensus_diagnosis']}")
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 ---
@@ -72,32 +95,32 @@ result = system.diagnose("Patient: 45yo, chest pain, shortness of breath, elevat
 ## 🚀 Consensus Building
 
 ```python
+import asyncio
+from typing import Dict, Any, List
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
+
 class DiagnosisCoordinator:
-    def find_consensus(self, specialist_analyses):
-        """Find diagnosis that explains all specialists' findings"""
+    """Find consensus diagnosis from specialist analyses."""
+    
+    def __init__(self) -> None:
+        self.coordinator = Agent(
+            client=OpenAIChatClient(),
+            name="Coordinator",
+            instructions="Synthesize specialist analyses into consensus diagnosis.",
+        )
+    
+    async def find_consensus(self, specialist_analyses: Dict[str, str]) -> str:
+        """Find diagnosis that explains all specialists' findings."""
         
-        # Collect all possibilities
-        all_diagnoses = set()
-        for analysis in specialist_analyses.values():
-            all_diagnoses.update(analysis["differential"])
+        analysis_text = "\n\n".join([
+            f"{specialty}: {analysis}"
+            for specialty, analysis in specialist_analyses.items()
+        ])
         
-        # Score each diagnosis
-        scores = {}
-        
-        for diagnosis in all_diagnoses:
-            # How well does this explain findings from each specialty?
-            explanation_quality = []
-            
-            for specialty, analysis in specialist_analyses.items():
-                if diagnosis in analysis["differential"]:
-                    # Specialist considers this plausible
-                    idx = analysis["differential"].index(diagnosis)
-                    confidence = analysis["confidence"][idx]
-                    explanation_quality.append(confidence)
-                else:
-                    # Specialist doesn't think this fits
-                    explanation_quality.append(0.1)
-            
+        consensus = await self.coordinator.chat(
+            f"Specialist analyses:\n{analysis_text}\n\n"
+            "Find the diagnosis that best explains all specialist findings."
             # Overall score: how many specialists agree?
             scores[diagnosis] = sum(explanation_quality) / len(explanation_quality)
         

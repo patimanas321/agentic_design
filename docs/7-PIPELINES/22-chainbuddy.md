@@ -17,81 +17,95 @@ ChainBuddy addresses a critical problem: how do you design complex LLM pipelines
 **1. Requirement Gathering**: ConversationalAgent collects requirements from the user.
 
 ```python
+import asyncio
+from typing import Dict, Any
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
-# ChainBuddy requirement gathering using MAF
+
 class ChainBuddyRequirementGathererMAF:
-    def __init__(self):
+    """ChainBuddy requirement gathering using MAF."""
+    
+    def __init__(self) -> None:
         # Requirement analyst gathers needs through conversation
         self.requirement_analyst = Agent(
-        client=OpenAIChatClient(),
-        name="RequirementAnalyst",
-        instructions="Gather pipeline requirements through structured conversation.",
-    )
-        
-        # User provides input
-        self.user = UserProxyAgent(
-            name="user",
-            human_input_mode="NEVER",
-            code_execution_config={"work_dir": "tmp"}
+            client=OpenAIChatClient(),
+            name="RequirementAnalyst",
+            instructions="Gather pipeline requirements through structured conversation.",
         )
     
-    def gather_requirements(self, initial_description: str):
-        # Create conversation to understand needs
-        self.user.initiate_chat(
-            self.requirement_analyst,
-            message=f"Initial description: {initial_description}\n"
-                   f"Ask clarifying questions to understand full requirements."
+    async def gather_requirements(self, initial_description: str) -> str:
+        """Gather pipeline requirements through conversation."""
+        # First, understand the basic need
+        clarification = await self.requirement_analyst.chat(
+            f"Initial description: {initial_description}\n"
+            "Ask clarifying questions to understand full requirements."
         )
         
-        # Return gathered requirements from chat_messages
-        return self.requirement_analyst.chat_messages
+        # Follow up to get more details
+        details = await self.requirement_analyst.chat(
+            f"Based on that clarification, what are the specific requirements?"
+        )
+        
+        return details
 
-# Example
-gatherer = ChainBuddyRequirementGathererMAF()
-result = gatherer.gather_requirements("Build a text processing pipeline")
+async def main() -> None:
+    # Example
+    gatherer = ChainBuddyRequirementGathererMAF()
+    result = await gatherer.gather_requirements("Build a text processing pipeline")
+    print(f"Requirements: {result}")
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 **2. Pipeline Generation**: Based on requirements, generate candidate pipeline configurations.
 
 ```python
+import asyncio
+from typing import Dict, Any, List
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
-# ChainBuddy pipeline generation using MAF
-class ChainBuddyPipelineGeneratorMAF:
-    def __init__(self):
-        self.generator = Agent(
-        client=OpenAIChatClient(),
-        name="PipelineGenerator",
-        instructions="Generate multiple LLM pipeline configurations based on requirements.",
-    )
-    
-    def generate_pipelines(self, requirements: str):
-        # Generate candidate pipelines via agent reasoning
-        self.generator.receive_message({
-            "role": "user",
-            "content": f"Requirements:\n{requirements}\n\n"
-                      f"Generate 5 different pipeline configurations.\n"
-                      f"Consider: sequential, parallel, hierarchical, iterative approaches."
-        })
-        
-        # Extract pipelines from chat_messages
-        return self.generator.chat_messages[-1]['content'] if self.generator.chat_messages else "No pipelines"
-    
-    def evaluate_pipeline(self, pipeline_config: str, requirements: str):
-        # Evaluate pipeline fitness for requirements
-        self.generator.receive_message({
-            "role": "user",
-            "content": f"Pipeline:\n{pipeline_config}\n\nRequirements:\n{requirements}\n\n"
-                      f"Evaluate fit and suggest improvements."
-        })
-        return self.generator.chat_messages[-1]['content'] if self.generator.chat_messages else "Evaluated"
 
-# Example
-generator = ChainBuddyPipelineGeneratorMAF()
-pipelines = generator.generate_pipelines("Process customer text feedback -> extract sentiment -> generate response")
+class ChainBuddyPipelineGeneratorMAF:
+    """ChainBuddy pipeline generation using MAF."""
+    
+    def __init__(self) -> None:
+        self.generator = Agent(
+            client=OpenAIChatClient(),
+            name="PipelineGenerator",
+            instructions="Generate multiple LLM pipeline configurations based on requirements.",
+        )
+    
+    async def generate_pipelines(self, requirements: str) -> List[Dict[str, Any]]:
+        """Generate candidate pipelines based on requirements."""
+        # Generate candidate pipelines
+        result = await self.generator.chat(
+            f"Requirements:\n{requirements}\n\n"
+            "Generate 5 different pipeline configurations.\n"
+            "Consider: sequential, parallel, hierarchical, iterative approaches."
+        )
+        
+        return {"raw_response": result}
+    
+    async def evaluate_pipeline(self, pipeline_config: str, requirements: str) -> str:
+        """Evaluate pipeline fitness for requirements."""
+        evaluation = await self.generator.chat(
+            f"Pipeline:\n{pipeline_config}\n\nRequirements:\n{requirements}\n\n"
+            "Evaluate fit and suggest improvements."
+        )
+        return evaluation
+
+async def main() -> None:
+    # Example
+    generator = ChainBuddyPipelineGeneratorMAF()
+    pipelines = await generator.generate_pipelines(
+        "Process customer text feedback -> extract sentiment -> generate response"
+    )
+    print(f"Generated pipelines: {pipelines}")
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
-                "prompts": extract_prompts(config_text),
                 "reasoning": extract_reasoning(config_text)
             }
             pipelines.append(pipeline)

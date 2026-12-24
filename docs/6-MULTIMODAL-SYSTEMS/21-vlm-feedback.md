@@ -39,14 +39,9 @@ class FeedbackDrivenGenerationMAF:
     
     def generate_with_feedback(self, description: str, max_iterations: int = 3):
         # Create iterative feedback loop
-        groupchat = Workflow()  # Use Workflow instead of GroupChat
-        
-        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         
         # Start generation with feedback loop - all agents' chat_messages track iterations
-        self.generator.initiate_chat(
-            manager,
-            message=f"Generate image from: {description}\nThen iteratively refine based on feedback."
+        self.generator await agent.chat(f"Generate image from: {description}\nThen iteratively refine based on feedback."
         )
         
         return {

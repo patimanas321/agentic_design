@@ -63,16 +63,11 @@ def controlled_eureka_loop(env_description: str, max_generations: int = 20, targ
     )
     
     # Create coordinating group chat
-    groupchat = Workflow()  # Use Workflow instead of GroupChat
-    
-    manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
     
     # Start controlled loop - chat_messages track all decisions
     start_time = time.time()
     
-    loop_controller.initiate_chat(
-        manager,
-        message=f"Environment: {env_description}\n"
+    loop_controller await agent.chat(f"Environment: {env_description}\n"
                 f"Run Eureka loop for max {max_generations} generations or until target {target_performance} is reached.\n"
                 f"Check exit conditions each generation and stop appropriately."
     )

@@ -18,51 +18,54 @@ Google's ADK is a comprehensive toolkit for building agents that interact with w
 
 **Skill Library**: Pre-built skills for common web interactions (login, search, navigate, extract).
 
+---
+
 ```python
+import asyncio
+from typing import Dict, Any
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
-# Google ADK Agent Dynamics Kit simulation using MAF
+
 class ADKWebAgentMAF:
-    def __init__(self):
+    """Google ADK-inspired web agent using MAF framework."""
+    
+    def __init__(self) -> None:
         # Vision analyzer agent
         self.analyzer = Agent(
-        client=OpenAIChatClient(),
-        name="VisualAnalyzer",
-        instructions="Analyze screenshots and identify actions to take.",
-    )
+            client=OpenAIChatClient(),
+            name="VisualAnalyzer",
+            instructions="Analyze screenshots and identify actions to take.",
+        )
         
         # Decision agent
         self.decision_agent = Agent(
-        client=OpenAIChatClient(),
-        name="DecisionAgent",
-        instructions="Decide what browser action to take based on analysis.",
-    )
-        
-        # Executor agent
-        self.executor = UserProxyAgent(
-            name="BrowserExecutor",
-            human_input_mode="NEVER",
-            code_execution_config={"work_dir": "tmp"}
+            client=OpenAIChatClient(),
+            name="DecisionAgent",
+            instructions="Decide what browser action to take based on analysis.",
         )
     
-    def run_task(self, goal: str):
-        # Create multi-agent web navigation system
-        groupchat = Workflow()  # Use Workflow instead of GroupChat
-        
-        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
-        
-        # Start web task
-        self.analyzer.initiate_chat(
-            manager,
-            message=f"Goal: {goal}\nTake screenshot and analyze the current web page."
+    async def run_task(self, goal: str) -> str:
+        """Execute web task with vision and decision coordination."""
+        # Vision analysis
+        analysis = await self.analyzer.chat(
+            f"Goal: {goal}\nTake screenshot and analyze the current web page."
         )
         
-        # Return full chat history
-        return self.analyzer.chat_messages
+        # Decision making based on analysis
+        decision = await self.decision_agent.chat(
+            f"Page analysis: {analysis}\nGoal: {goal}\nWhat action should we take?"
+        )
+        
+        return decision
 
-# Example
-adk_agent = ADKWebAgentMAF()
-result = adk_agent.run_task("Book a flight from NYC to LA")
+async def main() -> None:
+    # Example
+    adk_agent = ADKWebAgentMAF()
+    result = await adk_agent.run_task("Book a flight from NYC to LA")
+    print(f"Result: {result}")
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 ---
@@ -72,32 +75,32 @@ result = adk_agent.run_task("Book a flight from NYC to LA")
 ADK encourages building reusable skills:
 
 ```python
+import asyncio
+from typing import Optional
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
-# ADK Skills library using MAF
+
 class ADKSkillsLibraryMAF:
-    def __init__(self):
+    """ADK Skills library for web automation."""
+    
+    def __init__(self) -> None:
         self.skills_agent = Agent(
-        client=OpenAIChatClient(),
-        name="SkillsExecutor",
-        instructions="Execute reusable web skills: search, login, extract_table, etc.",
-    )
+            client=OpenAIChatClient(),
+            name="SkillsExecutor",
+            instructions="Execute reusable web skills: search, login, extract_table, etc.",
+        )
     
-    @staticmethod
-    def skill_search(agent, query: str):
-        # Execute search skill
-        agent.receive_message({
-            "role": "user",
-            "content": f"Execute search skill with query: {query}"
-        })
-        return response['content'] if agent.chat_messages else "Searched"
+    async def skill_search(self, query: str) -> str:
+        """Execute search skill."""
+        response = await self.skills_agent.chat(
+            f"Execute search skill with query: {query}"
+        )
+        return response
     
-    @staticmethod
-    def skill_login(agent, username: str, password: str):
-        # Execute login skill
-        agent.receive_message({
-            "role": "user",
-            "content": f"Execute login skill with credentials. Username: {username}"
+    async def skill_login(self, username: str, password: str) -> str:
+        """Execute login skill with credentials."""
+        response = await self.skills_agent.chat(
+            f"Execute login skill with credentials. Username: {username}"
         })
         return response['content'] if agent.chat_messages else "Logged in"
     

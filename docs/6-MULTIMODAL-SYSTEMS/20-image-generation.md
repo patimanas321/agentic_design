@@ -62,15 +62,9 @@ class MuLanGeneratorMAF:
     )
     
     def generate_complex_image(self, description: str, max_iterations: int = 3):
-        # Create GroupChat for coordinated generation
-        groupchat = Workflow()  # Use Workflow instead of GroupChat
-        
-        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
-        
+                
         # Start generation process - all agents' chat_messages track progress
-        self.planner.initiate_chat(
-            manager,
-            message=f"Description: {description}\n\nPlan decomposition and generate iteratively."
+        self.planner await agent.chat(f"Description: {description}\n\nPlan decomposition and generate iteratively."
         )
         
         return {

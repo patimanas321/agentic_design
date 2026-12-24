@@ -20,60 +20,52 @@ The LLM must understand what the environment offers:
 
 **Task Goal**: What should the agent achieve?
 
+---
+
 ```python
+import asyncio
+from typing import Dict, Any
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
-# Environment analysis and reward generation using MAF
-def analyze_and_generate_rewards(env_code: str, task_description: str):
+
+async def analyze_and_generate_rewards(env_code: str, task_description: str) -> Dict[str, Any]:
+    """Analyze environment and generate reward function using MAF agents."""
     # Agent specialized in environment analysis
     analyzer = Agent(
         client=OpenAIChatClient(),
         name="EnvironmentAnalyzer",
-        instructions="You analyze RL environments and extract state/action spaces and constraints.",
+        instructions="Analyze RL environments and extract state/action spaces and constraints.",
     )
     
     # Agent specialized in reward function design
     reward_designer = Agent(
         client=OpenAIChatClient(),
         name="RewardDesigner",
-        instructions="You design sophisticated reward functions that guide RL agents effectively.",
+        instructions="Design sophisticated reward functions that guide RL agents effectively.",
     )
     
-    # User proxy to coordinate
-    coordinator = UserProxyAgent(name="coordinator", human_input_mode="NEVER")
+    # First: Analyze environment
+    analysis = await analyzer.chat(f"Environment Code:\n{env_code}\n\nAnalyze this environment's state/action space.")
     
-    # First: Analyze environment via chat_messages
-    coordinator.initiate_chat(
-        analyzer,
-        message=f"Environment Code:\n{env_code}\n\nAnalyze this environment's state/action space."
+    # Second: Generate reward function based on analysis
+    reward_function = await reward_designer.chat(
+        f"Task: {task_description}\n\nEnvironment Analysis:\n{analysis}\n\n"
+        "Generate a reward function that encourages desired behaviors."
     )
-    
-    # Extract analysis from analyzer's chat_messages
-    analysis = analyzer.chat_messages[-1]['content']
-    
-    # Second: Generate reward function
-    coordinator.initiate_chat(
-        reward_designer,
-        message=f"Task: {task_description}\n\nEnvironment Analysis:\n{analysis}\n\n"
-                f"Generate a reward function that encourages desired behaviors."
-    )
-    
-    # Extract reward from designer's chat_messages
-    reward_function = reward_designer.chat_messages[-1]['content']
     
     return {
         "analysis": analysis,
         "reward_function": reward_function,
-        "analysis_history": analyzer.chat_messages,
-        "design_history": reward_designer.chat_messages
     }
 
-# Example usage
-result = analyze_and_generate_rewards(
-    env_code="class BlockStackEnv: ...",
-    task_description="Stack 5 blocks stably"
-)
-```
+async def main() -> None:
+    # Example usage
+    result = await analyze_and_generate_rewards(
+        env_code="class BlockStackEnv:\n    def __init__(self): ...",
+        task_description="Stack 5 blocks stably"
+    )
+    print(f"Analysis: {result['analysis']}")
+    print(f"Reward function: {result['reward_function']}")
 
 ---
 
@@ -93,10 +85,18 @@ LLMs typically generate rewards following recognizable patterns:
 
 The best rewards combine multiple patterns:
 
+---
+
 ```python
+import asyncio
+from typing import Dict, Any
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
-# Reward pattern exploration and multi-factor reward design using MAF
+
+async def design_comprehensive_reward(env_description: str) -> Dict[str, Any]:
+    """Design comprehensive multi-factor reward using MAF agents."""
+    # Agent focused on completion rewards
+    completion_specialist = Agent(
 
 def design_comprehensive_reward(env_description: str):
     # Agent focused on completion rewards
@@ -124,29 +124,46 @@ def design_comprehensive_reward(env_description: str):
     integrator = Agent(
         client=OpenAIChatClient(),
         name="Integrator",
-        instructions="You combine reward components from specialists into a comprehensive reward function.",
+        instructions="Combine reward components from specialists into a comprehensive reward function.",
     )
     
-    # Multi-agent reward design
-    groupchat = Workflow()  # Use Workflow instead of GroupChat
+    # Completion reward design
+    completion_reward = await completion_specialist.chat(
+        f"Environment: {env_description}\nDesign a reward that encourages task completion."
+    )
     
-    manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+    # Efficiency reward design
+    efficiency_reward = await efficiency_specialist.chat(
+        f"Environment: {env_description}\nDesign a reward that encourages efficiency."
+    )
     
-    # Coordinate reward design through agents' chat_messages
-    integrator.initiate_chat(
-        manager,
-        message=f"Environment: {env_description}\n"
-                f"Design a comprehensive multi-factor reward that balances completion, efficiency, and safety."
+    # Safety penalties
+    safety_penalties = await safety_specialist.chat(
+        f"Environment: {env_description}\nDesign penalties for unsafe behaviors."
+    )
+    
+    # Integrate all factors
+    comprehensive_reward = await integrator.chat(
+        f"Completion reward: {completion_reward}\n"
+        f"Efficiency reward: {efficiency_reward}\n"
+        f"Safety penalties: {safety_penalties}\n"
+        f"Combine these into a comprehensive multi-factor reward function."
     )
     
     return {
-        "comprehensive_reward": integrator.chat_messages[-1]['content'] if integrator.chat_messages else None,
-        "design_history": integrator.chat_messages
+        "completion_reward": completion_reward,
+        "efficiency_reward": efficiency_reward,
+        "safety_penalties": safety_penalties,
+        "comprehensive_reward": comprehensive_reward
     }
 
-# Example
-reward_design = design_comprehensive_reward("Block stacking environment with 5 blocks")
-print(reward_design["comprehensive_reward"])
+async def main() -> None:
+    # Example
+    reward_design = await design_comprehensive_reward("Block stacking environment with 5 blocks")
+    print(f"Comprehensive reward: {reward_design['comprehensive_reward']}")
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 ---
@@ -156,12 +173,21 @@ print(reward_design["comprehensive_reward"])
 Eureka can generate rewards from just the environment code without prior examples:
 
 ```python
+import asyncio
+from typing import Dict, Any
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
+
 class ZeroShotRewardGenerator:
-    def __init__(self, llm):
-        self.llm = llm
+    def __init__(self) -> None:
+        self.llm_agent = Agent(
+            client=OpenAIChatClient(),
+            name="RewardGenerator",
+            instructions="Generate reward functions from environment descriptions alone.",
+        )
     
-    def generate(self, env_code, task_description):
-        """Generate reward from environment code alone"""
+    async def generate(self, env_code: str, task_description: str) -> Dict[str, Any]:
+        """Generate reward from environment code alone."""
         
         prompt = f"""
         Here is the environment code:

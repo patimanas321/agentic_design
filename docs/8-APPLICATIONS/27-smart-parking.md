@@ -18,63 +18,87 @@ Smart parking systems use autonomous agents to solve the problem of finding, res
 
 **Payment Agents**: Handle transactions and enforcement.
 
+---
+
 ```python
+import asyncio
+from typing import Dict, Any
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
-# Smart parking system using MAF
+
 class SmartParkingSystemMAF:
-    def __init__(self):
+    """Smart parking system using MAF."""
+    
+    def __init__(self) -> None:
         # Lot monitoring agent
         self.lot_monitor = Agent(
-        client=OpenAIChatClient(),
-        name="LotMonitor",
-        instructions="Monitor parking lot occupancy. Track available spots and their characteristics.",
-    )
+            client=OpenAIChatClient(),
+            name="LotMonitor",
+            instructions="Monitor parking lot occupancy. Track available spots and their characteristics.",
+        )
         
         # Routing agent
         self.router = Agent(
-        client=OpenAIChatClient(),
-        name="RoutingAgent",
-        instructions="Route drivers to optimal parking spots based on location, cost, and preferences.",
-    )
+            client=OpenAIChatClient(),
+            name="RoutingAgent",
+            instructions="Route drivers to optimal parking spots based on location, cost, and preferences.",
+        )
         
         # Coordinator manages reservations
         self.coordinator = Agent(
-        client=OpenAIChatClient(),
-        name="Coordinator",
-        instructions="Coordinate parking reservations and allocate spots.",
-    )
+            client=OpenAIChatClient(),
+            name="Coordinator",
+            instructions="Coordinate parking reservations and allocate spots.",
+        )
         
         # Payment agent
         self.payment_agent = Agent(
-        client=OpenAIChatClient(),
-        name="PaymentAgent",
-        instructions="Calculate and process parking payments.",
-    )
+            client=OpenAIChatClient(),
+            name="PaymentAgent",
+            instructions="Calculate and process parking payments.",
+        )
     
-    def handle_parking_request(self, driver_id: str, location: str, duration_hours: int):
-        # Create multi-agent coordination system
-        groupchat = Workflow()  # Use Workflow instead of GroupChat
+    async def handle_parking_request(self, driver_id: str, location: str, duration_hours: int) -> Dict[str, Any]:
+        """Handle parking request through multi-agent coordination."""
+        # Monitor lot availability
+        availability = await self.lot_monitor.chat(
+            f"Check parking availability in {location} for {duration_hours} hours"
+        )
         
-        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+        # Route driver to best spot
+        routing = await self.router.chat(
+            f"Driver {driver_id} needs parking. Available spots: {availability}\n"
+            "Recommend best route and spot."
+        )
         
-        # Start parking coordination - all agents' chat_messages track process
-        self.lot_monitor.initiate_chat(
-            manager,
-            message=f"Driver {driver_id} requesting parking in {location} for {duration_hours} hours.\n"
-                   f"Find available spot, route driver, reserve, and setup payment."
+        # Coordinate reservation
+        reservation = await self.coordinator.chat(
+            f"Driver {driver_id} selected: {routing}\nMake reservation and confirm."
+        )
+        
+        # Calculate and process payment
+        payment = await self.payment_agent.chat(
+            f"Duration: {duration_hours} hours\nLocation: {location}\n"
+            "Calculate parking fees and process payment."
         )
         
         return {
-            "monitoring_history": self.lot_monitor.chat_messages,
-            "routing_history": self.router.chat_messages,
-            "coordination_history": self.coordinator.chat_messages,
-            "payment_info": self.payment_response['content'] if self.payment_agent.chat_messages else None
+            "driver_id": driver_id,
+            "availability": availability,
+            "routing": routing,
+            "reservation": reservation,
+            "payment": payment
         }
 
-# Example
-parking_system = SmartParkingSystemMAF()
-result = parking_system.handle_parking_request("driver_123", "downtown", 2)
+async def main() -> None:
+    # Example
+    parking_system = SmartParkingSystemMAF()
+    result = await parking_system.handle_parking_request("driver_123", "downtown", 2)
+    print(f"Reservation: {result['reservation']}")
+    print(f"Payment: {result['payment']}")
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 ---
@@ -84,20 +108,32 @@ result = parking_system.handle_parking_request("driver_123", "downtown", 2)
 Parking systems optimize for different objectives:
 
 ```python
+import asyncio
+from typing import Dict, Any, List
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
+
 class RoutingAgent:
-    def select_best_spot(self, driver_id, available_spots, optimize_for="time"):
-        """Select spot based on objectives"""
+    """Smart routing for parking spot selection."""
+    
+    def __init__(self) -> None:
+        self.router = Agent(
+            client=OpenAIChatClient(),
+            name="Router",
+            instructions="Optimize parking routes based on objectives.",
+        )
+    
+    async def select_best_spot(self, driver_id: str, available_spots: List[Dict], 
+                               optimize_for: str = "time") -> Dict[str, Any]:
+        """Select spot based on optimization objectives."""
         
-        driver_location = get_driver_location(driver_id)
+        spots_description = "\n".join([f"Spot {s['id']}: {s['distance']}m away, ${s['cost']}/hr" 
+                                       for s in available_spots])
         
         if optimize_for == "time":
-            # Pick closest
-            distances = [calculate_distance(driver_location, spot) 
-                        for spot in available_spots]
-            best_idx = distances.index(min(distances))
-            return available_spots[best_idx]
-        
-        elif optimize_for == "cost":
+            response = await self.router.chat(
+                f"Available spots:\n{spots_description}\n"
+                "Driver wants shortest travel time. Which spot?"
             # Pick cheapest
             costs = [get_spot_cost(spot) for spot in available_spots]
             best_idx = costs.index(min(costs))

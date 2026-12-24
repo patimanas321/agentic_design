@@ -88,50 +88,78 @@ Agents in MACRS communicate through several patterns:
 
 User feedback improves recommendations:
 
-
+---
 
 ```python
+import asyncio
+from typing import Dict, Any
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
-# Create specialized MACRS agents using MAF
-preference_analyst = Agent(
+
+def create_recommendation_agents() -> Dict[str, Agent]:
+    """Create specialized MACRS agents using MAF."""
+    preference_analyst = Agent(
         client=OpenAIChatClient(),
         name="PreferenceAnalyst",
-        instructions="You analyze user statements to extract preferences for laptops. Extract budget, use case, and feature importance.",
+        instructions="Analyze user statements to extract preferences for laptops. Extract budget, use case, and feature importance.",
     )
 
-recommender = Agent(
+    recommender = Agent(
         client=OpenAIChatClient(),
         name="Recommender",
-        instructions="You generate laptop recommendations based on user preferences and explain the reasoning.",
+        instructions="Generate laptop recommendations based on user preferences and explain the reasoning.",
     )
 
-explainer = Agent(
+    explainer = Agent(
         client=OpenAIChatClient(),
         name="Explainer",
-        instructions="You help users understand recommendations by explaining tradeoffs and benefits.",
+        instructions="Help users understand recommendations by explaining tradeoffs and benefits.",
     )
 
-dialogue_manager = UserProxyAgent(
-    name="DialogueManager",
-    human_input_mode="NEVER",
-    code_execution_config={"work_dir": "tmp"},
-    instructions="You orchestrate the conversation between agents."
-)
+    return {
+        "analyzer": preference_analyst,
+        "recommender": recommender,
+        "explainer": explainer,
+    }
 
-# Create multi-agent system using GroupChat
-groupchat = Workflow()  # Use Workflow instead of GroupChat
+async def run_laptop_recommendation_system(user_query: str) -> Dict[str, Any]:
+    """Run multi-agent laptop recommendation system."""
+    agents = create_recommendation_agents()
+    
+    # Step 1: Analyze preferences
+    preferences = await agents["analyzer"].chat(
+        f"User request: {user_query}\nExtract their preferences."
+    )
+    
+    # Step 2: Generate recommendations
+    recommendations = await agents["recommender"].chat(
+        f"User preferences: {preferences}\nGenerate laptop recommendations with reasoning."
+    )
+    
+    # Step 3: Explain recommendations
+    explanation = await agents["explainer"].chat(
+        f"Recommendations: {recommendations}\nExplain the tradeoffs and benefits."
+    )
+    
+    return {
+        "query": user_query,
+        "preferences": preferences,
+        "recommendations": recommendations,
+        "explanation": explanation,
+    }
 
-manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
+async def main() -> None:
+    # Example conversation
+    user_query = "I want a laptop for programming and light gaming with a $1500 budget"
+    result = await run_laptop_recommendation_system(user_query)
+    
+    print(f"Preferences: {result['preferences']}")
+    print(f"Recommendations: {result['recommendations']}")
+    print(f"Explanation: {result['explanation']}")
 
-# Start conversation - agents maintain chat_messages history automatically
-user_query = "I want a laptop for programming and light gaming with a $1500 budget"
-dialogue_manager.initiate_chat(manager, message=f"User request: {user_query}")
-
-# Access conversation history via agent's chat_messages
-print("Conversation history:")
-for msg in dialogue_manager.chat_messages:
-    print(f"{msg['role']}: {msg['content'][:100]}...")
+if __name__ == "__main__":
+    asyncio.run(main())
+```
 ```
 
 ## Multi-Agent Collaboration Patterns

@@ -30,27 +30,31 @@
 | **Counterfactual** | What if I'd done differently? | "If I'd asked about priorities, would I rank differently?" |
 | **Meta** | Is this a system-level issue? | "Third failure this week—my clarification strategy is weak" |
 
----```python
+---
+
+```python
+import asyncio
+from typing import Dict, Any, Optional
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
+
 class FeedbackCollector:
-    def __init__(self):
-        self.feedback_buffer = []
+    def __init__(self) -> None:
+        self.feedback_buffer: list = []
     
-    def collect_explicit(self, item_id, rating, comment=""):
-        """User provides explicit rating"""
+    def collect_explicit(self, item_id: str, rating: int, comment: str = "") -> None:
+        """User provides explicit rating (1-5)."""
         feedback = {
             "type": "explicit",
             "item_id": item_id,
-            "rating": rating,  # 1-5
+            "rating": rating,
             "comment": comment,
-            "timestamp": time.time()
         }
         self.feedback_buffer.append(feedback)
     
-    def collect_implicit(self, action, item_id):
-        """Infer feedback from user action"""
-        # Click = mild positive, purchase = strong positive,
-        # ignore = mild negative, etc.
-        strength = {
+    def collect_implicit(self, action: str, item_id: str) -> None:
+        """Infer feedback from user action."""
+        strength_map = {
             "click": 1,
             "share": 2,
             "purchase": 3,
@@ -62,35 +66,32 @@ class FeedbackCollector:
             "type": "implicit",
             "item_id": item_id,
             "action": action,
-            "rating": strength.get(action, 0),
-            "timestamp": time.time()
+            "rating": strength_map.get(action, 0),
         }
         self.feedback_buffer.append(feedback)
     
-    def collect_comparative(self, item_a_id, item_b_id, preferred, reason=""):
-        """User compares two items"""
+    def collect_comparative(self, item_a_id: str, item_b_id: str, preferred: str, reason: str = "") -> None:
+        """User compares two items."""
         feedback = {
             "type": "comparative",
             "items": [item_a_id, item_b_id],
             "preferred": preferred,
             "reason": reason,
-            "timestamp": time.time()
         }
         self.feedback_buffer.append(feedback)
     
-    def collect_outcome(self, item_id, outcome):
-        """Observe outcome after action"""
+    def collect_outcome(self, item_id: str, outcome: Dict[str, Any]) -> None:
+        """Observe outcome after action."""
         feedback = {
             "type": "outcome",
             "item_id": item_id,
-            "outcome": outcome,  # "success", "failure", "partial"
+            "outcome": outcome.get("status", "unknown"),
             "details": outcome.get("details", ""),
-            "timestamp": time.time()
         }
         self.feedback_buffer.append(feedback)
     
-    def get_aggregated_feedback(self, item_id):
-        """Combine all feedback for an item"""
+    def get_aggregated_feedback(self, item_id: str) -> Dict[str, Any]:
+        """Combine all feedback for an item."""
         relevant = [f for f in self.feedback_buffer if f.get("item_id") == item_id]
         
         ratings = [f["rating"] for f in relevant if "rating" in f]
@@ -100,11 +101,12 @@ class FeedbackCollector:
             "item_id": item_id,
             "avg_rating": avg_rating,
             "count": len(relevant),
-            "feedback_distribution": self._categorize(relevant)
+            "distribution": self._categorize(relevant)
         }
     
-    def _categorize(self, feedback_list):
-        counts = {}
+    def _categorize(self, feedback_list: list) -> Dict[str, int]:
+        """Categorize feedback by type."""
+        counts: Dict[str, int] = {}
         for f in feedback_list:
             ftype = f["type"]
             counts[ftype] = counts.get(ftype, 0) + 1
@@ -124,60 +126,59 @@ Reflection is when agents think about their performance and identify areas for i
 **Meta-Reflection**: "This is my third failed recommendation this week. The issue isn't just individual problems, it's that I'm not understanding user preferences well enough in conversation. I need better clarification strategies."
 
 ```python
+import asyncio
+from typing import Dict, Any
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
-# Reflective agent using MAF - learns from feedback
+
 class ReflectiveAgentMAF:
-    def __init__(self):
+    """Agent that learns from feedback through reflection."""
+    
+    def __init__(self) -> None:
         # Main task agent that performs the work
         self.task_agent = Agent(
-        client=OpenAIChatClient(),
-        name="TaskAgent",
-        instructions="You solve tasks and provide recommendations.",
-    )
-        
-        # Reflection agent analyzes performance from chat_messages
-        self.reflection_agent = Agent(
-        client=OpenAIChatClient(),
-        name="ReflectionAgent",
-        instructions="You analyze task performance and extract lessons learned.",
-    )
-    
-    def run_with_reflection(self, goal: str, user_feedback: str):
-        # Task execution - conversation stored in chat_messages
-        # Extract result and history from task agent's chat_messages
-        task_result = self.task_response['content'] if self.task_agent.chat_messages else ""
-        
-        # Create GroupChat for reflection discussion
-        groupchat = Workflow()  # Use Workflow instead of GroupChat
-        
-        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
-        
-        # Start reflection - all agents' chat_messages updated
-        self.reflection_agent.initiate_chat(
-            manager,
-            message=f"Task: {goal}\nResult: {task_result}\nFeedback: {user_feedback}\nAnalyze what went wrong."
+            client=OpenAIChatClient(),
+            name="TaskAgent",
+            instructions="You solve tasks and provide recommendations.",
         )
         
-        # Return results with full chat history
+        # Reflection agent analyzes performance
+        self.reflection_agent = Agent(
+            client=OpenAIChatClient(),
+            name="ReflectionAgent",
+            instructions="You analyze task performance and extract lessons learned.",
+        )
+    
+    async def run_with_reflection(self, goal: str, user_feedback: str) -> Dict[str, Any]:
+        """Execute task and reflect on performance."""
+        # Task execution
+        task_result = await self.task_agent.chat(goal)
+        
+        # Reflection based on feedback
+        reflection = await self.reflection_agent.chat(
+            f"Task: {goal}\nResult: {task_result}\nFeedback: {user_feedback}\n"
+            "Analyze what went wrong and suggest improvements."
+        )
+        
         return {
             "task_result": task_result,
-            "reflection": self.reflection_response['content'] if self.reflection_agent.chat_messages else "",
-            "task_history": self.task_agent.chat_messages,
-            "reflection_history": self.reflection_agent.chat_messages
+            "reflection": reflection,
         }
 
 # Example usage
-reflective_system = ReflectiveAgentMAF()
+async def main() -> None:
+    reflective_system = ReflectiveAgentMAF()
+    
+    result = await reflective_system.run_with_reflection(
+        goal="Recommend a laptop for video editing with $2000 budget",
+        user_feedback="Your recommendation was too focused on gaming, not video editing specs"
+    )
+    
+    print(f"Task result: {result['task_result']}")
+    print(f"Reflection: {result['reflection']}")
 
-result = reflective_system.run_with_reflection(
-    goal="Recommend a laptop for video editing with $2000 budget",
-    user_feedback="Your recommendation was too focused on gaming, not video editing specs"
-)
-
-# Access full conversation history via chat_messages
-print(f"Task result: {result['task_result']}")
-print(f"Reflection: {result['reflection']}")
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 ## 🔄 Adaptive Conversations

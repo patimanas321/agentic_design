@@ -212,10 +212,10 @@ if __name__ == "__main__":
 ```
 
 **How this implements the agent loop**:
-1. 🧠 **Perception**: UserProxyAgent provides the initial message/state
-2. 🤔 **Reasoning**: AssistantAgent uses LLM to decide what to do
+1. 🧠 **Perception**: Initial message/state from user
+2. 🤔 **Reasoning**: Agent uses LLM to decide what to do
 3. ⚡ **Action**: Agent executes actions (thinks, writes code, etc.)
-4. 📚 **Learning**: chat_messages automatically stores all history
+4. 📚 **Learning**: Agent stores all conversation history
 
 ---
 

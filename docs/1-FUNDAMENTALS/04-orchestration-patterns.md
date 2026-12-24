@@ -189,59 +189,75 @@ A manager agent breaks down complex tasks and delegates to specialized sub-agent
 > **Example using Microsoft Agent Framework**:
 
 ```python
+import asyncio
+from typing import Dict, Any
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
+
 class HierarchicalOrchestrator:
-    """Manager delegates to specialists using MAF GroupChat"""
-    def __init__(self, manager_agent, specialist_agents):
+    """Manager delegates to specialists using MAF."""
+    
+    def __init__(self, manager_agent: Agent, specialist_agents: list) -> None:
         self.manager = manager_agent
         self.specialists = {s.name: s for s in specialist_agents}
-        
-        # Create a group chat with manager and specialists
-        self.groupchat = Workflow()  # Use Workflow instead of GroupChat
-        
-        self.chat_manager = GroupChatManager(
-            groupchat=self.groupchat,
-            llm_config={"model": "gpt-4"}
-        )
     
-    def run(self, goal):
-        # Manager initiates group chat with specialists
-        self.manager.initiate_chat(
-            self.chat_manager,
-            message=f"Coordinate specialists to accomplish: {goal}"
+    async def run(self, goal: str) -> str:
+        """Manager orchestrates specialists to accomplish goal."""
+        
+        # Manager plans the work
+        plan = await self.manager.chat(
+            f"Goal: {goal}\nCreate a step-by-step plan for the team."
         )
         
-        # Return the result from group discussion
-        return self.manager.chat_messages[-1].get("content")
+        # Manager coordinates with each specialist
+        results = {}
+        for name, specialist in self.specialists.items():
+            result = await specialist.chat(
+                f"Goal: {goal}\nManager's plan: {plan}\n"
+                f"What is your role in accomplishing this?"
+            )
+            results[name] = result
+        
+        # Manager synthesizes results
+        synthesis = await self.manager.chat(
+            f"Specialist results: {results}\n"
+            "Synthesize these into final outcome."
+        )
+        
+        return synthesis
 
-# Example using MAF's built-in group chat
-manager = Agent(
+async def main() -> None:
+    # Example using MAF agents
+    manager = Agent(
         client=OpenAIChatClient(),
         name="ProjectManager",
         instructions="Coordinate architects and engineers to complete the project.",
     )
 
-architect = Agent(
+    architect = Agent(
         client=OpenAIChatClient(),
         name="Architect",
         instructions="Design system architecture.",
     )
 
-engineer = Agent(
+    engineer = Agent(
         client=OpenAIChatClient(),
         name="Engineer",
         instructions="Implement the architecture.",
     )
 
-orchestrator = HierarchicalOrchestrator(manager, [architect, engineer])
-result = orchestrator.run("Design and build a scalable web application")
+    orchestrator = HierarchicalOrchestrator(manager, [architect, engineer])
+    result = await orchestrator.run("Design and build a scalable web application")
+    print(f"Result: {result}")
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 **How MAF Hierarchical Orchestration Works**:
-- `GroupChat` lets manager and specialists communicate
-- Manager orchestrates the conversation
-- `GroupChatManager` handles turn-taking and coordination
+- Manager agent coordinates with specialist agents
+- Manager maintains context and ensures alignment
+- Clear task decomposition and delegation
 
 **Advantages**: Clear task decomposition, good for complex problems, manager ensures coherence.
 

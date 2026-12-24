@@ -150,14 +150,9 @@ def setup_eureka_reward_evaluator():
     )
     
     # Create multi-agent system for reward discovery
-    groupchat = Workflow()  # Use Workflow instead of GroupChat
-    
-    manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
     
     # Start Eureka process
-    reward_generator.initiate_chat(
-        manager,
-        message="Task: Stack 5 blocks stably. Generate 3 reward functions that encourage stable stacking and balance rewards."
+    reward_generator await agent.chat("Task: Stack 5 blocks stably. Generate 3 reward functions that encourage stable stacking and balance rewards."
     )
     
     # All agents' chat_messages contain the full reward generation process
@@ -200,14 +195,9 @@ def evolve_rewards(best_reward_candidate: str, num_generations: int = 5):
     )
     
     # Run evolutionary search with multi-agent coordination
-    groupchat = Workflow()  # Use Workflow instead of GroupChat
-    
-    manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
     
     # Start evolutionary optimization
-    coordinator.initiate_chat(
-        manager,
-        message=f"Best reward so far: {best_reward_candidate}\n"
+    coordinator await agent.chat(f"Best reward so far: {best_reward_candidate}\n"
                 f"Generate {num_generations} generations of mutations and select improvements."
     )
     

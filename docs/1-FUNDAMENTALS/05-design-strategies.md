@@ -161,63 +161,80 @@ Before and after deploying improvements, measure impact:
 | **User Satisfaction** | Are users happy with agent's work? | Often matters more than perfect optimization |
 | **Cost** | API calls, compute, human oversight | Total cost per task affects ROI |
 
-> **Example**: AgentMetrics class for comprehensive tracking:
-
-> **Example using Microsoft Agent Framework**:
+---
 
 ```python
+import asyncio
+import time
+from typing import Optional, Dict, Any
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
+
 class AgentMetrics:
-    """Track MAF agent performance"""
-    def __init__(self):
-        self.successes = 0
-        self.failures = 0
-        self.total_messages = 0  # MAF tracks via chat_messages length
-        self.total_time_seconds = 0
-        self.user_ratings = []
+    """Track MAF agent performance metrics."""
     
-    def record(self, agent: ConversableAgent, success, time_taken, user_rating=None):
-        """Record metrics from MAF agent"""
+    def __init__(self) -> None:
+        self.successes: int = 0
+        self.failures: int = 0
+        self.total_messages: int = 0
+        self.total_time_seconds: float = 0
+        self.user_ratings: list = []
+    
+    def record(self, success: bool, messages_count: int, time_taken: float, 
+               user_rating: Optional[float] = None) -> None:
+        """Record metrics from agent execution."""
         if success:
             self.successes += 1
         else:
             self.failures += 1
         
-        # In MAF, messages are stored in agent.chat_messages
-        self.total_messages += len(agent.chat_messages)
+        self.total_messages += messages_count
         self.total_time_seconds += time_taken
         
         if user_rating:
             self.user_ratings.append(user_rating)
     
-    def success_rate(self):
+    def success_rate(self) -> float:
+        """Calculate task success rate."""
         total = self.successes + self.failures
         return self.successes / total if total > 0 else 0
     
-    def average_time_per_message(self):
-        return self.total_time_seconds / self.total_messages if self.total_messages > 0 else 0
-```
-
-**How MAF Metrics Work**:
-- Each agent stores full conversation in `chat_messages`
-- Length of `chat_messages` = total interactions
-- Track success/failure per agent run
-- Calculate efficiency metrics from collected data
-        self.total_time_seconds += time_taken
-        
-        if user_rating:
-            self.user_ratings.append(user_rating)
+    def average_time_per_task(self) -> float:
+        """Calculate average time per task."""
+        total = self.successes + self.failures
+        return self.total_time_seconds / total if total > 0 else 0
     
-    def report(self):
+    def average_messages_per_task(self) -> float:
+        """Calculate average messages per task."""
+        total = self.successes + self.failures
+        return self.total_messages / total if total > 0 else 0
+    
+    def report(self) -> Dict[str, Any]:
+        """Generate comprehensive metrics report."""
         total = self.successes + self.failures
         return {
-            "success_rate": self.successes / total if total > 0 else 0,
-            "avg_tools_per_task": self.total_tools_called / total if total > 0 else 0,
-            "avg_time_per_task": self.total_time_seconds / total if total > 0 else 0,
-            "avg_user_rating": sum(self.user_ratings) / len(self.user_ratings) if self.user_ratings else None
+            "success_rate": self.success_rate(),
+            "avg_messages_per_task": self.average_messages_per_task(),
+            "avg_time_per_task": self.average_time_per_task(),
+            "avg_user_rating": sum(self.user_ratings) / len(self.user_ratings) if self.user_ratings else None,
+            "total_tasks": total,
         }
-```
+
+async def main() -> None:
+    metrics = AgentMetrics()
+    
+    # Simulate tracking agent performance
+    metrics.record(success=True, messages_count=5, time_taken=2.5, user_rating=4.5)
+    metrics.record(success=True, messages_count=7, time_taken=3.2, user_rating=4.0)
+    metrics.record(success=False, messages_count=10, time_taken=5.0)
+    
+    report = metrics.report()
+    print(f"Success rate: {report['success_rate']:.2%}")
+    print(f"Avg messages: {report['avg_messages_per_task']:.1f}")
+    print(f"Avg time: {report['avg_time_per_task']:.1f}s")
+
+if __name__ == "__main__":
+    asyncio.run(main())
 
 ## Scaling Challenges
 

@@ -18,63 +18,69 @@ The key innovation is **long-term persistent memory** that spans conversations:
 
 **Long-term Memory**: Your preferences, habits, goals, the assistant has learned about you.
 
+---
+
 ```python
+import asyncio
+from typing import Dict, Any
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
-# OpenClaw persistent assistant using MAF with memory management
+
 class PersistentAssistantMAF:
-    def __init__(self):
+    """OpenClaw persistent assistant using MAF with memory management."""
+    
+    def __init__(self) -> None:
         # Main assistant agent with personalization
         self.assistant = Agent(
-        client=OpenAIChatClient(),
-        name="PersonalAssistant",
-        instructions="You are a persistent personal assistant. Remember user preferences and learn from each interaction.",
-    )
+            client=OpenAIChatClient(),
+            name="PersonalAssistant",
+            instructions="You are a persistent personal assistant. Remember user preferences and learn from each interaction.",
+        )
         
         # Memory manager tracks interactions
         self.memory_manager = Agent(
-        client=OpenAIChatClient(),
-        name="MemoryManager",
-        instructions="You are a helpful assistant.",
-    ), medium-term (recent patterns), long-term (preferences)."
+            client=OpenAIChatClient(),
+            name="MemoryManager",
+            instructions="Track user preferences across short-term (current), medium-term (recent patterns), and long-term (learned preferences) memory.",
         )
     
-    def learn_from_interaction(self, user_message: str):
-        # Create GroupChat for learning
-        groupchat = Workflow()  # Use Workflow instead of GroupChat
-        
-        manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
-        
-        # Learn from interaction via chat_messages
-        self.assistant.initiate_chat(
-            manager,
-            message=f"User said: {user_message}\nExtract learnings and update user model."
+    async def learn_from_interaction(self, user_message: str) -> str:
+        """Learn from user interaction and update memory model."""
+        # Learn from interaction
+        learning = await self.assistant.chat(
+            f"User said: {user_message}\nExtract learnings and update user model."
         )
         
-        # Return updated memory from agent's chat_messages
-        return self.memory_manager.chat_messages
+        # Update memory based on learning
+        updated_memory = await self.memory_manager.chat(
+            f"Learning from interaction: {learning}\nUpdate user preferences and patterns."
+        )
+        
+        return updated_memory
     
-    def respond_with_personalization(self, user_message: str):
+    async def respond_with_personalization(self, user_message: str) -> str:
+        """Respond to user with personalization based on learned preferences."""
         # Get user preferences from memory
-        self.memory_manager.receive_message({
-            "role": "user",
-            "content": "Retrieve user's known preferences and communication style"
-        })
-        
-        preferences = self.memory_manager.chat_messages[-1]['content'] if self.memory_manager.chat_messages else ""
+        preferences = await self.memory_manager.chat(
+            "Retrieve user's known preferences and communication style"
+        )
         
         # Respond with personalization
-        self.assistant.receive_message({
-            "role": "user",
-            "content": f"User: {user_message}\nKnown preferences: {preferences}\nRespond with personalization."
-        })
+        response = await self.assistant.chat(
+            f"User: {user_message}\nKnown preferences: {preferences}\nRespond with personalization."
+        )
         
-        return self.assistant.chat_messages[-1]['content'] if self.assistant.chat_messages else "Response"
+        return response
 
-# Example
-assistant = PersistentAssistantMAF()
-assistant.learn_from_interaction("I prefer concise answers and work evenings")
-response = assistant.respond_with_personalization("What time should I schedule the meeting?")
+async def main() -> None:
+    # Example
+    assistant = PersistentAssistantMAF()
+    await assistant.learn_from_interaction("I prefer concise answers and work evenings")
+    response = await assistant.respond_with_personalization("What time should I schedule the meeting?")
+    print(f"Response: {response}")
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 ---
@@ -84,19 +90,33 @@ response = assistant.respond_with_personalization("What time should I schedule t
 The assistant personalizes based on learned user model:
 
 ```python
+import asyncio
+from typing import Dict, Any
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
+
 class PersonalizedAssistant:
-    def __init__(self, user_model):
+    def __init__(self, user_model: Dict[str, Any]) -> None:
         self.user_model = user_model
+        self.agent = Agent(
+            client=OpenAIChatClient(),
+            name="PersonalizedAgent",
+            instructions="Respond with personalization based on user preferences.",
+        )
     
-    def respond(self, user_message):
-        """Respond with personalization"""
+    async def respond(self, user_message: str) -> str:
+        """Respond with personalization."""
         
         # Get user's known preferences
-        preferences = self.user_model.get_preferences()
+        preferences = self.user_model.get("preferences", {})
+        style = self.user_model.get("communication_style", "default")
         
-        # Build personalized prompt
-        system_prompt = f"""
-        You are a helpful personal assistant.
+        # Respond with personalization
+        response = await self.agent.chat(
+            f"User message: {user_message}\n"
+            f"User preferences: {preferences}\n"
+            f"Communication style: {style}\n"
+            "Respond with appropriate personalization."
         
         About the user:
         - Preferences: {preferences['communication_style']}
