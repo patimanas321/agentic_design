@@ -37,30 +37,39 @@ Designing effective agents requires thinking beyond individual components. Consi
 Agents often face uncertain situations where multiple interpretations exist. The UncertaintyHandler pattern:
 
 > **Example**: Check confidence threshold, request clarification if uncertain:
+
+```python
+import asyncio
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
+
+
 class UncertaintyHandler:
-    def __init__(self, agent, confidence_threshold):
+    """Handle uncertain agent responses by requesting clarification"""
+    
+    def __init__(self, agent: Agent, confidence_threshold: float = 0.7):
         self.agent = agent
         self.threshold = confidence_threshold
     
-    def run(self, goal):
-        # Get agent's response with confidence
-        response = self.agent.run(goal)
-        confidence = response.get("confidence", 0.0)
+    async def run(self, goal: str) -> dict:
+        """Execute agent and validate confidence level"""
+        # Execute MAF agent
+        response = await self.agent.run(goal)
+        confidence = self._extract_confidence(response)
         
         if confidence < self.threshold:
-            # Action: Request clarification
             return {
                 "status": "needs_clarification",
                 "best_guess": response,
-                "confidence": confidence,
-                "clarification_needed": self._identify_uncertainties(response)
+                "confidence": confidence
             }
         else:
-            return response
+            return {"status": "success", "response": response}
     
-    def _identify_uncertainties(self, response):
-        """Extract parts of response that need clarification"""
-        return response.get("uncertain_parts", [])
+    def _extract_confidence(self, response: str) -> float:
+        """Extract confidence from agent response"""
+        # In production: parse confidence signals from response
+        return 0.85  # Placeholder
 ```
 
 ---
@@ -76,28 +85,61 @@ Agents need constraints to prevent harm:
 | **Resource Limits** | Respect computational constraints | Cap API calls, execution time, memory usage |
 | **Audit Trail** | Enable review and accountability | Log who asked what, what agent did, and why |
 
-> **Example**: GuardedAgent with comprehensive safeguards:
+**Example**: GuardedAgent with comprehensive safeguards:
+
+```python
+import asyncio
+import logging
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
+
+
+class GuardedAgent:
+    """MAF agent wrapped with comprehensive safety guardrails"""
     
-    def run(self, goal, user_id):
-        # Input validation
-        if not self.guardrails.is_user_authorized(user_id):
-            raise Exception("User not authorized")
+    def __init__(self, agent: Agent):
+        self.agent = agent
+        self.logger = logging.getLogger(__name__)
+    
+    async def run_safely(self, goal: str, user_id: str) -> str:
+        """Execute agent with safety checks"""
         
-        if not self.guardrails.is_request_valid(goal):
-            raise Exception("Invalid request")
+        # Input validation
+        if not self._is_user_authorized(user_id):
+            raise PermissionError("User not authorized")
+        
+        if not self._is_request_valid(goal):
+            raise ValueError("Invalid request")
         
         # Execute agent
-        result = self.agent.run(goal)
+        result = await self.agent.run(goal)
         
         # Output validation
-        if not self.guardrails.is_output_safe(result):
+        if not self._is_output_safe(result):
             self.logger.warning(f"Unsafe output blocked for user {user_id}")
             return "Unable to complete this request"
         
-        # Log for audit
-        self.guardrails.log_action(user_id, goal, result)
+        # Audit log
+        self._log_action(user_id, goal, result)
         
         return result
+    
+    def _is_user_authorized(self, user_id: str) -> bool:
+        """Check if user has permission"""
+        return len(user_id) > 0
+    
+    def _is_request_valid(self, goal: str) -> bool:
+        """Validate request is well-formed"""
+        return 0 < len(goal) < 10000
+    
+    def _is_output_safe(self, result: str) -> bool:
+        """Check if output contains harmful content"""
+        dangerous_keywords = ["delete", "drop database", "destroy"]
+        return not any(kw in result.lower() for kw in dangerous_keywords)
+    
+    def _log_action(self, user_id: str, goal: str, result: str) -> None:
+        """Log action for audit trail"""
+        self.logger.info(f"User {user_id}: Goal={goal}, Result={result[:100]}")
 ```
 
 ---
@@ -113,40 +155,66 @@ No agent is perfect. Good design anticipates failures:
 | **Human Escalation** | For important decisions, escalate to humans rather than guess. |
 | **Root Cause Analysis** | When failures occur, understand why. Tool failure? Agent confusion? Ambiguous input? |
 
-> **Example**: Robust execution with retry and escalation logic:
-
-> **Example using Microsoft Agent Framework**:
+**Example**: Robust execution with retry and escalation logic:
 
 ```python
+import asyncio
+import logging
+from typing import Optional
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
-def robust_agent_execution(agent, goal, max_retries=3):
+
+
+async def robust_agent_execution(
+    agent: Agent, 
+    goal: str, 
+    max_retries: int = 3
+) -> str:
     """Execute MAF agent with retry and escalation logic"""
+    logger = logging.getLogger(__name__)
+    
     for attempt in range(max_retries):
         try:
-            # Attempt to solve goal
-            # Check if successful from chat history
-            return response  # MAF agents return response directly
+            # Attempt to solve goal using MAF agent
+            result = await agent.run(goal)
+            logger.info(f"Success on attempt {attempt + 1}")
+            return result
             
         except Exception as e:
-            # Log and retry with modified goal
-            logger.error(f"Attempt {attempt} failed: {e}")
+            logger.error(f"Attempt {attempt + 1} failed: {e}")
             
             if attempt < max_retries - 1:
-                # Refine goal based on error
-                goal = f"{goal}\n(Previous attempt failed with: {str(e)}. Please try a different approach.)"
+                # Refine goal based on error and retry
+                refined_goal = f"{goal}\n\n(Previous attempt failed: {str(e)}. Try a different approach.)"
+                goal = refined_goal
             else:
-                # Escalate to human
-                return escalate_to_human(goal, error=e)
+                # All retries exhausted - escalate to human
+                logger.warning(f"Max retries exhausted for goal: {goal}")
+                return f"[ESCALATED TO HUMAN] Could not complete: {goal}"
     
-    return "Max retries exhausted"
+    return "[ERROR] Unexpected state"
+
+
+async def main() -> None:
+    agent = Agent(
+        client=OpenAIChatClient(),
+        name="RobustAgent",
+        instructions="Solve problems reliably with graceful failure handling."
+    )
+    
+    result = await robust_agent_execution(agent, "Complete this task")
+    print(result)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 **How MAF Robust Execution Works**:
-- Try-catch wraps MAF chat operations
-- Failed chats examined via `chat_messages`
-- Goal refined and agent retries with new approach
-- Escalation if all retries fail
+- Try-catch wraps MAF agent execution
+- Failed attempts logged and analyzed
+- Goal refined based on errors
+- Escalation to human if retries exhausted
 
 ---
 
@@ -161,28 +229,31 @@ Before and after deploying improvements, measure impact:
 | **User Satisfaction** | Are users happy with agent's work? | Often matters more than perfect optimization |
 | **Cost** | API calls, compute, human oversight | Total cost per task affects ROI |
 
----
-
 ```python
 import asyncio
-import time
 from typing import Optional, Dict, Any
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
 
+
 class AgentMetrics:
-    """Track MAF agent performance metrics."""
+    """Track MAF agent performance metrics"""
     
     def __init__(self) -> None:
         self.successes: int = 0
         self.failures: int = 0
         self.total_messages: int = 0
-        self.total_time_seconds: float = 0
-        self.user_ratings: list = []
+        self.total_time_seconds: float = 0.0
+        self.user_ratings: list[float] = []
     
-    def record(self, success: bool, messages_count: int, time_taken: float, 
-               user_rating: Optional[float] = None) -> None:
-        """Record metrics from agent execution."""
+    def record(
+        self, 
+        success: bool, 
+        messages_count: int, 
+        time_taken: float, 
+        user_rating: Optional[float] = None
+    ) -> None:
+        """Record metrics from agent execution"""
         if success:
             self.successes += 1
         else:
@@ -191,34 +262,37 @@ class AgentMetrics:
         self.total_messages += messages_count
         self.total_time_seconds += time_taken
         
-        if user_rating:
+        if user_rating is not None:
             self.user_ratings.append(user_rating)
     
     def success_rate(self) -> float:
-        """Calculate task success rate."""
+        """Calculate task success rate"""
         total = self.successes + self.failures
-        return self.successes / total if total > 0 else 0
+        return self.successes / total if total > 0 else 0.0
     
     def average_time_per_task(self) -> float:
-        """Calculate average time per task."""
+        """Calculate average time per task"""
         total = self.successes + self.failures
-        return self.total_time_seconds / total if total > 0 else 0
+        return self.total_time_seconds / total if total > 0 else 0.0
     
     def average_messages_per_task(self) -> float:
-        """Calculate average messages per task."""
+        """Calculate average messages per task"""
         total = self.successes + self.failures
-        return self.total_messages / total if total > 0 else 0
+        return self.total_messages / total if total > 0 else 0.0
     
     def report(self) -> Dict[str, Any]:
-        """Generate comprehensive metrics report."""
+        """Generate comprehensive metrics report"""
         total = self.successes + self.failures
+        avg_rating = sum(self.user_ratings) / len(self.user_ratings) if self.user_ratings else None
+        
         return {
             "success_rate": self.success_rate(),
             "avg_messages_per_task": self.average_messages_per_task(),
             "avg_time_per_task": self.average_time_per_task(),
-            "avg_user_rating": sum(self.user_ratings) / len(self.user_ratings) if self.user_ratings else None,
+            "avg_user_rating": avg_rating,
             "total_tasks": total,
         }
+
 
 async def main() -> None:
     metrics = AgentMetrics()
@@ -232,21 +306,12 @@ async def main() -> None:
     print(f"Success rate: {report['success_rate']:.2%}")
     print(f"Avg messages: {report['avg_messages_per_task']:.1f}")
     print(f"Avg time: {report['avg_time_per_task']:.1f}s")
+    print(f"Avg rating: {report['avg_user_rating']:.1f}")
+
 
 if __name__ == "__main__":
     asyncio.run(main())
-
-## Scaling Challenges
-
-As you deploy agents to handle more tasks:
-
-**Consistency**: An agent that sometimes hallucinates and sometimes doesn't is unpredictable. How do you ensure consistent behavior across thousands of requests?
-
-**Adaptation**: The world changes. Information becomes outdated. How does your agent stay current without manual retraining?
-
-**Personalization**: Different users want different things. How do you let agents adapt to individual preferences?
-
-**Integration**: Agents rarely exist in isolation. How do they fit into existing systems and workflows?
+```
 
 ---
 
