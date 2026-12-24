@@ -91,40 +91,36 @@ User feedback improves recommendations:
 
 
 ```python
-from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Create specialized MACRS agents using MAF
-preference_analyst = AssistantAgent(
-    name="PreferenceAnalyst",
-    llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-    system_message="You analyze user statements to extract preferences for laptops. Extract budget, use case, and feature importance."
-)
+preference_analyst = Agent(
+        client=OpenAIChatClient(),
+        name="PreferenceAnalyst",
+        instructions="You analyze user statements to extract preferences for laptops. Extract budget, use case, and feature importance.",
+    )
 
-recommender = AssistantAgent(
-    name="Recommender",
-    llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-    system_message="You generate laptop recommendations based on user preferences and explain the reasoning."
-)
+recommender = Agent(
+        client=OpenAIChatClient(),
+        name="Recommender",
+        instructions="You generate laptop recommendations based on user preferences and explain the reasoning.",
+    )
 
-explainer = AssistantAgent(
-    name="Explainer",
-    llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-    system_message="You help users understand recommendations by explaining tradeoffs and benefits."
-)
+explainer = Agent(
+        client=OpenAIChatClient(),
+        name="Explainer",
+        instructions="You help users understand recommendations by explaining tradeoffs and benefits.",
+    )
 
 dialogue_manager = UserProxyAgent(
     name="DialogueManager",
     human_input_mode="NEVER",
     code_execution_config={"work_dir": "tmp"},
-    system_message="You orchestrate the conversation between agents."
+    instructions="You orchestrate the conversation between agents."
 )
 
 # Create multi-agent system using GroupChat
-groupchat = GroupChat(
-    agents=[preference_analyst, recommender, explainer, dialogue_manager],
-    messages=[],
-    max_round=10,
-)
+groupchat = Workflow()  # Use Workflow instead of GroupChat
 
 manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
 
@@ -155,14 +151,15 @@ Agents in MACRS communicate through several patterns:
 User feedback improves recommendations:
 
 ```python
-from autogen import AssistantAgent, UserProxyAgent, register_function_for_executor
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
+from agent_framework import tool
 # Create a feedback handling agent using MAF
-feedback_agent = AssistantAgent(
-    name="FeedbackHandler",
-    llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-    system_message="You process user feedback and suggest recommendation refinements."
-)
+feedback_agent = Agent(
+        client=OpenAIChatClient(),
+        name="FeedbackHandler",
+        instructions="You process user feedback and suggest recommendation refinements.",
+    )
 
 # Register tools for handling different feedback types
 def handle_negative_feedback(recommendation: str, reason: str) -> str:
@@ -178,22 +175,8 @@ def refine_recommendations(current_set: list, diversity_level: str) -> str:
     return f"Generating {diversity_level} diverse alternatives to: {current_set}"
 
 # Register these functions as tools the agent can use
-register_function_for_executor(handle_negative_feedback, feedback_agent)
-register_function_for_executor(handle_partial_feedback, feedback_agent)
-register_function_for_executor(refine_recommendations, feedback_agent)
-
 # User proxy to test feedback handling
-user = UserProxyAgent(
-    name="user",
-    human_input_mode="NEVER",
-)
-
 # Test the feedback handling workflow
-user.initiate_chat(
-    feedback_agent, 
-    message="User feedback: 'The Dell laptop you recommended is too expensive. I liked the specs though. Can you suggest something with similar features but lower price?'"
-)
-
 # Access feedback history from agent's chat_messages
 print("\nFeedback handling conversation:")
 for msg in feedback_agent.chat_messages:

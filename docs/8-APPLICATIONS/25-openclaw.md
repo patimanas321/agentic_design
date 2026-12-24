@@ -19,32 +19,29 @@ The key innovation is **long-term persistent memory** that spans conversations:
 **Long-term Memory**: Your preferences, habits, goals, the assistant has learned about you.
 
 ```python
-from autogen import AssistantAgent, ConversableAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # OpenClaw persistent assistant using MAF with memory management
 class PersistentAssistantMAF:
     def __init__(self):
         # Main assistant agent with personalization
-        self.assistant = AssistantAgent(
-            name="PersonalAssistant",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="You are a persistent personal assistant. Remember user preferences and learn from each interaction."
-        )
+        self.assistant = Agent(
+        client=OpenAIChatClient(),
+        name="PersonalAssistant",
+        instructions="You are a persistent personal assistant. Remember user preferences and learn from each interaction.",
+    )
         
         # Memory manager tracks interactions
-        self.memory_manager = AssistantAgent(
-            name="MemoryManager",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Manage assistant memory: short-term (current), medium-term (recent patterns), long-term (preferences)."
+        self.memory_manager = Agent(
+        client=OpenAIChatClient(),
+        name="MemoryManager",
+        instructions="You are a helpful assistant.",
+    ), medium-term (recent patterns), long-term (preferences)."
         )
     
     def learn_from_interaction(self, user_message: str):
         # Create GroupChat for learning
-        groupchat = GroupChat(
-            agents=[self.assistant, self.memory_manager],
-            messages=[],
-            max_round=3,
-        )
+        groupchat = Workflow()  # Use Workflow instead of GroupChat
         
         manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         

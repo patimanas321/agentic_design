@@ -118,20 +118,15 @@ No agent is perfect. Good design anticipates failures:
 > **Example using Microsoft Agent Framework**:
 
 ```python
-from autogen import AssistantAgent, UserProxyAgent
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 def robust_agent_execution(agent, goal, max_retries=3):
     """Execute MAF agent with retry and escalation logic"""
-    user = UserProxyAgent(name="user", human_input_mode="NEVER")
-    
     for attempt in range(max_retries):
         try:
             # Attempt to solve goal
-            user.initiate_chat(agent, message=goal)
-            
             # Check if successful from chat history
-            if agent.chat_messages:
-                return agent.chat_messages[-1].get("content")
+            return response  # MAF agents return response directly
             
         except Exception as e:
             # Log and retry with modified goal
@@ -171,8 +166,8 @@ Before and after deploying improvements, measure impact:
 > **Example using Microsoft Agent Framework**:
 
 ```python
-from autogen import ConversableAgent
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 class AgentMetrics:
     """Track MAF agent performance"""
     def __init__(self):

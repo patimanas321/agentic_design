@@ -19,45 +19,41 @@ The process mimics biological evolution: variation, selection, and reproduction.
 **Reproduction**: The best performers are used as the basis for the next generation.
 
 ```python
-from autogen import AssistantAgent, GroupChat, GroupChatManager
-import random
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClientimport random
 
 # Evolutionary search for optimal rewards using MAF
 def run_evolutionary_reward_search(initial_reward: str, num_generations: int = 10):
     # Population manager tracks fitness
-    population_manager = AssistantAgent(
+    population_manager = Agent(
+        client=OpenAIChatClient(),
         name="PopulationManager",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You manage the population of reward functions and track fitness scores."
+        instructions="You manage the population of reward functions and track fitness scores.",
     )
     
     # Mutator creates variations
-    mutator = AssistantAgent(
+    mutator = Agent(
+        client=OpenAIChatClient(),
         name="Mutator",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You create mutations of reward functions by modifying coefficients, adding terms, or restructuring."
+        instructions="You create mutations of reward functions by modifying coefficients, adding terms, or restructuring.",
     )
     
     # Evaluator assesses fitness
-    evaluator = AssistantAgent(
+    evaluator = Agent(
+        client=OpenAIChatClient(),
         name="Evaluator",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You evaluate reward functions by running RL training and measuring task performance."
+        instructions="You evaluate reward functions by running RL training and measuring task performance.",
     )
     
     # Coordinator orchestrates evolution
-    coordinator = AssistantAgent(
+    coordinator = Agent(
+        client=OpenAIChatClient(),
         name="EvolutionCoordinator",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You coordinate the evolutionary search: generate populations, evaluate, select survivors, create offspring."
+        instructions="You coordinate the evolutionary search: generate populations, evaluate, select survivors, create offspring.",
     )
     
     # Multi-agent evolutionary search
-    groupchat = GroupChat(
-        agents=[coordinator, mutator, evaluator, population_manager],
-        messages=[],
-        max_round=num_generations * 3,
-    )
+    groupchat = Workflow()  # Use Workflow instead of GroupChat
     
     manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
     
@@ -90,28 +86,28 @@ Different mutation types explore different areas of reward space:
 **Coefficient Mutation**: Adjust numerical values. If the original reward has `progress * 10`, try `progress * 15` or `progress * 8`.
 
 ```python
-from autogen import AssistantAgent
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Mutation strategy agent using MAF
 class MutationStrategies:
     def __init__(self):
-        self.coefficient_mutator = AssistantAgent(
-            name="CoefficientMutator",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="You mutate reward function coefficients by modifying numerical values ±20%."
-        )
+        self.coefficient_mutator = Agent(
+        client=OpenAIChatClient(),
+        name="CoefficientMutator",
+        instructions="You mutate reward function coefficients by modifying numerical values ±20%.",
+    )
         
-        self.component_adjuster = AssistantAgent(
-            name="ComponentAdjuster",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="You add or remove reward components like bonuses, penalties, and terms."
-        )
+        self.component_adjuster = Agent(
+        client=OpenAIChatClient(),
+        name="ComponentAdjuster",
+        instructions="You add or remove reward components like bonuses, penalties, and terms.",
+    )
         
-        self.structure_innovator = AssistantAgent(
-            name="StructureInnovator",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="You restructure reward functions by changing composition and combining terms differently."
-        )
+        self.structure_innovator = Agent(
+        client=OpenAIChatClient(),
+        name="StructureInnovator",
+        instructions="You restructure reward functions by changing composition and combining terms differently.",
+    )
     
     def mutate_coefficients(self, reward_function: str) -> str:
         # Request coefficient mutation from specialized agent

@@ -179,7 +179,6 @@ Here's what you need:
 ### Minimal Agent Loop (using Microsoft Agent Framework)
 
 ```python
-import asyncio
 from azure.identity import DefaultAzureCredential
 from agent_framework import Agent
 from agent_framework.openai import AzureOpenAIChatClient

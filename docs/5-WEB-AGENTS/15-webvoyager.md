@@ -23,24 +23,24 @@ Similar to the ReAct pattern, WebVoyager cycles through:
 **Observation**: See what changed. Did my click work?
 
 ```python
-from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # WebVoyager using MAF for autonomous web navigation
 class WebVoyagerMAF:
     def __init__(self):
         # Vision agent understands screenshots
-        self.vision_agent = AssistantAgent(
-            name="VisionAnalyzer",
-            llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
-            system_message="Analyze screenshots and describe page state, elements, and possible actions."
-        )
+        self.vision_agent = Agent(
+        client=OpenAIChatClient(),
+        name="VisionAnalyzer",
+        instructions="Analyze screenshots and describe page state, elements, and possible actions.",
+    )
         
         # Reasoning agent decides actions
-        self.reasoning_agent = AssistantAgent(
-            name="ReasoningAgent",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Given page state and goal, decide what action to take. Think through it step by step."
-        )
+        self.reasoning_agent = Agent(
+        client=OpenAIChatClient(),
+        name="ReasoningAgent",
+        instructions="Given page state and goal, decide what action to take. Think through it step by step.",
+    )
         
         # Executor performs actions
         self.executor = UserProxyAgent(
@@ -51,11 +51,7 @@ class WebVoyagerMAF:
     
     def navigate_to_goal(self, goal: str, max_steps: int = 50):
         # Create GroupChat for coordinated web navigation
-        groupchat = GroupChat(
-            agents=[self.vision_agent, self.reasoning_agent, self.executor],
-            messages=[],
-            max_round=max_steps,
-        )
+        groupchat = Workflow()  # Use Workflow instead of GroupChat
         
         manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         
@@ -69,7 +65,7 @@ class WebVoyagerMAF:
         return {
             "vision_history": self.vision_agent.chat_messages,
             "reasoning_history": self.reasoning_agent.chat_messages,
-            "result": self.vision_agent.chat_messages[-1]['content'] if self.vision_agent.chat_messages else None
+            "result": self.vision_response['content'] if self.vision_agent.chat_messages else None
         }
 
 # Example: Navigate web to book flight
@@ -88,24 +84,24 @@ WebVoyager can learn reusable skills for common web patterns:
 Once learned, skills can be reused. If the agent needs to "search for a hotel", it can apply its "search" skill rather than re-learning.
 
 ```python
-from autogen import AssistantAgent, ConversableAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Skill learning and reuse with MAF
 class SkillLibraryMAF:
     def __init__(self):
         # Skill learner discovers reusable patterns
-        self.skill_learner = AssistantAgent(
-            name="SkillLearner",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Learn reusable skills from successful action sequences. Register them for future use."
-        )
+        self.skill_learner = Agent(
+        client=OpenAIChatClient(),
+        name="SkillLearner",
+        instructions="Learn reusable skills from successful action sequences. Register them for future use.",
+    )
         
         # Skill applier adapts skills to new contexts
-        self.skill_applier = AssistantAgent(
-            name="SkillApplier",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Apply learned skills to new web navigation tasks. Adapt them to current page context."
-        )
+        self.skill_applier = Agent(
+        client=OpenAIChatClient(),
+        name="SkillApplier",
+        instructions="Apply learned skills to new web navigation tasks. Adapt them to current page context.",
+    )
     
     def register_skill(self, skill_name: str, action_steps: list):
         # Store skill via agent's reasoning
@@ -136,33 +132,29 @@ skill_lib.apply_skill("web_search", "Currently on hotel booking site")
 WebVoyager must handle failures gracefully:
 
 ```python
-from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Error recovery and robustness using MAF
 def handle_web_agent_errors():
     # Error detector identifies failure types
-    error_detector = AssistantAgent(
+    error_detector = Agent(
+        client=OpenAIChatClient(),
         name="ErrorDetector",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="Detect web navigation errors: missing elements, timeouts, page changes, CAPTCHAs, login requirements."
+        instructions="Detect web navigation errors: missing elements, timeouts, page changes, CAPTCHAs, login requirements.",
     )
     
     # Recovery specialist handles different error types
-    recovery_specialist = AssistantAgent(
+    recovery_specialist = Agent(
+        client=OpenAIChatClient(),
         name="RecoverySpecialist",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="Recovery strategies: scroll to find elements, wait for dynamic content, re-evaluate goals, escalate blockers."
+        instructions="Recovery strategies: scroll to find elements, wait for dynamic content, re-evaluate goals, escalate blockers.",
     )
     
     # Executor performs recovery actions
     executor = UserProxyAgent(name="executor", human_input_mode="NEVER")
     
     # Create error handling workflow
-    groupchat = GroupChat(
-        agents=[error_detector, recovery_specialist, executor],
-        messages=[],
-        max_round=4,
-    )
+    groupchat = Workflow()  # Use Workflow instead of GroupChat
     
     return GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
 

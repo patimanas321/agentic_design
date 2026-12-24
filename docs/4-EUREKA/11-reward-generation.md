@@ -21,22 +21,22 @@ The LLM must understand what the environment offers:
 **Task Goal**: What should the agent achieve?
 
 ```python
-from autogen import AssistantAgent, UserProxyAgent
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Environment analysis and reward generation using MAF
 def analyze_and_generate_rewards(env_code: str, task_description: str):
     # Agent specialized in environment analysis
-    analyzer = AssistantAgent(
+    analyzer = Agent(
+        client=OpenAIChatClient(),
         name="EnvironmentAnalyzer",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You analyze RL environments and extract state/action spaces and constraints."
+        instructions="You analyze RL environments and extract state/action spaces and constraints.",
     )
     
     # Agent specialized in reward function design
-    reward_designer = AssistantAgent(
+    reward_designer = Agent(
+        client=OpenAIChatClient(),
         name="RewardDesigner",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You design sophisticated reward functions that guide RL agents effectively."
+        instructions="You design sophisticated reward functions that guide RL agents effectively.",
     )
     
     # User proxy to coordinate
@@ -94,45 +94,41 @@ LLMs typically generate rewards following recognizable patterns:
 The best rewards combine multiple patterns:
 
 ```python
-from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Reward pattern exploration and multi-factor reward design using MAF
 
 def design_comprehensive_reward(env_description: str):
     # Agent focused on completion rewards
-    completion_specialist = AssistantAgent(
+    completion_specialist = Agent(
+        client=OpenAIChatClient(),
         name="CompletionSpecialist",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You design reward components that encourage task completion."
+        instructions="You design reward components that encourage task completion.",
     )
     
     # Agent focused on efficiency
-    efficiency_specialist = AssistantAgent(
+    efficiency_specialist = Agent(
+        client=OpenAIChatClient(),
         name="EfficiencySpecialist",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You design efficiency rewards that minimize time/resources."
+        instructions="You design efficiency rewards that minimize time/resources.",
     )
     
     # Agent focused on safety
-    safety_specialist = AssistantAgent(
+    safety_specialist = Agent(
+        client=OpenAIChatClient(),
         name="SafetySpecialist",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You design penalties that prevent unsafe behaviors and constraint violations."
+        instructions="You design penalties that prevent unsafe behaviors and constraint violations.",
     )
     
     # Integrator combines all factors
-    integrator = AssistantAgent(
+    integrator = Agent(
+        client=OpenAIChatClient(),
         name="Integrator",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You combine reward components from specialists into a comprehensive reward function."
+        instructions="You combine reward components from specialists into a comprehensive reward function.",
     )
     
     # Multi-agent reward design
-    groupchat = GroupChat(
-        agents=[completion_specialist, efficiency_specialist, safety_specialist, integrator],
-        messages=[],
-        max_round=6,
-    )
+    groupchat = Workflow()  # Use Workflow instead of GroupChat
     
     manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
     

@@ -11,43 +11,39 @@ Medical diagnosis requires reasoning across multiple specialties. A patient migh
 ## 🎯 Specialist Agents
 
 ```python
-from autogen import AssistantAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Medical multi-specialist diagnosis system using MAF
 class MedicalDiagnosisSystemMAF:
     def __init__(self):
         # Specialist agents for different domains
-        self.cardiologist = AssistantAgent(
-            name="Cardiologist",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="You are a cardiology specialist. Analyze cases from a cardiac perspective."
-        )
+        self.cardiologist = Agent(
+        client=OpenAIChatClient(),
+        name="Cardiologist",
+        instructions="You are a cardiology specialist. Analyze cases from a cardiac perspective.",
+    )
         
-        self.neurologist = AssistantAgent(
-            name="Neurologist",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="You are a neurology specialist. Analyze cases for neurological conditions."
-        )
+        self.neurologist = Agent(
+        client=OpenAIChatClient(),
+        name="Neurologist",
+        instructions="You are a neurology specialist. Analyze cases for neurological conditions.",
+    )
         
-        self.gastroenterologist = AssistantAgent(
-            name="Gastroenterologist",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="You are a GI specialist. Analyze cases from gastrointestinal perspective."
-        )
+        self.gastroenterologist = Agent(
+        client=OpenAIChatClient(),
+        name="Gastroenterologist",
+        instructions="You are a GI specialist. Analyze cases from gastrointestinal perspective.",
+    )
         
-        self.coordinator = AssistantAgent(
-            name="DiagnosisCoordinator",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Coordinate specialist analyses and find consensus diagnosis."
-        )
+        self.coordinator = Agent(
+        client=OpenAIChatClient(),
+        name="DiagnosisCoordinator",
+        instructions="Coordinate specialist analyses and find consensus diagnosis.",
+    )
     
     def diagnose(self, case_data: str):
         # Create multi-agent GroupChat for diagnosis
-        groupchat = GroupChat(
-            agents=[self.cardiologist, self.neurologist, self.gastroenterologist, self.coordinator],
-            messages=[],
-            max_round=8,
-        )
+        groupchat = Workflow()  # Use Workflow instead of GroupChat
         
         manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         

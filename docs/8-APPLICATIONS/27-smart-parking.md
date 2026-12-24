@@ -19,46 +19,42 @@ Smart parking systems use autonomous agents to solve the problem of finding, res
 **Payment Agents**: Handle transactions and enforcement.
 
 ```python
-from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Smart parking system using MAF
 class SmartParkingSystemMAF:
     def __init__(self):
         # Lot monitoring agent
-        self.lot_monitor = AssistantAgent(
-            name="LotMonitor",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Monitor parking lot occupancy. Track available spots and their characteristics."
-        )
+        self.lot_monitor = Agent(
+        client=OpenAIChatClient(),
+        name="LotMonitor",
+        instructions="Monitor parking lot occupancy. Track available spots and their characteristics.",
+    )
         
         # Routing agent
-        self.router = AssistantAgent(
-            name="RoutingAgent",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Route drivers to optimal parking spots based on location, cost, and preferences."
-        )
+        self.router = Agent(
+        client=OpenAIChatClient(),
+        name="RoutingAgent",
+        instructions="Route drivers to optimal parking spots based on location, cost, and preferences.",
+    )
         
         # Coordinator manages reservations
-        self.coordinator = AssistantAgent(
-            name="Coordinator",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Coordinate parking reservations and allocate spots."
-        )
+        self.coordinator = Agent(
+        client=OpenAIChatClient(),
+        name="Coordinator",
+        instructions="Coordinate parking reservations and allocate spots.",
+    )
         
         # Payment agent
-        self.payment_agent = AssistantAgent(
-            name="PaymentAgent",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Calculate and process parking payments."
-        )
+        self.payment_agent = Agent(
+        client=OpenAIChatClient(),
+        name="PaymentAgent",
+        instructions="Calculate and process parking payments.",
+    )
     
     def handle_parking_request(self, driver_id: str, location: str, duration_hours: int):
         # Create multi-agent coordination system
-        groupchat = GroupChat(
-            agents=[self.lot_monitor, self.router, self.coordinator, self.payment_agent],
-            messages=[],
-            max_round=6,
-        )
+        groupchat = Workflow()  # Use Workflow instead of GroupChat
         
         manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         
@@ -73,7 +69,7 @@ class SmartParkingSystemMAF:
             "monitoring_history": self.lot_monitor.chat_messages,
             "routing_history": self.router.chat_messages,
             "coordination_history": self.coordinator.chat_messages,
-            "payment_info": self.payment_agent.chat_messages[-1]['content'] if self.payment_agent.chat_messages else None
+            "payment_info": self.payment_response['content'] if self.payment_agent.chat_messages else None
         }
 
 # Example

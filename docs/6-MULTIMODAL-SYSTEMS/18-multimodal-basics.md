@@ -23,16 +23,16 @@ Unlike traditional computer vision which extracts low-level features (edges, obj
 **Image Comparison**: Compare images and identify differences
 
 ```python
-from autogen import AssistantAgent, ConversableAgent
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Vision-Language Model agent using MAF
 class VLMAgentMAF:
     def __init__(self):
-        self.vlm_agent = AssistantAgent(
-            name="VisionAnalyzer",
-            llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
-            system_message="You are a vision-language model expert. Answer questions about images, generate captions, locate objects, compare images."
-        )
+        self.vlm_agent = Agent(
+        client=OpenAIChatClient(),
+        name="VisionAnalyzer",
+        instructions="You are a vision-language model expert. Answer questions about images, generate captions, locate objects, compare images.",
+    )
     
     def answer_question(self, image_desc: str, question: str):
         # Answer question about image via chat_messages
@@ -40,7 +40,7 @@ class VLMAgentMAF:
             "role": "user",
             "content": f"Image: {image_desc}\n\nQuestion: {question}"
         })
-        return self.vlm_agent.chat_messages[-1]['content'] if self.vlm_agent.chat_messages else "Analyzed"
+        return self.vlm_response['content'] if self.vlm_agent.chat_messages else "Analyzed"
     
     def caption_image(self, image_desc: str):
         # Generate description of image
@@ -48,7 +48,7 @@ class VLMAgentMAF:
             "role": "user",
             "content": f"Image: {image_desc}\n\nGenerate a natural language caption for this image."
         })
-        return self.vlm_agent.chat_messages[-1]['content'] if self.vlm_agent.chat_messages else "No caption"
+        return self.vlm_response['content'] if self.vlm_agent.chat_messages else "No caption"
     
     def locate_object(self, image_desc: str, object_description: str):
         # Find object in image
@@ -56,7 +56,7 @@ class VLMAgentMAF:
             "role": "user",
             "content": f"Image: {image_desc}\n\nLocate this: {object_description}. Return coordinates."
         })
-        return self.vlm_agent.chat_messages[-1]['content'] if self.vlm_agent.chat_messages else "Not found"
+        return self.vlm_response['content'] if self.vlm_agent.chat_messages else "Not found"
     
     def compare_images(self, image1_desc: str, image2_desc: str):
         # Identify differences between images
@@ -64,7 +64,7 @@ class VLMAgentMAF:
             "role": "user",
             "content": f"Image 1: {image1_desc}\nImage 2: {image2_desc}\n\nWhat are the differences?"
         })
-        return self.vlm_agent.chat_messages[-1]['content'] if self.vlm_agent.chat_messages else "No differences found"
+        return self.vlm_response['content'] if self.vlm_agent.chat_messages else "No differences found"
 
 # Example usage
 vlm = VLMAgentMAF()
@@ -99,16 +99,16 @@ You don't typically train VLMs from scratch—they're enormous and require massi
 **Prompting**: Use zero-shot or few-shot prompting to guide the VLM toward desired behavior.
 
 ```python
-from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Using pretrained VLM with MAF
 class PretrainedVLMMAF:
     def __init__(self):
-        self.vl_model = AssistantAgent(
-            name="PretrainedVLM",
-            llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
-            system_message="You are using a pretrained vision-language model for image understanding."
-        )
+        self.vl_model = Agent(
+        client=OpenAIChatClient(),
+        name="PretrainedVLM",
+        instructions="You are using a pretrained vision-language model for image understanding.",
+    )
     
     def load_and_use_model(self, task_desc: str, image_desc: str):
         # Load model and perform inference via agent reasoning
@@ -136,30 +136,26 @@ result = vlm.load_and_use_model("VQA", "Image: cat on chair")
 **Reasoning Depth**: VLMs work best for straightforward visual understanding, not deep multi-step reasoning.
 
 ```python
-from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Handling VLM limitations with MAF
 class VLMLimitationHandler:
     def __init__(self):
-        self.hallucination_checker = AssistantAgent(
-            name="HallucinationChecker",
-            llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
-            system_message="Cross-verify VLM answers to detect hallucinations."
-        )
+        self.hallucination_checker = Agent(
+        client=OpenAIChatClient(),
+        name="HallucinationChecker",
+        instructions="Cross-verify VLM answers to detect hallucinations.",
+    )
         
-        self.domain_specialist = AssistantAgent(
-            name="DomainSpecialist",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Handle specialized domains where general VLMs fail."
-        )
+        self.domain_specialist = Agent(
+        client=OpenAIChatClient(),
+        name="DomainSpecialist",
+        instructions="Handle specialized domains where general VLMs fail.",
+    )
     
     def handle_hallucination(self, answer1: str, answer2: str):
         # Cross-verify answers via GroupChat
-        groupchat = GroupChat(
-            agents=[self.hallucination_checker],
-            messages=[],
-            max_round=2,
-        )
+        groupchat = Workflow()  # Use Workflow instead of GroupChat
         manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         
         self.hallucination_checker.initiate_chat(

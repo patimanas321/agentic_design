@@ -27,31 +27,27 @@ As pipelines grow beyond sequential steps, orchestration becomes critical. How d
 ```
 
 ```python
-from autogen import AssistantAgent, ConversableAgent, GroupChat, GroupChatManager
-from collections import deque
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClientfrom collections import deque
 
 # Pipeline DAG execution using MAF
 class PipelineDAGExecutorMAF:
     def __init__(self):
-        self.executor = AssistantAgent(
-            name="DAGExecutor",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Execute pipeline DAGs respecting dependencies. Coordinate steps and merge results."
-        )
+        self.executor = Agent(
+        client=OpenAIChatClient(),
+        name="DAGExecutor",
+        instructions="Execute pipeline DAGs respecting dependencies. Coordinate steps and merge results.",
+    )
         
-        self.dependency_tracker = AssistantAgent(
-            name="DependencyTracker",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Track step dependencies and determine execution order."
-        )
+        self.dependency_tracker = Agent(
+        client=OpenAIChatClient(),
+        name="DependencyTracker",
+        instructions="Track step dependencies and determine execution order.",
+    )
     
     def execute(self, dag_definition: str, initial_input: str):
         # Create GroupChat for DAG execution coordination
-        groupchat = GroupChat(
-            agents=[self.executor, self.dependency_tracker],
-            messages=[],
-            max_round=10,
-        )
+        groupchat = Workflow()  # Use Workflow instead of GroupChat
         
         manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         
@@ -81,30 +77,26 @@ result = executor.execute(
 Execute different branches based on data:
 
 ```python
-from autogen import AssistantAgent, ConversableAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Conditional pipeline execution using MAF
 class ConditionalPipelineMAF:
     def __init__(self):
-        self.classifier = AssistantAgent(
-            name="Classifier",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Classify input and route to appropriate pipeline."
-        )
+        self.classifier = Agent(
+        client=OpenAIChatClient(),
+        name="Classifier",
+        instructions="Classify input and route to appropriate pipeline.",
+    )
         
-        self.executor = AssistantAgent(
-            name="Executor",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Execute the selected pipeline path."
-        )
+        self.executor = Agent(
+        client=OpenAIChatClient(),
+        name="Executor",
+        instructions="Execute the selected pipeline path.",
+    )
     
     def execute(self, input_data: str):
         # Create GroupChat for conditional execution
-        groupchat = GroupChat(
-            agents=[self.classifier, self.executor],
-            messages=[],
-            max_round=4,
-        )
+        groupchat = Workflow()  # Use Workflow instead of GroupChat
         
         manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         

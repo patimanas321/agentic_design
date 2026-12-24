@@ -34,8 +34,9 @@ Trust in agents has several dimensions:
 | **Process Guardrails** | Enforce procedures | Require approval for high-impact decisions |
 
 ---```python
-from autogen import AssistantAgent, UserProxyAgent, register_function_for_executor
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
+from agent_framework import tool
 class Guardrail:
     """Guardrails for MAF agents to prevent harmful actions"""
     def __init__(self, name, check_fn, action_on_violation):
@@ -66,9 +67,7 @@ class GuardedAgent:
             guardrail.evaluate({"goal": goal})
         
         # Execute MAF agent
-        user = UserProxyAgent(name="user", human_input_mode="NEVER")
-        user.initiate_chat(self.agent, message=goal)
-        result = self.agent.chat_messages[-1].get("content") if self.agent.chat_messages else None
+        result = self.response.get("content") if self.agent.chat_messages else None
         
         # Check guardrails on output
         for guardrail in self.guardrails:
@@ -90,11 +89,11 @@ guardrails = [
 ]
 
 # Create guarded agent
-safe_agent = AssistantAgent(
-    name="SafeAgent",
-    llm_config={"model": "gpt-4"},
-    system_message="Follow all safety guidelines and guardrails."
-)
+safe_agent = Agent(
+        client=OpenAIChatClient(),
+        name="SafeAgent",
+        instructions="Follow all safety guidelines and guardrails.",
+    )
 
 guarded = GuardedAgent(safe_agent, guardrails)
 result = guarded.run("Process this request")
@@ -135,8 +134,7 @@ class HumanOversightAgent:
         
         # Execute MAF agent with human oversight
         user = UserProxyAgent(name="user", human_input_mode="NEVER")
-        user.initiate_chat(self.agent, message=goal)
-        result = self.agent.chat_messages[-1].get("content") if self.agent.chat_messages else None
+        result = self.response.get("content") if self.agent.chat_messages else None
         
         # Audit log
         if self.audit_enabled:
@@ -174,8 +172,8 @@ Users trust agents more when they understand their reasoning:
 > **Why It Matters**: Transparency enables users to catch errors and builds confidence in the agent's reasoning.
 
 ---```python
-from autogen import AssistantAgent, UserProxyAgent
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 class ExplainableAgent:
     """MAF agent with detailed explanations and reasoning traces"""
     def __init__(self, agent):
@@ -184,11 +182,8 @@ class ExplainableAgent:
     
     def run_with_explanation(self, goal):
         # Execute MAF agent - full conversation is preserved
-        user = UserProxyAgent(name="user", human_input_mode="NEVER")
-        user.initiate_chat(self.agent, message=goal)
-        
         # MAF's chat_messages contains the full reasoning trace
-        result = self.agent.chat_messages[-1].get("content") if self.agent.chat_messages else None
+        result = self.response.get("content") if self.agent.chat_messages else None
         
         # Build explanation from chat history
         explanation = {

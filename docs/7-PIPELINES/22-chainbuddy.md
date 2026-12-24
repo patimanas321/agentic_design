@@ -17,17 +17,17 @@ ChainBuddy addresses a critical problem: how do you design complex LLM pipelines
 **1. Requirement Gathering**: ConversationalAgent collects requirements from the user.
 
 ```python
-from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # ChainBuddy requirement gathering using MAF
 class ChainBuddyRequirementGathererMAF:
     def __init__(self):
         # Requirement analyst gathers needs through conversation
-        self.requirement_analyst = AssistantAgent(
-            name="RequirementAnalyst",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Gather pipeline requirements through structured conversation."
-        )
+        self.requirement_analyst = Agent(
+        client=OpenAIChatClient(),
+        name="RequirementAnalyst",
+        instructions="Gather pipeline requirements through structured conversation.",
+    )
         
         # User provides input
         self.user = UserProxyAgent(
@@ -55,16 +55,16 @@ result = gatherer.gather_requirements("Build a text processing pipeline")
 **2. Pipeline Generation**: Based on requirements, generate candidate pipeline configurations.
 
 ```python
-from autogen import AssistantAgent
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # ChainBuddy pipeline generation using MAF
 class ChainBuddyPipelineGeneratorMAF:
     def __init__(self):
-        self.generator = AssistantAgent(
-            name="PipelineGenerator",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Generate multiple LLM pipeline configurations based on requirements."
-        )
+        self.generator = Agent(
+        client=OpenAIChatClient(),
+        name="PipelineGenerator",
+        instructions="Generate multiple LLM pipeline configurations based on requirements.",
+    )
     
     def generate_pipelines(self, requirements: str):
         # Generate candidate pipelines via agent reasoning

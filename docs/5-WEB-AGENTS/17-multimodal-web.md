@@ -19,16 +19,16 @@ Together: "The red button in the top-right corner labeled 'Search' should be cli
 Modern VLMs can analyze screenshots and answer questions about them.
 
 ```python
-from autogen import AssistantAgent, ConversableAgent
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Web Vision-Language Model agent using MAF
 class WebVLMAgent:
     def __init__(self):
-        self.visionlm = AssistantAgent(
-            name="WebVisionLM",
-            llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
-            system_message="Analyze screenshots and answer visual questions. Locate elements, extract data, understand layouts."
-        )
+        self.visionlm = Agent(
+        client=OpenAIChatClient(),
+        name="WebVisionLM",
+        instructions="Analyze screenshots and answer visual questions. Locate elements, extract data, understand layouts.",
+    )
     
     def analyze_screenshot(self, screenshot_desc: str, question: str):
         # Ask VLM to analyze screenshot
@@ -69,16 +69,16 @@ table = vlm.extract_table_data("Price comparison table screenshot")
 Complex tasks require reasoning about multiple screenshots over time:
 
 ```python
-from autogen import AssistantAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Multi-step visual reasoning with MAF
 class VisualReasoningAgentMAF:
     def __init__(self):
-        self.reasoning_agent = AssistantAgent(
-            name="VisualReasoner",
-            llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
-            system_message="Reason about multiple screenshots. Compare pages, understand changes, answer complex queries."
-        )
+        self.reasoning_agent = Agent(
+        client=OpenAIChatClient(),
+        name="VisualReasoner",
+        instructions="Reason about multiple screenshots. Compare pages, understand changes, answer complex queries.",
+    )
     
     def compare_pages(self, before_desc: str, after_desc: str):
         # Understand what changed between screenshots
@@ -86,7 +86,7 @@ class VisualReasoningAgentMAF:
             "role": "user",
             "content": f"Before: {before_desc}\nAfter: {after_desc}\nWhat changed on the page?"
         })
-        return self.reasoning_agent.chat_messages[-1]['content'] if self.reasoning_agent.chat_messages else "Analyzed"
+        return self.reasoning_response['content'] if self.reasoning_agent.chat_messages else "Analyzed"
     
     def answer_complex_query(self, screenshots_desc: list, query: str):
         # Answer questions requiring multiple screenshots
@@ -95,7 +95,7 @@ class VisualReasoningAgentMAF:
             "role": "user",
             "content": f"Screenshots:\n{screenshots_text}\n\nAnswer: {query}"
         })
-        return self.reasoning_agent.chat_messages[-1]['content'] if self.reasoning_agent.chat_messages else "No answer"
+        return self.reasoning_response['content'] if self.reasoning_agent.chat_messages else "No answer"
 
 # Example: Compare before/after screenshots
 reasoner = VisualReasoningAgentMAF()

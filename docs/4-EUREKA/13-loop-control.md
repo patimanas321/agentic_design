@@ -29,18 +29,17 @@ def check_plateau(fitness_history, patience=5):
 **Target Reached**: If performance exceeds a threshold, we're done. Example: "Agent can stack 5 blocks reliably, goal achieved."
 
 ```python
-from autogen import AssistantAgent, ConversableAgent, GroupChat, GroupChatManager
-import time
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClientimport time
 
 # Loop control with exit conditions using MAF
 
 def create_exit_condition_checker():
     # Exit condition checker agent
-    exit_checker = AssistantAgent(
+    exit_checker = Agent(
+        client=OpenAIChatClient(),
         name="ExitChecker",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You monitor optimization progress and determine when to stop based on: "
-                      "performance plateau, target reached, resource limits, or diminishing returns."
+        instructions="You monitor optimization progress and determine when to stop based on: ",
     )
     
     return exit_checker
@@ -50,25 +49,21 @@ def controlled_eureka_loop(env_description: str, max_generations: int = 20, targ
     exit_checker = create_exit_condition_checker()
     
     # Loop controller coordinates evolution
-    loop_controller = AssistantAgent(
+    loop_controller = Agent(
+        client=OpenAIChatClient(),
         name="LoopController",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You orchestrate the main Eureka loop: generate rewards, evaluate, evolve, check exit conditions."
+        instructions="You orchestrate the main Eureka loop: generate rewards, evaluate, evolve, check exit conditions.",
     )
     
     # Fitness tracker monitors performance
-    fitness_tracker = AssistantAgent(
+    fitness_tracker = Agent(
+        client=OpenAIChatClient(),
         name="FitnessTracker",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You track fitness scores across generations and report improvements."
+        instructions="You track fitness scores across generations and report improvements.",
     )
     
     # Create coordinating group chat
-    groupchat = GroupChat(
-        agents=[loop_controller, exit_checker, fitness_tracker],
-        messages=[],
-        max_round=max_generations * 2,
-    )
+    groupchat = Workflow()  # Use Workflow instead of GroupChat
     
     manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
     

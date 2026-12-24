@@ -35,39 +35,35 @@ MuLan uses a planning and execution approach:
 **Refinement Phase**: Check if the result matches requirements, adjust if needed.
 
 ```python
-from autogen import AssistantAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # MuLan image generation with multi-agent coordination using MAF
 class MuLanGeneratorMAF:
     def __init__(self):
         # Planner decomposes complex descriptions
-        self.planner = AssistantAgent(
-            name="Planner",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Break complex image descriptions into sub-tasks."
-        )
+        self.planner = Agent(
+        client=OpenAIChatClient(),
+        name="Planner",
+        instructions="Break complex image descriptions into sub-tasks.",
+    )
         
         # Generator creates images for each sub-task
-        self.generator = AssistantAgent(
-            name="Generator",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Generate images based on detailed prompts."
-        )
+        self.generator = Agent(
+        client=OpenAIChatClient(),
+        name="Generator",
+        instructions="Generate images based on detailed prompts.",
+    )
         
         # Evaluator scores quality and identifies issues
-        self.evaluator = AssistantAgent(
-            name="Evaluator",
-            llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
-            system_message="Evaluate generated images and provide feedback for refinement."
-        )
+        self.evaluator = Agent(
+        client=OpenAIChatClient(),
+        name="Evaluator",
+        instructions="Evaluate generated images and provide feedback for refinement.",
+    )
     
     def generate_complex_image(self, description: str, max_iterations: int = 3):
         # Create GroupChat for coordinated generation
-        groupchat = GroupChat(
-            agents=[self.planner, self.generator, self.evaluator],
-            messages=[],
-            max_round=max_iterations * 2,
-        )
+        groupchat = Workflow()  # Use Workflow instead of GroupChat
         
         manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         

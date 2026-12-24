@@ -124,39 +124,32 @@ Reflection is when agents think about their performance and identify areas for i
 **Meta-Reflection**: "This is my third failed recommendation this week. The issue isn't just individual problems, it's that I'm not understanding user preferences well enough in conversation. I need better clarification strategies."
 
 ```python
-from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Reflective agent using MAF - learns from feedback
 class ReflectiveAgentMAF:
     def __init__(self):
         # Main task agent that performs the work
-        self.task_agent = AssistantAgent(
-            name="TaskAgent",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="You solve tasks and provide recommendations."
-        )
+        self.task_agent = Agent(
+        client=OpenAIChatClient(),
+        name="TaskAgent",
+        instructions="You solve tasks and provide recommendations.",
+    )
         
         # Reflection agent analyzes performance from chat_messages
-        self.reflection_agent = AssistantAgent(
-            name="ReflectionAgent",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="You analyze task performance and extract lessons learned."
-        )
+        self.reflection_agent = Agent(
+        client=OpenAIChatClient(),
+        name="ReflectionAgent",
+        instructions="You analyze task performance and extract lessons learned.",
+    )
     
     def run_with_reflection(self, goal: str, user_feedback: str):
         # Task execution - conversation stored in chat_messages
-        user = UserProxyAgent(name="user", human_input_mode="NEVER")
-        user.initiate_chat(self.task_agent, message=goal)
-        
         # Extract result and history from task agent's chat_messages
-        task_result = self.task_agent.chat_messages[-1]['content'] if self.task_agent.chat_messages else ""
+        task_result = self.task_response['content'] if self.task_agent.chat_messages else ""
         
         # Create GroupChat for reflection discussion
-        groupchat = GroupChat(
-            agents=[self.task_agent, self.reflection_agent],
-            messages=[],
-            max_round=3,
-        )
+        groupchat = Workflow()  # Use Workflow instead of GroupChat
         
         manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         
@@ -169,7 +162,7 @@ class ReflectiveAgentMAF:
         # Return results with full chat history
         return {
             "task_result": task_result,
-            "reflection": self.reflection_agent.chat_messages[-1]['content'] if self.reflection_agent.chat_messages else "",
+            "reflection": self.reflection_response['content'] if self.reflection_agent.chat_messages else "",
             "task_history": self.task_agent.chat_messages,
             "reflection_history": self.reflection_agent.chat_messages
         }

@@ -21,31 +21,31 @@ AutoGen is a framework for building multi-agent AI systems where agents have dis
 ## 🏗️ AutoGen Architecture
 
 ```python
-from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # AutoGen research team using MAF
 class ResearchTeamMAF:
     def __init__(self):
         # Research specialist agent
-        self.researcher = AssistantAgent(
-            name="Researcher",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="You are a thorough researcher. Find comprehensive information and cite sources."
-        )
+        self.researcher = Agent(
+        client=OpenAIChatClient(),
+        name="Researcher",
+        instructions="You are a thorough researcher. Find comprehensive information and cite sources.",
+    )
         
         # Writing specialist agent
-        self.writer = AssistantAgent(
-            name="Writer",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="You are a skilled writer. Write clear, engaging, well-structured content."
-        )
+        self.writer = Agent(
+        client=OpenAIChatClient(),
+        name="Writer",
+        instructions="You are a skilled writer. Write clear, engaging, well-structured content.",
+    )
         
         # Critical reviewer agent
-        self.critic = AssistantAgent(
-            name="Critic",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="You review content critically. Suggest improvements for accuracy and clarity."
-        )
+        self.critic = Agent(
+        client=OpenAIChatClient(),
+        name="Critic",
+        instructions="You review content critically. Suggest improvements for accuracy and clarity.",
+    )
         
         # User proxy for final approval
         self.user = UserProxyAgent(
@@ -56,11 +56,7 @@ class ResearchTeamMAF:
     
     def run_research_project(self, topic: str):
         # Create multi-agent group chat
-        groupchat = GroupChat(
-            agents=[self.researcher, self.writer, self.critic, self.user],
-            messages=[],
-            max_round=10
-        )
+        groupchat = Workflow()  # Use Workflow instead of GroupChat
         
         # Create group chat manager
         manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})

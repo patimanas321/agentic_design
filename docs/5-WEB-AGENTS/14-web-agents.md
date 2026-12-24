@@ -47,23 +47,24 @@ A typical web agent includes:
 | **🔧 Error Handling** | Detect failures and attempt recovery |
 
 ---```python
-from autogen import AssistantAgent, UserProxyAgent, GroupChat, GroupChatManager
-import base64
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClientimport base64
 
 # Web agent using MAF for browser automation coordination
 def create_web_agent():
     # Vision-understanding agent interprets screenshots
-    vision_agent = AssistantAgent(
+    vision_agent = Agent(
+        client=OpenAIChatClient(),
         name="VisionAnalyzer",
-        llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
-        system_message="You analyze website screenshots and describe interactive elements, text content, and page structure."
+        instructions="You analyze website screenshots and describe interactive elements, text content, and page structure.",
     )
     
     # Decision-making agent decides what action to take
-    action_agent = AssistantAgent(
+    action_agent = Agent(
+        client=OpenAIChatClient(),
         name="ActionPlanner",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You decide what web action to take (click, type, scroll) based on goal and page understanding."
+        instructions="You are a helpful assistant.",
+    ) based on goal and page understanding."
     )
     
     # Executor agent performs browser actions
@@ -71,15 +72,11 @@ def create_web_agent():
         name="BrowserExecutor",
         human_input_mode="NEVER",
         code_execution_config={"work_dir": "tmp"},
-        system_message="You execute browser actions and report results."
+        instructions="You execute browser actions and report results."
     )
     
     # Create multi-agent web navigation system
-    groupchat = GroupChat(
-        agents=[vision_agent, action_agent, executor],
-        messages=[],
-        max_round=10,
-    )
+    groupchat = Workflow()  # Use Workflow instead of GroupChat
     
     return GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
 
@@ -115,16 +112,16 @@ Web agents can perform several types of actions:
 **Extract**: Gather information from the page and return it.
 
 ```python
-from autogen import AssistantAgent, ConversableAgent
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Web action execution agent using MAF
 class WebActionExecutor:
     def __init__(self):
-        self.browser_agent = AssistantAgent(
-            name="BrowserController",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="You execute browser actions: click, type, scroll, wait, extract information."
-        )
+        self.browser_agent = Agent(
+        client=OpenAIChatClient(),
+        name="BrowserController",
+        instructions="You execute browser actions: click, type, scroll, wait, extract information.",
+    )
     
     @staticmethod
     def click(browser_agent, element_location: str):
@@ -133,7 +130,7 @@ class WebActionExecutor:
             "role": "user",
             "content": f"Click on the element at: {element_location}"
         })
-        return browser_agent.chat_messages[-1]['content'] if browser_agent.chat_messages else "Clicked"
+        return browser_response['content'] if browser_agent.chat_messages else "Clicked"
     
     @staticmethod
     def type_text(browser_agent, field_location: str, text: str):
@@ -142,7 +139,7 @@ class WebActionExecutor:
             "role": "user",
             "content": f"Click field at {field_location} and type: {text}"
         })
-        return browser_agent.chat_messages[-1]['content'] if browser_agent.chat_messages else "Text entered"
+        return browser_response['content'] if browser_agent.chat_messages else "Text entered"
     
     @staticmethod
     def scroll(browser_agent, direction: str = 'down', amount: int = 3):
@@ -151,7 +148,7 @@ class WebActionExecutor:
             "role": "user",
             "content": f"Scroll {direction} by {amount} pixels"
         })
-        return browser_agent.chat_messages[-1]['content'] if browser_agent.chat_messages else "Scrolled"
+        return browser_response['content'] if browser_agent.chat_messages else "Scrolled"
     
     @staticmethod
     def wait(browser_agent, seconds: float = 2):
@@ -160,7 +157,7 @@ class WebActionExecutor:
             "role": "user",
             "content": f"Wait {seconds} seconds for page to load"
         })
-        return browser_agent.chat_messages[-1]['content'] if browser_agent.chat_messages else "Waited"
+        return browser_response['content'] if browser_agent.chat_messages else "Waited"
     
     @staticmethod
     def extract_info(browser_agent, element_selector: str):
@@ -169,7 +166,7 @@ class WebActionExecutor:
             "role": "user",
             "content": f"Extract text from element: {element_selector}"
         })
-        return browser_agent.chat_messages[-1]['content'] if browser_agent.chat_messages else "Text extracted"
+        return browser_response['content'] if browser_agent.chat_messages else "Text extracted"
 
 # Example usage
 executor = WebActionExecutor()
@@ -190,16 +187,15 @@ The VLM uses visual understanding to identify buttons, forms, links, and text, c
 Agents must ground their understanding in real web content, not hallucinate:
 
 ```python
-from autogen import AssistantAgent, ConversableAgent
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Grounding VLM understanding in actual web content using MAF
 def ground_web_understanding(visionlm_description: str, ocr_text: str):
     # Verification agent checks if LLM understanding matches reality
-    verifier = AssistantAgent(
+    verifier = Agent(
+        client=OpenAIChatClient(),
         name="Verifier",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You verify that VLM descriptions match actual OCR text from screenshots. "
-                      "Flag hallucinations and inconsistencies."
+        instructions="You verify that VLM descriptions match actual OCR text from screenshots. ",
     )
     
     # Send verification request via chat_messages

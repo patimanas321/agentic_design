@@ -91,39 +91,35 @@ Agents need clear ways to communicate:
 **Failure Handling**: What if a message gets lost? What if an agent doesn't respond? Do you retry? Escalate?
 
 ```python
-from autogen import ConversableAgent, GroupChat, GroupChatManager
-import time
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClientimport time
 import uuid
 
 # MAF agents maintain conversation history automatically through chat_messages
 class MultiAgentSystem:
     def __init__(self):
         # Create agents - each maintains its own chat_messages
-        self.manager = AssistantAgent(
-            name="Manager",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="You manage and delegate tasks to specialist agents."
-        )
+        self.manager = Agent(
+        client=OpenAIChatClient(),
+        name="Manager",
+        instructions="You manage and delegate tasks to specialist agents.",
+    )
         
-        self.technical_agent = AssistantAgent(
-            name="TechnicalSpecialist",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="You handle technical issues."
-        )
+        self.technical_agent = Agent(
+        client=OpenAIChatClient(),
+        name="TechnicalSpecialist",
+        instructions="You handle technical issues.",
+    )
         
-        self.billing_agent = AssistantAgent(
-            name="BillingSpecialist",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="You handle billing and account issues."
-        )
+        self.billing_agent = Agent(
+        client=OpenAIChatClient(),
+        name="BillingSpecialist",
+        instructions="You handle billing and account issues.",
+    )
     
     def handle_customer_request(self, request):
         # Create GroupChat for multi-agent coordination
-        groupchat = GroupChat(
-            agents=[self.manager, self.technical_agent, self.billing_agent],
-            messages=[],
-            max_round=5,
-        )
+        groupchat = Workflow()  # Use Workflow instead of GroupChat
         
         manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         
@@ -135,14 +131,17 @@ class MultiAgentSystem:
 
 # Hierarchical coordination in MAF
 def handle_hierarchical_request(request):
-    manager = AssistantAgent(name="Manager", llm_config={"model": "gpt-4"})
-    specialist = AssistantAgent(name="Specialist", llm_config={"model": "gpt-4"})
-    
-    user = UserProxyAgent(name="user", human_input_mode="NEVER")
-    
+    manager = Agent(
+        client=OpenAIChatClient(),
+        name="Manager",
+        instructions="You are a helpful assistant.",
+    )
+    specialist = Agent(
+        client=OpenAIChatClient(),
+        name="Specialist",
+        instructions="You are a helpful assistant.",
+    )
     # Manager handles initial routing
-    user.initiate_chat(manager, message=request)
-    
     # Manager's chat_messages show its reasoning
     return manager.chat_messages
 ```
@@ -160,37 +159,33 @@ When agents disagree, how do you resolve it?
 **Compromise**: Find middle ground. If one agent says "this will cost $1M" and another says "$2M", maybe $1.5M is the estimate. Reasonable but can combine bad estimates.
 
 ```python
-from autogen import AssistantAgent, ConversableAgent
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Conflict resolution using MAF agents
 # Agents argue their position and reach consensus through GroupChat
 
 def resolve_conflict_through_debate():
     # Create debater agents
-    optimistic_agent = AssistantAgent(
+    optimistic_agent = Agent(
+        client=OpenAIChatClient(),
         name="Optimist",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You are optimistic about project timelines. Argue why tasks will finish quickly."
+        instructions="You are optimistic about project timelines. Argue why tasks will finish quickly.",
     )
     
-    pessimistic_agent = AssistantAgent(
+    pessimistic_agent = Agent(
+        client=OpenAIChatClient(),
         name="Pessimist",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You are cautious about estimates. Argue why timelines need buffers."
+        instructions="You are cautious about estimates. Argue why timelines need buffers.",
     )
     
-    moderator = AssistantAgent(
+    moderator = Agent(
+        client=OpenAIChatClient(),
         name="Moderator",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You facilitate debate and reach reasonable consensus."
+        instructions="You facilitate debate and reach reasonable consensus.",
     )
     
     # Use GroupChat for structured debate
-    groupchat = GroupChat(
-        agents=[optimistic_agent, pessimistic_agent, moderator],
-        messages=[],
-        max_round=4,
-    )
+    groupchat = Workflow()  # Use Workflow instead of GroupChat
     
     manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
     
@@ -216,38 +211,34 @@ def resolve_conflict_through_debate():
 **Publish-subscribe**: Agents publish information, others subscribe to what interests them.
 
 ```python
-from autogen import AssistantAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Publish-Subscribe coordination with MAF
 # Agents in GroupChat automatically receive all messages in chat_messages
 
 def setup_publish_subscribe_system():
     # Create agents that subscribe to different topics
-    subscriber_analytics = AssistantAgent(
+    subscriber_analytics = Agent(
+        client=OpenAIChatClient(),
         name="Analytics",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You process analytics events and reports insights."
+        instructions="You process analytics events and reports insights.",
     )
     
-    subscriber_alerts = AssistantAgent(
+    subscriber_alerts = Agent(
+        client=OpenAIChatClient(),
         name="AlertSystem",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You monitor alerts and escalate critical issues."
+        instructions="You monitor alerts and escalate critical issues.",
     )
     
-    publisher = AssistantAgent(
+    publisher = Agent(
+        client=OpenAIChatClient(),
         name="EventPublisher",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-        system_message="You publish system events that all subscribers receive."
+        instructions="You publish system events that all subscribers receive.",
     )
     
     # GroupChat provides automatic publish-subscribe
     # All agents receive all messages in their chat_messages
-    groupchat = GroupChat(
-        agents=[publisher, subscriber_analytics, subscriber_alerts],
-        messages=[],
-        max_round=6,
-    )
+    groupchat = Workflow()  # Use Workflow instead of GroupChat
     
     manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
     
@@ -272,21 +263,23 @@ Multi-agent systems can get stuck:
 Solutions include timeouts, priority schemes, and deadlock detection.
 
 ```python
-from autogen import ConversableAgent, AssistantAgent, UserProxyAgent
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Deadlock prevention in MAF
 # MAF handles message passing with automatic timeouts and recovery
 
 def prevent_deadlock_with_maf():
     # Create agents with built-in timeout handling
-    agent_a = AssistantAgent(
+    agent_a = Agent(
+        client=OpenAIChatClient(),
         name="AgentA",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        instructions="You are a helpful assistant.",
     )
     
-    agent_b = AssistantAgent(
+    agent_b = Agent(
+        client=OpenAIChatClient(),
         name="AgentB",
-        llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
+        instructions="You are a helpful assistant.",
     )
     
     # Use GroupChat for safe coordination
@@ -295,11 +288,7 @@ def prevent_deadlock_with_maf():
     # 2. Automatic message timeout handling
     # 3. Clear communication protocol
     
-    groupchat = GroupChat(
-        agents=[agent_a, agent_b],
-        messages=[],
-        max_round=10,  # Prevents infinite loops
-    )
+    groupchat = Workflow()  # Use Workflow instead of GroupChat
     
     manager = GroupChatManager(
         groupchat=groupchat,

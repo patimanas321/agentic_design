@@ -11,39 +11,35 @@ Vision-language models can evaluate images and provide feedback for improvement.
 ## 🎯 Feedback-Driven Image Generation
 
 ```python
-from autogen import AssistantAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Feedback-driven image generation using MAF
 class FeedbackDrivenGenerationMAF:
     def __init__(self):
         # Generator creates images
-        self.generator = AssistantAgent(
-            name="ImageGenerator",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Generate images from text descriptions."
-        )
+        self.generator = Agent(
+        client=OpenAIChatClient(),
+        name="ImageGenerator",
+        instructions="Generate images from text descriptions.",
+    )
         
         # Evaluator provides feedback
-        self.evaluator = AssistantAgent(
-            name="Evaluator",
-            llm_config={"model": "gpt-4-vision", "api_key": "YOUR_API_KEY"},
-            system_message="Evaluate images against descriptions. Identify issues and suggest improvements."
-        )
+        self.evaluator = Agent(
+        client=OpenAIChatClient(),
+        name="Evaluator",
+        instructions="Evaluate images against descriptions. Identify issues and suggest improvements.",
+    )
         
         # Refiner coordinates improvements
-        self.refiner = AssistantAgent(
-            name="Refiner",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Coordinate refinement based on evaluator feedback."
-        )
+        self.refiner = Agent(
+        client=OpenAIChatClient(),
+        name="Refiner",
+        instructions="Coordinate refinement based on evaluator feedback.",
+    )
     
     def generate_with_feedback(self, description: str, max_iterations: int = 3):
         # Create iterative feedback loop
-        groupchat = GroupChat(
-            agents=[self.generator, self.evaluator, self.refiner],
-            messages=[],
-            max_round=max_iterations * 2,
-        )
+        groupchat = Workflow()  # Use Workflow instead of GroupChat
         
         manager = GroupChatManager(groupchat=groupchat, llm_config={"model": "gpt-4"})
         

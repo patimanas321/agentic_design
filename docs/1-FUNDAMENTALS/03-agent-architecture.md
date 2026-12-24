@@ -38,7 +38,6 @@ Effective memory is crucial for agent performance:
 > **Example using Microsoft Agent Framework**:
 
 ```python
-import asyncio
 from agent_framework import Agent, AgentSession
 from agent_framework.openai import OpenAIChatClient
 
@@ -94,7 +93,6 @@ Tools are how agents affect their world. Good tool design is essential:
 > **Example using Microsoft Agent Framework**:
 
 ```python
-import asyncio
 from typing import Annotated
 from pydantic import Field
 from agent_framework import Agent, tool
@@ -158,7 +156,6 @@ The prompt you give an agent shapes its behavior. Key elements:
 > **Example using Microsoft Agent Framework**:
 
 ```python
-import asyncio
 from agent_framework import Agent
 from agent_framework.openai import OpenAIChatClient
 
@@ -242,7 +239,6 @@ For enterprise use, consider:
 > **Example using Microsoft Agent Framework**:
 
 ```python
-import asyncio
 import logging
 from agent_framework import Agent, AgentSession
 from agent_framework.openai import OpenAIChatClient

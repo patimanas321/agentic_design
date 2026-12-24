@@ -9,31 +9,31 @@ Web agents need to track browser state: what's currently visible, what actions h
 **Current Page State**: What's on the screen right now?
 
 ```python
-from autogen import ConversableAgent, AssistantAgent, GroupChat, GroupChatManager
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Browser state management and tracking with MAF
 class BrowserStateManagerMAF:
     def __init__(self):
         # State tracker maintains browser state across interactions
-        self.state_tracker = AssistantAgent(
-            name="StateTracker",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Track browser state: URL, page title, screenshot hash, clickable elements, text content."
-        )
+        self.state_tracker = Agent(
+        client=OpenAIChatClient(),
+        name="StateTracker",
+        instructions="Track browser state: URL, page title, screenshot hash, clickable elements, text content.",
+    )
         
         # History tracker maintains interaction history
-        self.history_tracker = AssistantAgent(
-            name="HistoryTracker",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Track interaction history and detect cycles or repetitive patterns."
-        )
+        self.history_tracker = Agent(
+        client=OpenAIChatClient(),
+        name="HistoryTracker",
+        instructions="Track interaction history and detect cycles or repetitive patterns.",
+    )
         
         # Cycle detector prevents infinite loops
-        self.cycle_detector = AssistantAgent(
-            name="CycleDetector",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Detect if agent is repeating same actions. Alert when cycles are detected."
-        )
+        self.cycle_detector = Agent(
+        client=OpenAIChatClient(),
+        name="CycleDetector",
+        instructions="Detect if agent is repeating same actions. Alert when cycles are detected.",
+    )
     
     def capture_state(self, browser_state_desc: str):
         # Record current browser state via chat_messages
@@ -69,16 +69,16 @@ cycle_check = state_manager.check_cycles()
 **History Tracking**: Remember what happened in previous steps.
 
 ```python
-from autogen import AssistantAgent, ConversableAgent
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Interaction history tracking with MAF
 class InteractionHistoryMAF:
     def __init__(self):
-        self.history_manager = AssistantAgent(
-            name="HistoryManager",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Maintain complete interaction history. Record actions, results, timestamps, and detect patterns."
-        )
+        self.history_manager = Agent(
+        client=OpenAIChatClient(),
+        name="HistoryManager",
+        instructions="Maintain complete interaction history. Record actions, results, timestamps, and detect patterns.",
+    )
     
     def add_interaction(self, action: str, result: str):
         # Record interaction via agent
@@ -128,17 +128,16 @@ Web agents must map between multiple coordinate systems:
 Agents must convert between these—visual understanding → element references → browser automation.
 
 ```python
-from autogen import AssistantAgent, ConversableAgent
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Coordinate mapping with MAF
 class CoordinateMapperMAF:
     def __init__(self):
-        self.mapper = AssistantAgent(
-            name="CoordinateMapper",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Map between visual coordinates, element references, and DOM selectors. "
-                          "Convert screenshot pixel coords to clickable elements."
-        )
+        self.mapper = Agent(
+        client=OpenAIChatClient(),
+        name="CoordinateMapper",
+        instructions="Map between visual coordinates, element references, and DOM selectors. ",
+    )
     
     def click_visual_coords(self, x: int, y: int):
         # Map visual coordinates to element and click
@@ -169,16 +168,16 @@ mapper.describe_clickable_element("submit button")
 Properly managing form state is crucial:
 
 ```python
-from autogen import AssistantAgent
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # Form management with MAF
 class FormManagerMAF:
     def __init__(self):
-        self.form_manager = AssistantAgent(
-            name="FormManager",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Manage web form filling. Handle text fields, selects, checkboxes, dates. Track form state."
-        )
+        self.form_manager = Agent(
+        client=OpenAIChatClient(),
+        name="FormManager",
+        instructions="Manage web form filling. Handle text fields, selects, checkboxes, dates. Track form state.",
+    )
     
     def fill_form(self, form_data: dict):
         # Fill form via agent coordination
@@ -215,17 +214,17 @@ state = form_mgr.get_form_state()
 Web pages load asynchronously. Agents must wait for content to appear:
 
 ```python
-from autogen import AssistantAgent
-import asyncio
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClientimport asyncio
 
 # Waiting and synchronization with MAF
 class WebSynchronizationMAF:
     def __init__(self):
-        self.sync_manager = AssistantAgent(
-            name="SyncManager",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Manage web synchronization: wait for elements, page loads, network quiet. Handle timeouts gracefully."
-        )
+        self.sync_manager = Agent(
+        client=OpenAIChatClient(),
+        name="SyncManager",
+        instructions="Manage web synchronization: wait for elements, page loads, network quiet. Handle timeouts gracefully.",
+    )
     
     def wait_for_element(self, selector: str, timeout: int = 10):
         # Wait for element via agent
@@ -265,16 +264,16 @@ sync.wait_for_network_quiet()
 Cache page states to avoid re-parsing:
 
 ```python
-from autogen import AssistantAgent
-
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatClient
 # State caching with MAF
 class StateCacheMAF:
     def __init__(self, max_size: int = 100):
-        self.cache_manager = AssistantAgent(
-            name="CacheManager",
-            llm_config={"model": "gpt-4", "api_key": "YOUR_API_KEY"},
-            system_message="Manage browser state caching. Store states by URL. Retrieve cached states to avoid re-parsing."
-        )
+        self.cache_manager = Agent(
+        client=OpenAIChatClient(),
+        name="CacheManager",
+        instructions="Manage browser state caching. Store states by URL. Retrieve cached states to avoid re-parsing.",
+    )
         self.max_size = max_size
     
     def get_or_capture_state(self, url: str, page_desc: str):

@@ -83,7 +83,6 @@ Let's say we have an agent tasked with **"Find the current weather in New York a
 > **Example in Code (Using Microsoft Agent Framework)**:
 
 ```python
-import asyncio
 from typing import Annotated
 from pydantic import Field
 from agent_framework import Agent, tool
