@@ -8,10 +8,10 @@
 
 This module covers cutting-edge multimodal capabilities:
 - Vision-language models (VLMs) and their capabilities
-- Google Agent Development Kit (ADK)
-- Multimodal image generation with MuLan
-- Feedback-driven refinement
+- Multimodal image generation with MAF agents
+- Feedback-driven refinement loops
 - Practical multimodal agent applications
+- Combining vision and language reasoning
 
 ---
 
@@ -20,9 +20,8 @@ This module covers cutting-edge multimodal capabilities:
 | # | Topic | Description |
 |---|-------|-------------|
 | 1 | **Multimodal Basics** | VLM capabilities and applications |
-| 2 | **Google ADK** | Google Agent Development Kit toolkit |
-| 3 | **Image Generation** | MuLan multi-object generation |
-| 4 | **VLM Feedback** | Feedback-driven refinement |
+| 2 | **Image Generation** | Multimodal generation with MAF |
+| 3 | **VLM Feedback** | Feedback-driven refinement |
 
 ---
 
@@ -30,11 +29,10 @@ This module covers cutting-edge multimodal capabilities:
 
 **For multimodal interview prep**:
 1. Read `18-multimodal-basics.md` - Understand VLM capabilities
-2. Read `19-google-adk.md` - Toolkit and tools
-3. Read `20-image-generation.md` - Multimodal generation
-4. Read `21-vlm-feedback.md` - Refinement loops
+2. Read `20-image-generation.md` - Multimodal generation
+3. Read `21-vlm-feedback.md` - Refinement loops with MAF
 
-**Time**: 2-3 hours | **Difficulty**: Intermediate-Advanced
+**Time**: 1-2 hours | **Difficulty**: Intermediate
 
 ---
 
@@ -42,8 +40,7 @@ This module covers cutting-edge multimodal capabilities:
 
 ✅ Vision-language model capabilities
 ✅ Image understanding and reasoning
-✅ Multimodal pipeline design
-✅ Google ADK toolkit
+✅ Multimodal pipeline design with MAF
 ✅ Image generation and control
 ✅ Feedback loops for refinement
 ✅ Combining vision and language

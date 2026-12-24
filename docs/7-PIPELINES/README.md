@@ -8,10 +8,10 @@
 
 This module covers pipeline and orchestration patterns:
 - ChainBuddy for LLM pipeline generation
-- Complex workflow orchestration
-- Multi-agent research systems with AutoGen
+- Complex workflow orchestration with MAF
 - Error handling and retry strategies
 - Monitoring and debugging
+- Scaling pipeline systems
 
 ---
 
@@ -20,8 +20,7 @@ This module covers pipeline and orchestration patterns:
 | # | Topic | Description |
 |---|-------|-------------|
 | 1 | **ChainBuddy** | Pipeline generation assistant |
-| 2 | **Pipeline Orchestration** | Complex workflow management |
-| 3 | **AutoGen** | Multi-agent research with AutoGen |
+| 2 | **Pipeline Orchestration** | Complex workflow management with MAF |
 
 ---
 
@@ -29,20 +28,18 @@ This module covers pipeline and orchestration patterns:
 
 **For pipeline and orchestration prep**:
 1. Read `22-chainbuddy.md` - Solve pipeline design problems
-2. Read `23-pipeline-orchestration.md` - Orchestration patterns
-3. Read `24-autogen.md` - Multi-agent research systems
+2. Read `23-pipeline-orchestration.md` - Orchestration patterns with MAF
 
-**Time**: 2-3 hours | **Difficulty**: Intermediate-Advanced
+**Time**: 1-2 hours | **Difficulty**: Intermediate
 
 ---
 
 ## 🎯 🔑 Key Concepts You'll Master
 
 ✅ Pipeline design and architecture
-✅ Tool orchestration and chaining
+✅ Tool orchestration and chaining with MAF
 ✅ Error handling and recovery
 ✅ ChainBuddy framework
-✅ AutoGen for multi-agent research
 ✅ Monitoring and observability
 ✅ Scaling pipeline systems
 
@@ -54,7 +51,6 @@ This module covers pipeline and orchestration patterns:
 1. "Design an LLM pipeline" - See `23-pipeline-orchestration.md`
 2. "How do you orchestrate tools?" - See `23-pipeline-orchestration.md`
 3. "Explain ChainBuddy" - See `22-chainbuddy.md`
-4. "Build a research assistant" - See `24-autogen.md`
 
 ---
 

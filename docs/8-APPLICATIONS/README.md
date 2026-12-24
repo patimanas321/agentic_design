@@ -6,8 +6,8 @@
 
 ## 🎯 📚 What You'll Learn
 
-This module covers production deployment:
-- OpenClaw: Persistent personal AI assistants
+This module covers production deployment with MAF:
+- Real-world multi-agent AI systems
 - Medical AI: Multi-agent diagnosis systems
 - Smart Parking: Autonomous agent systems
 - Real-world challenges and solutions
@@ -19,27 +19,25 @@ This module covers production deployment:
 
 | # | Topic | Description |
 |---|-------|-------------|
-| 1 | **OpenClaw** | Persistent personal AI assistants |
-| 2 | **Medical Diagnosis** | Multi-agent medical AI system |
-| 3 | **Smart Parking** | Autonomous parking systems |
+| 1 | **Medical Diagnosis** | Multi-agent medical AI system with MAF |
+| 2 | **Smart Parking** | Autonomous parking systems with MAF |
 
 ---
 
 ## 🎯 Learning Path
 
 **For real-world interview prep**:
-1. Read `25-openclaw.md` - Personal AI assistant design
-2. Read `26-medical-diagnosis.md` - Medical domain system
-3. Read `27-smart-parking.md` - Autonomous system design
+1. Read `26-medical-diagnosis.md` - Medical domain system
+2. Read `27-smart-parking.md` - Autonomous system design
 
-**Time**: 2-3 hours | **Difficulty**: Intermediate
+**Time**: 1-2 hours | **Difficulty**: Intermediate
 
 ---
 
 ## 🎯 🔑 Key Concepts You'll Master
 
-✅ Production deployment patterns
-✅ User interaction design
+✅ Production deployment patterns with MAF
+✅ Multi-agent coordination
 ✅ Domain-specific system design
 ✅ Real-world challenges
 ✅ Safety and compliance
