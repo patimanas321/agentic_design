@@ -166,17 +166,6 @@ agent = client.agents.create(
 
 ---
 
-## Skill Versioning
-
-Both platforms use semantic versioning:
-- **MAJOR** (1.0.0 → 2.0.0): Breaking changes
-- **MINOR** (2.0.0 → 2.1.0): New features (backward compatible)
-- **PATCH** (2.1.0 → 2.1.1): Bug fixes
-
-**Always pin to explicit versions** (don't float to "latest").
-
----
-
 ## Best Practices
 
 1. **Keep skills focused** — One domain per skill (not "everything-about-finance")
