@@ -84,6 +84,8 @@ T3, T4 and T6 cut across all of these and are covered in the LLD cost section an
 
 ### 5.1 WF1 - TICKET-PARSING-EXTRACTION
 
+Turns a raw email, chat message or form into one clean ticket, identifies the customer and classifies the request, so WF2 knows where to send it.
+
 ```mermaid
 graph LR
     A[Raw input] --> B[parse_executor] --> C[classify_executor] --> D[ClassifiedTicket]
@@ -99,6 +101,8 @@ graph LR
 Guardrails: low classification confidence, or input that cannot be parsed, goes to the `standard` route so a human sees it.
 
 ### 5.2 WF2 - TICKET-ROUTING-DISPATCH
+
+Sends each classified ticket to AG1, AG2 or a team queue, and checks the agent's result in code before any FAQ answer is accepted or any refund is paid.
 
 ```mermaid
 graph TD
@@ -155,6 +159,8 @@ A verified sender means an authenticated chat or form session, or an email that 
 The relevance threshold is tuned on labelled tickets. The model's own confidence score is not used to gate anything.
 
 ### 5.3 WF3 - RESPONSE-DELIVERY-NOTIFICATION
+
+Sends the answer or acknowledgement to the customer, then records what was decided, why, and what it cost.
 
 ```mermaid
 graph LR
