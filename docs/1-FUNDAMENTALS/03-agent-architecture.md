@@ -295,6 +295,88 @@ Is it a simple use case?
 
 ---
 
+## 🔧 Building Agents with MAF Harness
+
+In practice, you build agents using the **Microsoft Agent Framework (MAF) Harness**. The harness is batteries-included runtime scaffolding that handles the complexity of coordinating reasoning, tools, memory, and approvals.
+
+### What is `create_harness_agent`?
+
+`create_harness_agent` is the Python factory function that creates a full-featured agent with:
+
+```python
+from agent_framework import create_harness_agent
+
+agent = create_harness_agent(
+    client=chat_client,              # LLM connection
+    model="gpt-4",                   # Model selection
+    agent_instructions="Your task...",
+    tools=[tool1, tool2],            # Available tools
+)
+
+session = agent.create_session()
+response = await agent.run("user message", session=session)
+```
+
+**What it sets up for you:**
+- ✅ **Function calling** – Automatically invokes tools when needed
+- ✅ **Session persistence** – Maintains conversation state across turns
+- ✅ **Context management** – Handles memory, history, and compaction
+- ✅ **Tool approval** – Humans can approve/deny tool calls
+- ✅ **Planning & todos** – Agent can break tasks into steps
+- ✅ **Error handling** – Graceful recovery from failures
+- ✅ **Observability** – Built-in logging and monitoring
+
+### Why Use Harness?
+
+**Without harness** (manual approach):
+```python
+# You manually wire everything:
+- Call LLM
+- Parse tool calls
+- Execute tools
+- Format results back
+- Manage context windows
+- Track conversation history
+- Handle errors
+(50+ lines of boilerplate)
+```
+
+**With harness** (batteries-included):
+```python
+# Harness handles all the above
+agent.run("user message", session=session)
+# Ready to use
+```
+
+### Session-Based Workflow
+
+The harness uses **sessions** to persist agent state across multiple turns:
+
+```python
+# Create session once
+session = agent.create_session()
+
+# Turn 1
+response = await agent.run("Step 1: Plan a trip", session=session)
+# Session remembers: plan created
+
+# Turn 2
+response = await agent.run("Step 2: Book flights", session=session)
+# Session recalls: previous plan in context
+
+# Turn N
+response = await agent.run("Step 3: Confirm booking", session=session)
+# Full history available for reasoning
+```
+
+**Key features of sessions:**
+- Multi-turn conversations stay coherent
+- Agent state (todos, files, decisions) persists
+- Context is automatically managed (compacted if needed)
+- History available for reasoning
+
+---
+
 ## 🎯 Key Takeaways
 
 ✅ **Architecture separates concerns** – Perception, Memory, Reasoning, Tools, Execution are distinct
