@@ -2,12 +2,15 @@
 
 **Master the core concepts of AI agents—everything you need to understand how agents think, decide, and act.**
 
+> **Important**: This course uses **MAF (Microsoft Agent Framework) hosted in Azure AI Foundry**, which provides enterprise-grade memory, multi-user isolation, and production-ready features.
+
 ## 📚 What You'll Learn
 
 This module covers the foundational concepts that every agent interview will test:
 - What AI agents are and why they matter
 - The ReAct loop (the most common interview question)
 - Agent architecture and components
+- **Memory management in MAF + AI Foundry** (critical for production agents)
 - Orchestration patterns for single and multi-agent systems
 - Design strategies, patterns, and anti-patterns
 
@@ -20,6 +23,7 @@ This module covers the foundational concepts that every agent interview will tes
 | 3 | **Agent Architecture** | Components: perception, reasoning, action, evaluation |
 | 4 | **Orchestration Patterns** | Coordinating single and multiple agents |
 | 5 | **Design Strategies** | Patterns, challenges, anti-patterns, best practices |
+| 6 | **Memory Management** | 🆕 Memory in MAF + Azure AI Foundry (3 types, examples, Foundry APIs) |
 
 ## 🎯 Learning Path
 
@@ -29,14 +33,17 @@ This module covers the foundational concepts that every agent interview will tes
 3. Read `03-agent-architecture.md` - How agents are built
 4. Read `04-orchestration-patterns.md` - How to structure systems
 5. Read `05-design-strategies.md` - Patterns and best practices
+6. Read `06-memory-management.md` - 🆕 Memory systems (critical for production)
 
-**Time**: 2-3 hours | **Difficulty**: Beginner
+**Time**: 2.5-3.5 hours | **Difficulty**: Beginner to Intermediate
 
 ## 🔑 Key Concepts You'll Master
 
 ✅ Agent definition and components
 ✅ Perception → Reasoning → Action cycle
-✅ Memory systems (short-term, long-term, semantic)
+✅ **Memory systems** (Working, User Profile, Procedural Memory)
+✅ **Azure AI Foundry Memory Stores** (persistent, per-user isolated)
+✅ **Memory Search Tool** (how agents use memories)
 ✅ Tool usage and execution
 ✅ Evaluation and feedback loops
 ✅ Single-agent vs multi-agent patterns
@@ -51,6 +58,8 @@ This module covers the foundational concepts that every agent interview will tes
 3. "How would you design an agent?" - See `03-agent-architecture.md`
 4. "How do you scale agents?" - See `04-orchestration-patterns.md`
 5. "What patterns do you use?" - See `05-design-strategies.md`
+6. "How does memory work in production agents?" - See `06-memory-management.md` 🆕
+7. "How do you handle multi-user memory isolation?" - See `06-memory-management.md` 🆕
 
 ## 💡 After This Module
 
@@ -60,6 +69,9 @@ You'll be able to:
 - Understand trade-offs in agent design
 - Discuss patterns and anti-patterns
 - Handle questions about scaling and orchestration
+- **Explain memory management in production systems** 🆕
+- **Implement memory-aware agents using Foundry** 🆕
+- **Handle multi-user isolation and privacy** 🆕
 
 ---
 
