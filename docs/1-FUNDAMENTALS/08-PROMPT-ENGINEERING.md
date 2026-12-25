@@ -2,7 +2,31 @@
 
 > **Prompt engineering for agents is different from prompting regular LLMs.** The prompt controls the entire decision-making loop: which tools to use, when to use them, and how to recover from failures. **Tool descriptions ARE part of the prompt**—they guide tool selection.
 
-## 🎯 Key Difference vs Regular LLM Prompts
+---
+
+## Key Concept: Tool Discovery
+
+With many tools available, agents often use **Tool Discovery** instead of seeing all tools upfront:
+
+| Approach | Use Case | Trade-off |
+|----------|----------|-----------|
+| **All tools visible** | <10 tools | Simple, but costs context tokens |
+| **Tool Search enabled** | 10-15+ tools | Search step adds latency, saves tokens |
+
+**Tool Search** (Azure AI Foundry, Anthropic, OpenAI):
+- Agent sees only: `tool_search` meta-tool + pinned core tools
+- Agent calls: `tool_search("capability I need")` → Returns matching tools
+- Agent then calls: `call_tool(tool_name, args)` to execute
+
+**When to enable Tool Search:**
+- ✅ Toolbox has 15+ tools
+- ✅ Tool definitions total >10K tokens
+- ✅ Accuracy is poor with all tools visible
+- ❌ Skip it for <10 tools (unnecessary latency)
+
+---
+
+## Key Difference vs Regular LLM Prompts
 
 | Aspect | LLM | Agent |
 |--------|-----|-------|
@@ -10,6 +34,7 @@
 | **Lifetime** | One call | Multi-step (Reason → Act → Observe) |
 | **Failure impact** | Wrong answer | Wrong tool, infinite loops, unsafe actions |
 | **Evaluation** | Output quality | Trajectory quality (path, not just destination) |
+| **Tool exposure** | N/A | All visible vs deferred search |
 
 ---
 
@@ -57,31 +82,101 @@ You: "I'll connect you with a manager."
 
 ---
 
-## 🔧 Writing Tool Descriptions
+## 🔧 Writing Tool Descriptions (Critical for Discovery)
 
-Tool descriptions are **part of the prompt**. Agents read them to decide whether to use tools.
+Tool descriptions are **part of the prompt AND the search corpus**. Agents read them to:
+1. Decide whether to use a tool (when all visible)
+2. Find tools via search (when tool discovery enabled)
+
+**BM25 search indexes:** tool name + description + parameter info
 
 ```python
-# ❌ Bad: Too vague
+# ❌ Bad: Vague, no keywords
 """Search for documents."""
 
-# ✅ Good: Specific, includes when/when-not
+# ✅ Good: Specific, searchable, includes when/when-not
 """
-Search company knowledge base.
-USE when: Customer asks policy questions
-DON'T use when: Order ID provided (use search_orders)
-Input: Plain English question
-Output: Snippets or "No results"
+Search company knowledge base by keyword.
+
+WHEN TO USE: Customer asks policy questions, benefits inquiries
+WHEN NOT: Order lookup (use search_orders instead)
+
+Takes: Natural language question
+Returns: Document snippets or "No results found"
+
 Example: "What is your return policy?" → Returns policy docs
+Searchable terms: FAQ, knowledge, documentation, policy, help
 """
 ```
 
+**For Tool Search (Deferred Loading):**
+- Write descriptions with **user vocabulary** (capabilities, domains, verbs)
+- Add **synonyms** via `additional_search_text` (Azure Foundry)
+- Keep **tool names distinctive** (avoid similar names like `notify-send-user` and `notify-send-channel`)
+- **Pin core tools** that are always needed (not deferred)
+
 **Checklist:**
-- ✅ What it does (one-liner)
-- ✅ When to use (specific cases)
-- ✅ When NOT to use (edge cases)
+- ✅ One-liner: What it does
+- ✅ When to use: Specific cases
+- ✅ When NOT to use: Edge cases
 - ✅ Input/output format
-- ✅ Example call + result  
+- ✅ Example call + result
+- ✅ Searchable keywords (for discovery)
+
+---
+
+## 💡 System Prompt for Tool Discovery
+
+**When Tool Search is ENABLED** (deferred loading):
+
+```python
+instructions = """ROLE: Customer support agent using an AI Foundry toolbox.
+
+PROCESS:
+1. Understand what the customer needs
+2. SEARCH FOR TOOLS: Call tool_search("what you need") to find relevant tools
+3. Use discovered tools with call_tool(tool_name, args)
+4. Provide answer or escalate if needed
+
+TOOL SEARCH TIPS:
+- Describe capabilities in natural language: "Find order status", "Process refund"
+- If tool_search returns nothing, try rephrasing
+- Once discovered, tools stay available for the rest of this conversation
+
+EXAMPLES:
+  Customer: "Where's my order?"
+  You: Call tool_search("lookup order status")
+       → Returns [search_orders]
+       → Ask for order ID, then call search_orders
+
+  Customer: "I want a refund"
+  You: Call tool_search("process refund")
+       → Returns [escalate_to_manager]
+       → Explain process and escalate
+"""
+```
+
+**When Tool Search is DISABLED** (all tools visible):
+
+```python
+instructions = """ROLE: Customer support agent.
+
+TOOLS AVAILABLE:
+- search_orders: Find order status by ID (ORD-#####)
+- search_faq: Answer policy questions
+- escalate_to_manager: Handle refunds, exceptions
+
+PROCESS:
+1. Understand the issue
+2. Pick the right tool
+3. Provide answer
+
+TOOL SELECTION:
+- Use search_orders when customer provides order ID
+- Use search_faq for policies, benefits, shipping info
+- Use escalate_to_manager for refunds or policy exceptions
+"""
+```
 
 ---
 

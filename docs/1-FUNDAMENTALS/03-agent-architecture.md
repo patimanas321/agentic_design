@@ -58,7 +58,7 @@ MAF uses **Azure AI Foundry Memory Stores** to handle persistent, multi-user mem
 
 ---
 
-## 🛠️ Tool Design
+## 🛠️ Tool Design & Discovery
 
 Tools are how agents affect their world. Good tool design is essential:
 
@@ -69,14 +69,19 @@ Tools are how agents affect their world. Good tool design is essential:
 | **Composability** | Tools work together naturally. Can output from one tool pipe into another? | `get_weather()` → `recommend_clothing()` |
 | **Safety** | Tool access is controlled. Not every agent needs access to every system. | Restrict delete operations to admins only |
 
+**Tool Discovery** (for large toolboxes 15+ tools):
+- Use **Azure AI Foundry Toolbox** with Tool Search enabled
+- Model calls `tool_search("capability")` to find tools dynamically
+- Keeps prompt smaller, tokens saved, context cleaner
+- Requires well-written **tool descriptions** (the search corpus)
+
 **📚 For comprehensive tools guide**, including:
 - Local tools (Python functions)
 - MCP servers (Stdio, HTTP protocols)
 - FAST MCP (high-performance)
-- Tool types (Retrieval, Action, Validation, Integration)
+- Tool Discovery & Toolboxes (Azure AI Foundry)
 - Complete multi-tool architecture examples
 - Security and best practices
-- Decision table: When to use each tool type
 
 👉 **See [Module 1.7: Tools](./07-TOOLS.md)**
 

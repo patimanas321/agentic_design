@@ -143,10 +143,52 @@ agent = Agent(client=client, mcp_servers=[weather_mcp])
 
 ---
 
+## Tool Discovery & Toolboxes
+
+As your toolbox grows, exposing all tools upfront becomes expensive (tokens) and confusing (model struggles to pick the right tool).
+
+**Azure AI Foundry Toolbox** solves this with **Tool Search**:
+- One managed endpoint exposing all your tools
+- Model sees only: `tool_search` meta-tool + pinned core tools
+- Model calls: `tool_search("capability I need")` → Finds matching tools
+- Model then calls: `call_tool(tool_name, args)` to execute
+
+**When to enable Tool Search:**
+- ✅ Toolbox has 15+ tools
+- ✅ Tool definitions total >10K tokens
+- ✅ Accuracy is poor with all tools visible
+- ❌ Skip it for <10 tools (unnecessary latency)
+
+**Tool descriptions are the search corpus** (BM25 indexes name + description + parameters). Write descriptions with user vocabulary: capabilities, domains, verbs.
+
+```python
+# ✅ Good for search discovery
+@mcp.tool()
+def search_documentation(query: str) -> str:
+    """Search product documentation by keyword.
+    
+    Use when: Customer asks how to use product, needs setup guide
+    Not for: Billing questions (use search_billing)
+    
+    Args:
+        query: Search query (e.g., "how to integrate API")
+    
+    Returns:
+        Documentation snippets
+    
+    Searchable keywords: guide, tutorial, setup, howto, documentation
+    """
+    pass
+```
+
+**See [Module 1.8: Prompt Engineering](./08-PROMPT-ENGINEERING.md)** for system prompts when Tool Search is enabled.
+
+---
+
 ## Related
 
 - [Module 1.7a: Production-Ready MCP Servers](./07a-PRODUCTION-MCP.md) — Deep dive on Stdio & HTTP MCP servers
-- [Module 1.8: Prompt Engineering for Agents](./08-PROMPT-ENGINEERING.md) — Tool descriptions affect prompts
+- [Module 1.8: Prompt Engineering for Agents](./08-PROMPT-ENGINEERING.md) — Tool discovery & descriptions
 - [Module 1.9: Context Engineering for Agents](./09-CONTEXT-ENGINEERING.md) — Tool outputs enter context
 
 ---
