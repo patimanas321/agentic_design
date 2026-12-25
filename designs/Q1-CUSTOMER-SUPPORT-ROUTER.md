@@ -93,7 +93,7 @@ HYBRID   = Mix of both
 - **3 Workflows** (Executor-based DAGs): Deterministic, rule-based
 - **2 Agents** (LLM-based with tools): Reasoning-based decisions
 
-### Workflows (Executors-based DAGs)
+### Workflows
 
 | Workflow | Purpose | Executors |
 |----------|---------|-----------|
@@ -101,7 +101,7 @@ HYBRID   = Mix of both
 | **TICKET-ROUTING-DISPATCH** | Route classified ticket to team queue | Deterministic routing rules |
 | **RESPONSE-DELIVERY-NOTIFICATION** | Send response to customer | Deterministic delivery logic |
 
-### Agents (LLM-based with Tools)
+### Agents
 
 | Agent | Purpose | Tools |
 |-------|---------|-------|
