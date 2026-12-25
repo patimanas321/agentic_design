@@ -196,6 +196,162 @@ ReAct can be enhanced in several powerful ways:
 | **Memory Management** | Long-running agents benefit from summaries of past interactions to stay focused. |
 | **Human-in-the-Loop** | Agent can ask for human feedback instead of always choosing an action automatically. |
 
+### 1️⃣ Adding Reflection
+
+After a failed action, the agent pauses to reflect on what went wrong:
+
+```python
+async def reflected_react_agent(task: str) -> str:
+    """Agent that reflects on failures."""
+    agent = Agent(
+        client=client,
+        tools=[tool1, tool2],
+        instructions="""When an action fails:
+1. Observe the error/result
+2. REFLECT: Why did this fail? What assumption was wrong?
+3. Try a different approach
+4. Only give up after 3 different attempts""",
+    )
+    
+    response = await agent.run(task)
+    return response
+```
+
+**Benefits**:
+- ✅ Avoids repeating same mistake
+- ✅ Improves problem-solving on complex tasks
+- ✅ Makes debugging easier (can see agent's reasoning)
+
+---
+
+### 2️⃣ Tool Refinement (Sequential Tool Calling)
+
+Agent gathers information from multiple tools before deciding:
+
+```python
+async def refined_tool_agent(task: str) -> str:
+    """Agent that calls multiple tools sequentially."""
+    
+    def search_database(query: str) -> str:
+        """Search internal database."""
+        return f"Results for: {query}"
+    
+    def validate_data(data: str) -> bool:
+        """Validate found data."""
+        return len(data) > 0
+    
+    def enrich_result(data: str) -> str:
+        """Add additional context."""
+        return f"Enriched: {data}"
+    
+    tools = [
+        Tool(name="search", func=search_database),
+        Tool(name="validate", func=validate_data),
+        Tool(name="enrich", func=enrich_result),
+    ]
+    
+    agent = Agent(
+        client=client,
+        tools=tools,
+        instructions="""For complex queries:
+1. SEARCH the database for base information
+2. VALIDATE that results are reliable
+3. ENRICH with additional context
+4. Present complete answer""",
+    )
+    
+    return await agent.run(task)
+```
+
+**Benefits**:
+- ✅ More thorough information gathering
+- ✅ Higher quality decisions
+- ✅ Visible information pipeline
+
+---
+
+### 3️⃣ Memory Management
+
+Long-running agents maintain summaries to stay focused:
+
+```python
+async def memory_aware_agent(task: str, session_id: str) -> str:
+    """Agent with memory management."""
+    
+    # Retrieve summary of previous interactions
+    memory_summary = await get_memory_summary(session_id)
+    
+    agent = Agent(
+        client=client,
+        tools=tools,
+        instructions=f"""You are helping a user with {task}.
+        
+Previous Context (summarized):
+{memory_summary}
+
+Current Request: {task}
+
+Use previous context to avoid redundant work.
+If conversation is getting long, suggest summarizing progress.""",
+    )
+    
+    response = await agent.run(task)
+    
+    # Store key facts from this interaction
+    await store_memory(session_id, response)
+    
+    return response
+
+async def get_memory_summary(session_id: str) -> str:
+    """Get summary of previous conversation."""
+    # In practice, this would query a database
+    return "Previous: User asked about X, we found Y, user then asked about Z"
+
+async def store_memory(session_id: str, response: str) -> None:
+    """Store key facts from response."""
+    # In practice, extract key facts and store in database
+    pass
+```
+
+**Benefits**:
+- ✅ Agents don't repeat work
+- ✅ Longer conversations stay efficient
+- ✅ Maintains context across sessions
+
+---
+
+### 4️⃣ Human-in-the-Loop
+
+Agent can ask for human feedback instead of deciding alone:
+
+```python
+async def human_in_loop_agent(task: str) -> str:
+    """Agent that can ask for human feedback."""
+    
+    def ask_human(question: str) -> str:
+        """Ask human for input."""
+        # In practice, this would be a UI/API endpoint
+        print(f"Agent asks: {question}")
+        return input("Your response: ")
+    
+    agent = Agent(
+        client=client,
+        tools=[ask_human] + other_tools,
+        instructions="""For important decisions:
+1. Gather information with tools
+2. If you're less than 80% confident, ASK_HUMAN
+3. Wait for human feedback
+4. Proceed with their guidance""",
+    )
+    
+    return await agent.run(task)
+```
+
+**Benefits**:
+- ✅ High-stakes decisions involve humans
+- ✅ Agents can ask clarifying questions
+- ✅ Prevents autonomous mistakes
+
 ---
 
 ## ❌ Common Failure Modes
@@ -205,6 +361,37 @@ ReAct can be enhanced in several powerful ways:
 | **Infinite Loops** | Agent keeps taking same action without progress | Needs mechanism to recognize and try something different |
 | **Tool Misuse** | Agent doesn't understand tool's requirements | May call it incorrectly repeatedly |
 | **Hallucination Persistence** | Agent hallucinates info, tool returns "not found" | May keep trying variations of same wrong approach |
+
+### How to Prevent These
+
+```python
+async def robust_agent(task: str) -> str:
+    """Agent with failure protections."""
+    
+    agent = Agent(
+        client=client,
+        tools=tools,
+        instructions="""FAILURE PREVENTION:
+
+1. INFINITE LOOPS:
+   - Track what you've tried
+   - If 3 attempts fail, STOP and explain why
+   - Don't retry same exact tool call
+
+2. TOOL MISUSE:
+   - Read tool descriptions carefully
+   - Check required parameters
+   - If tool returns error, adjust parameters
+
+3. HALLUCINATION:
+   - Only claim facts supported by tool results
+   - If tool says "not found", accept it
+   - Don't invent alternative answers
+   - Ask for clarification instead""",
+    )
+    
+    return await agent.run(task)
+```
 
 ---
 
@@ -221,6 +408,8 @@ ReAct can be enhanced in several powerful ways:
 ✅ **Transparent by design** – Each step visible for debugging and trust-building
 
 ✅ **Foundation of modern agents** – Powers systems from code assistants to research tools
+
+✅ **Production-ready patterns** – Extend ReAct to handle real-world complexity
 
 ---
 
