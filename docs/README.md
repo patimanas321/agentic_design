@@ -254,7 +254,7 @@ Each module contains:
 👉 See: [4-INTERVIEW-DESIGN/DESIGN-Q1-CUSTOMER-SUPPORT.md](./4-INTERVIEW-DESIGN/DESIGN-Q1-CUSTOMER-SUPPORT.md)
 
 ### **Production Handbook (Scaling, Multi-Region, Cost)**
-👉 See: [DESIGN-HANDBOOK.md](./DESIGN-HANDBOOK.md)
+👉 See: [DESIGN-HANDBOOK.md](../DESIGN-HANDBOOK.md)
 
 ---
 
