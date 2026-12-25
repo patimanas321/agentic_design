@@ -69,6 +69,17 @@ Tools are how agents affect their world. Good tool design is essential:
 | **Composability** | Tools work together naturally. Can output from one tool pipe into another? | `get_weather()` → `recommend_clothing()` |
 | **Safety** | Tool access is controlled. Not every agent needs access to every system. | Restrict delete operations to admins only |
 
+**📚 For comprehensive tools guide**, including:
+- Local tools (Python functions)
+- MCP servers (Stdio, HTTP protocols)
+- FAST MCP (high-performance)
+- Tool types (Retrieval, Action, Validation, Integration)
+- Complete multi-tool architecture examples
+- Security and best practices
+- Decision table: When to use each tool type
+
+👉 **See [Module 1.7: Tools](./07-TOOLS.md)**
+
 > **Example**: Tool class with error handling and timeout:
 
 > **Example using Microsoft Agent Framework**:
