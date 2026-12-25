@@ -139,6 +139,162 @@ For enterprise use, consider:
 
 ---
 
+## 🏗️ Implementation Options: Azure AI Foundry Agent Types
+
+Azure AI Foundry supports **three different ways to build agents**, each with different levels of control and deployment speed.
+
+### 1. Prompt Agents (Declarative)
+
+**Definition**: Configuration-based agents. You define model + instructions + tools; Foundry runs it.
+
+**How you build it**:
+```python
+from azure.ai.projects.models import PromptAgentDefinition
+
+agent = client.agents.create_version(
+    agent_name="support-agent",
+    definition=PromptAgentDefinition(
+        model="gpt-5-mini",
+        instructions="ROLE: Customer support agent.\nPROCESS: ...",
+        tools=[toolbox],
+        tool_choice="auto"
+    )
+)
+```
+
+**What Foundry manages for you:**
+- Agent loop orchestration (Reason → Act → Observe)
+- Tool execution and error handling
+- Conversation state and sessions
+- Versioning and deployment
+
+**Best for:**
+- ✅ Customer support bots
+- ✅ Document review/extraction
+- ✅ Employee self-service
+- ✅ Simple orchestration (5-10 tool calls)
+- ✅ Teams focused on prompt engineering, not code
+
+**Deployment**: Minutes | **Code required**: No | **Complexity**: Low
+
+---
+
+### 2. Voice Prompt Agents (Declarative + Audio)
+
+**Definition**: Prompt agents optimized for real-time voice conversations.
+
+**How you build it**:
+```python
+from azure.ai.projects.models import VoiceAgentDefinition, VoiceConfig
+
+agent = client.agents.create_version(
+    agent_name="voice-support",
+    definition=VoiceAgentDefinition(
+        model="gpt-5-mini",
+        instructions="You are a voice assistant...",
+        voice_config=VoiceConfig(
+            audio_input_format="opus16",
+            audio_output_format="opus16",
+            greeting="Hello! How can I help?"
+        ),
+        tools=[...]
+    )
+)
+```
+
+**What Foundry manages for you:**
+- Real-time speech recognition (speech-to-text)
+- Turn-taking orchestration
+- Speech synthesis (text-to-speech)
+- Latency optimization
+- Voice Live integration
+
+**Best for:**
+- ✅ Phone-based customer service
+- ✅ Real-time voice conversations
+- ✅ Interactive IVR systems
+- ✅ Voice assistants
+- ✅ Audio-based support
+
+**Deployment**: Minutes | **Code required**: No | **Complexity**: Low
+
+---
+
+### 3. Hosted Agents (Code-Based)
+
+**Definition**: You bring your own code/framework; Foundry runs it as a managed service.
+
+**How you build it**:
+```python
+# Your code (agent_app.py)
+from agent_framework import Agent
+
+class MyAgent:
+    async def handle_message(self, message):
+        result = await self.agent.run(message)
+        return result
+
+# Package as .zip or Docker container
+# Deploy to Foundry
+```
+
+**What Foundry manages for you:**
+- Container orchestration & scaling
+- Managed REST endpoint
+- Identity (Entra ID)
+- Session-level state persistence
+- Monitoring & observability
+- Automatic scaling
+
+**You build:**
+- Agent logic
+- Framework choice (LangGraph, Semantic Kernel, Agent Framework, OpenAI SDK, Claude SDK, custom)
+- Tool orchestration details
+- Custom business logic
+
+**Best for:**
+- ✅ Complex, multi-step workflows
+- ✅ Long-running agents (minutes+)
+- ✅ Sophisticated branching logic
+- ✅ Existing framework investments
+- ✅ Domain-specific logic
+- ✅ Fraud investigation, security operations, approval workflows
+
+**Deployment**: Hours/Days | **Code required**: Yes | **Complexity**: High
+
+---
+
+### Comparison & Decision Matrix
+
+| Feature | Prompt Agent | Voice Prompt Agent | Hosted Agent |
+|---------|--------------|------------------|--------------|
+| **Definition** | Config-based | Config + audio optimized | Code-based |
+| **Time to deploy** | Minutes | Minutes | Hours/Days |
+| **Code required** | No | No | Yes |
+| **Custom logic** | Prompt-based only | Prompt-based only | Full code control |
+| **Real-time voice** | No | Yes | Possible (you build) |
+| **Long workflows** | Simple sequences | Simple sequences | Yes |
+| **Tool support** | Toolbox, MCP, native | Toolbox, MCP, native | Your orchestration |
+| **Best when** | Simple, quick | Voice channel needed | Complex logic needed |
+
+**Decision flow**:
+```
+Is it a simple use case?
+  NO  → Do you need custom code?
+        YES → Use Hosted Agent ✅
+        NO  → Consider Prompt Agent
+  YES → Do you need real-time voice?
+        YES → Use Voice Prompt Agent ✅
+        NO  → Use Prompt Agent ✅
+```
+
+**Foundry's recommendation** (from official docs):
+> "Prompt Agents cover far more enterprise use cases than many teams initially expect. The best projects tend to start simple, prove value, learn where the limitations are, and then introduce Hosted Agents only when runtime customization becomes a genuine requirement."
+
+**Strategy**: Start with Prompt Agent, migrate to Hosted Agent when you hit limitations.
+
+---
+
 ## 🎯 Key Takeaways
 
 ✅ **Architecture separates concerns** – Perception, Memory, Reasoning, Tools, Execution are distinct
