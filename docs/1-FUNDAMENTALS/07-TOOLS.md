@@ -565,6 +565,14 @@ http_server = HttpMcpServer(
 
 ---
 
-**Next**: Learn about [Memory Management](./06-MEMORY.md) — how agents remember past interactions.
+## 🔗 Related Modules
+
+- [Module 1.9: Context Engineering for Agents](./09-CONTEXT-ENGINEERING.md) — Tool outputs enter context (management, ordering, security)
+- [Module 1.8: Prompt Engineering for Agents](./08-PROMPT-ENGINEERING.md) — Tool descriptions affect prompt
+- [Module 1.6: Memory Management](./06-MEMORY.md) — Memory search is a tool
+
+---
+
+**Next**: Learn about [Context Engineering](./09-CONTEXT-ENGINEERING.md) — how tool outputs fit into the context window and how to manage them efficiently.
 
 **Official Docs**: [Azure AI Foundry Tools & MCP](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to)

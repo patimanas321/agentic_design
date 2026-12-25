@@ -534,6 +534,14 @@ Before deploying an agent, verify:
 
 ---
 
-**Next**: Learn about [Orchestration Patterns](./04-orchestration-patterns.md) — coordinating multiple agents and workflows.
+## 🔗 Related Modules
+
+- [Module 1.9: Context Engineering for Agents](./09-CONTEXT-ENGINEERING.md) — Design what agents see (retrieval, ordering, security)
+- [Module 1.6: Memory Management](./06-MEMORY.md) — Persistent context in production
+- [Module 1.7: Tools & MCP Servers](./07-TOOLS.md) — Tool descriptions are part of the prompt
+
+---
+
+**Next**: Learn about [Context Engineering](./09-CONTEXT-ENGINEERING.md) — designing what agents see and optimizing context windows.
 
 **Official Docs**: [Azure AI Foundry System Messages](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/system-message)

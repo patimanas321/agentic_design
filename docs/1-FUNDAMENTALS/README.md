@@ -26,6 +26,7 @@ This module covers the foundational concepts that every agent interview will tes
 | 6 | **Memory Management** | 🆕 Memory in MAF + Azure AI Foundry (3 types, examples, Foundry APIs) |
 | 7 | **Tools** | 🆕 Local tools, MCP servers, Stdio/HTTP protocols, FAST MCP |
 | 8 | **Prompt Engineering** | 🆕 Structuring prompts for agents, tool descriptions, testing |
+| 9 | **Context Engineering** | 🆕 What agents see (retrieval, ordering, token budgets, security) |
 
 ## 🎯 Learning Path
 
@@ -38,8 +39,9 @@ This module covers the foundational concepts that every agent interview will tes
 6. Read `06-memory-management.md` - 🆕 Memory systems (critical for production)
 7. Read `07-tools.md` - 🆕 Tools and MCP servers
 8. Read `08-prompt-engineering.md` - 🆕 Effective prompt design
+9. Read `09-context-engineering.md` - 🆕 Context design and optimization
 
-**Time**: 4-5 hours | **Difficulty**: Beginner to Intermediate
+**Time**: 5-6 hours | **Difficulty**: Beginner to Intermediate
 
 ## 🔑 Key Concepts You'll Master
 
@@ -51,6 +53,7 @@ This module covers the foundational concepts that every agent interview will tes
 ✅ **Tools and MCP** (Local tools, Stdio/HTTP protocols, FAST MCP)
 ✅ **Tool descriptions** (critical for agent behavior)
 ✅ **Prompt engineering for agents** (structure, testing, iteration)
+✅ **Context engineering** (what agents see, retrieval, security, optimization)
 ✅ Evaluation and feedback loops
 ✅ Single-agent vs multi-agent patterns
 ✅ Agent design anti-patterns
@@ -69,6 +72,9 @@ This module covers the foundational concepts that every agent interview will tes
 8. "What are MCP servers? When do you use them?" - See `07-tools.md` 🆕
 9. "How do you write effective agent prompts?" - See `08-prompt-engineering.md` 🆕
 10. "How do tool descriptions affect agent behavior?" - See `08-prompt-engineering.md` 🆕
+11. "What is context engineering? How is it different from prompt engineering?" - See `09-context-engineering.md` 🆕
+12. "How do you optimize context for long conversations?" - See `09-context-engineering.md` 🆕
+13. "How do you prevent prompt injection in agents?" - See `09-context-engineering.md` 🆕
 
 ## 💡 After This Module
 
