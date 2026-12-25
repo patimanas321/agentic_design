@@ -179,9 +179,19 @@ Here's what you need:
 ### Minimal Agent Loop (using Microsoft Agent Framework)
 
 ```python
+import asyncio
 from azure.identity import DefaultAzureCredential
-from agent_framework import Agent
+from agent_framework import Agent, Tool
 from agent_framework.openai import AzureOpenAIChatClient
+
+# Step 0: Define a local tool that the agent can use
+def calculate_sum(a: int, b: int) -> int:
+    """Add two numbers together."""
+    return a + b
+
+def get_weather(location: str) -> str:
+    """Get current weather for a location."""
+    return f"The weather in {location} is sunny and 72°F"
 
 async def main() -> None:
     # Step 1: Create an Azure OpenAI client
@@ -192,19 +202,35 @@ async def main() -> None:
         credential=DefaultAzureCredential(),
     )
     
-    # Step 2: Create an agent with the client
+    # Step 2: Create tools for the agent
+    # Tools = Capabilities the agent can use to interact with the world
+    tools = [
+        Tool(
+            name="calculate_sum",
+            description="Add two numbers together",
+            func=calculate_sum,
+        ),
+        Tool(
+            name="get_weather",
+            description="Get current weather for a location",
+            func=get_weather,
+        ),
+    ]
+    
+    # Step 3: Create an agent with the client and tools
     # Agent = The AI that reasons and decides what to do
     agent = Agent(
         client=client,
-        instructions="You are a helpful AI assistant. Perceive the problem, reason about it, and suggest actions.",
+        tools=tools,
+        instructions="You are a helpful AI assistant. Perceive the problem, reason about it, and suggest actions. Use available tools when needed.",
     )
     
-    # Step 3: Run the agent
+    # Step 4: Run the agent
     # The agent automatically handles the perception-reasoning-action loop
-    response = await agent.run("Your task or goal here")
+    response = await agent.run("What is 5 + 3? Also, what's the weather in New York?")
     
-    # Step 4: Access the agent's response
-    # agent.run() returns the agent's output
+    # Step 5: Access the agent's response
+    # agent.run() returns the agent's output after using tools
     print(f"Agent response: {response}")
 
 if __name__ == "__main__":
@@ -212,10 +238,16 @@ if __name__ == "__main__":
 ```
 
 **How this implements the agent loop**:
-1. 🧠 **Perception**: Initial message/state from user
-2. 🤔 **Reasoning**: Agent uses LLM to decide what to do
-3. ⚡ **Action**: Agent executes actions (thinks, writes code, etc.)
-4. 📚 **Learning**: Agent stores all conversation history
+1. 🧠 **Perception**: Initial message/state from user ("What is 5 + 3?...")
+2. 🤔 **Reasoning**: Agent uses LLM to decide which tools to use
+3. ⚡ **Action**: Agent calls `calculate_sum()` and `get_weather()` tools
+4. 📚 **Learning**: Agent stores all conversation history and tool results
+5. 📤 **Response**: Agent synthesizes results and responds to user
+
+**Key Additions**:
+- **Tools** (Step 0): The agent's "hands" to interact with the world
+- **Tool Registration** (Step 3): Telling the agent what tools are available
+- **Autonomous Tool Use** (Step 4): The agent decides which tools to use
 
 ---
 
