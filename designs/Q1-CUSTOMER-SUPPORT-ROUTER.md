@@ -13,7 +13,7 @@ Triage support tickets from email, chat and forms: answer simple FAQs, route the
 | Input channels? | Email, chat widget, support form |
 | Issue categories? | 15-20 |
 | Deterministic resolution? | Mixed: refund and feature (yes), bug (no), billing (mixed) |
-| Knowledge base? | 200+ FAQ articles covering ~60% of questions |
+| Knowledge base? | 200+ FAQ articles covering ~60% of questions, kept in SharePoint |
 | Cost of an error? | $50-200 |
 | Judgment calls? | Refund exceptions, escalations, complex bugs |
 | SLA? | FAQ immediate, routing < 5 min, escalation < 15 min |
@@ -38,6 +38,7 @@ Triage support tickets from email, chat and forms: answer simple FAQs, route the
 | **F5** | Route other tickets to the right team | ≥ 95% routing accuracy |
 | **F6** | Assess edge cases and recommend an action | ≥ 85% reviewer agreement |
 | **F7** | Auto-approve in-policy refunds up to $200; exceptions go to a human | 95%+ of qualifying refunds in < 2s |
+| **F8** | Keep FAQ search in step with SharePoint | Adds, edits and deletes searchable within 1 hour |
 
 ### Technical
 
@@ -190,7 +191,34 @@ It recommends only: it cannot pay or deny, and escalates any exception or doubt.
 
 **Both agents:** code fixes `customer_id`, so neither can read another customer's data.
 
-### 5.6 Model Cost (T4, T5)
+### 5.6 FAQ Document Processing Pipeline
+
+A managed Azure AI Search indexer keeps the FAQ index in step with SharePoint (F8). It is not a MAF workflow and needs no custom code.
+
+```mermaid
+flowchart TD
+    SP([SharePoint FAQ library]) --> READ["SharePoint indexer<br/>new, changed, deleted"]
+    READ --> SPLIT["Text Split skill<br/>chunking"]
+    SPLIT --> EMBED["Embedding skill<br/>text-embedding-3-small"]
+    EMBED --> INDEX([FAQ index])
+
+    classDef managed fill:#eeeeee,stroke:#616161,color:#000
+    class READ,SPLIT,EMBED managed
+```
+
+| Part | Setting |
+|------|---------|
+| **Source** | A dedicated library holding only published, customer-safe articles |
+| **Access** | `Sites.Selected` permission with a federated credential (no stored secret) |
+| **Schedule** | Every 30 minutes |
+| **Chunking** | About 2,000 characters with 200 overlap, to be tuned |
+| **Index fields** | `chunk_id`, `article_id`, `title`, `content`, `content_vector`, `url` |
+| **Query** | `search_faq` runs a vector search and returns the top 3 chunks with scores |
+
+- No semantic ranker to start: at $0.001 per query it would use the whole T4 budget.
+- Embedding cost is negligible: $0.02 per 1M tokens.
+
+### 5.7 Model Cost (T4, T5)
 
 `gpt-6-luna`: $0.10 per 1M input tokens, $0.50 per 1M output. Token counts are estimates.
 
@@ -216,6 +244,7 @@ graph TD
     SB --> ACA["Azure Container Apps<br/>MAF workers<br/>WF1, WF2, WF3, AG1, AG2"]
     ACA --> AOAI["Azure OpenAI<br/>gpt-6-luna"]
     ACA --> SEARCH["Azure AI Search<br/>FAQ index"]
+    SP["SharePoint<br/>FAQ library"] -->|indexer| SEARCH
     ACA --> DB["Azure Cosmos DB<br/>tickets and audit"]
     ACA --> PAY["CRM, order and<br/>payment APIs"]
     ACA --> OUT["Azure Communication Services<br/>email, chat API"]
@@ -253,7 +282,7 @@ Queues hold the peak, so no ticket is lost, but T3 is missed during it. Chat is 
 
 ### 6.4 Monitoring
 
-Alert on: accuracy below F2/F5, latency above T3, chat queue older than 60s, cost above $0.001 per ticket, refund spikes, any dead-lettered message.
+Alert on: accuracy below F2/F5, latency above T3, chat queue older than 60s, cost above $0.001 per ticket, refund spikes, any dead-lettered message, a failed or overdue indexer run.
 
 ---
 
@@ -266,4 +295,5 @@ Alert on: accuracy below F2/F5, latency above T3, chat queue older than 60s, cos
 | Changing AG1 for chat may affect classification | Re-test with labelled tickets |
 | Phase 2 chat has no safety checks, sizing or cost estimate yet | Design before shipping |
 | Token counts and ticket mix are estimates | Measure on real tickets |
+| SharePoint indexer does not work with Entra Conditional Access, and connects over public endpoints only | Check the tenant first; if blocked, build custom ingestion |
 | Peak duration is unknown | Confirm before paying for capacity |
