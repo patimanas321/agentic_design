@@ -2,7 +2,7 @@
 
 ## ✅ COVERED (with working examples)
 
-### Module 1: FUNDAMENTALS (5 files)
+### Module 1: FUNDAMENTALS (6 files)
 - **01-agent-fundamentals.md**
   - ✅ What are AI Agents
   - ✅ 5 Core Components (Perception, Memory, Reasoning, Action, Evaluation)
@@ -19,7 +19,6 @@
     - Memory Management (with code)
     - Human-in-the-Loop (with code)
   - ✅ Common Failure Modes with prevention strategies
-  - ✅ Why ReAct Works
 
 - **03-agent-architecture.md**
   - ✅ Agent Structure
@@ -36,6 +35,17 @@
   - ✅ Agent Safety
   - ✅ Error Handling
   - ✅ Metrics & Monitoring
+
+- **06-memory-management.md** 🆕
+  - ✅ Memory types (Working, User Profile, Procedural)
+  - ✅ Azure AI Foundry Memory Stores
+  - ✅ Creating memory stores with Foundry APIs
+  - ✅ Attaching Memory Search Tool to agents
+  - ✅ Multi-session memory continuity examples
+  - ✅ Direct memory management (CRUD operations)
+  - ✅ User isolation with {{$userId}} scope
+  - ✅ TTL and retention policies
+  - ✅ Privacy and security best practices
 
 ### Module 2: TRUSTWORTHINESS (1 file)
 - **06-building-trustworthy-agents.md**
@@ -81,7 +91,7 @@
 
 | Category | Count | Status |
 |----------|-------|--------|
-| Fundamental Concepts | 5 docs | ✅ Complete with examples |
+| Fundamental Concepts | 6 docs | ✅ Complete with examples (including Memory) |
 | Trustworthiness | 1 doc | ✅ Complete |
 | Multi-Agent | 3 docs | ✅ Complete |
 | EUREKA Framework | 4 docs | ✅ Complete |
@@ -89,7 +99,7 @@
 | Multimodal Systems | 3 docs | ✅ Complete |
 | Pipelines | 2 docs | ✅ Complete |
 | Applications | 2 docs | ✅ Complete |
-| **TOTAL** | **24 docs** | **✅ ALL COVERED** |
+| **TOTAL** | **25 docs** | **✅ ALL COVERED** |
 
 ---
 
@@ -103,6 +113,21 @@
 - ✅ Local tool creation and registration
 - ✅ Agent architecture patterns
 - ✅ Orchestration (Sequential, Parallel, Conditional)
+
+### Memory Management (NEW - Critical for Production) 🆕
+- ✅ Three types of memory (Working, User Profile, Procedural)
+- ✅ Azure AI Foundry Memory Stores (persistent, multi-tenant)
+- ✅ Creating and configuring memory stores
+- ✅ Automatic memory consolidation
+- ✅ Chat Summary (automatic conversation condensing)
+- ✅ User Profile (preferences and attributes)
+- ✅ Procedural Memory (learned patterns)
+- ✅ Memory Search Tool (agent access to memories)
+- ✅ Direct memory management (CRUD operations)
+- ✅ User isolation and privacy ({{$userId}} scope)
+- ✅ TTL and retention policies (auto-expiration)
+- ✅ Multi-session continuity
+- ✅ GDPR compliance (memory deletion)
 
 ### ReAct Loop (The Core Decision Pattern)
 - ✅ Basic loop (Thought → Action → Observation → Repeat)
@@ -181,6 +206,7 @@ All examples in this course adhere to:
 1. Start: 01-agent-fundamentals.md (What are agents?)
 2. Next: 02-react-loop.md (How agents decide)
 3. Then: 03-agent-architecture.md (How to structure them)
+4. Memory: 06-memory-management.md (How agents remember) 🆕
 
 ### For Intermediate
 4. 04-orchestration-patterns.md (Coordinating multiple operations)
