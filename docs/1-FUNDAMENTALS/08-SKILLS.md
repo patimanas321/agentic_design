@@ -2,11 +2,73 @@
 
 ## What Are Skills?
 
-**Skills** are reusable, versioned packages of behavioral guidance that decouple instructions from agent code. They follow the open **Agent Skills** specification (https://agentskills.io) and are stored centrally in Foundry.
+**Skills** are reusable, versioned packages of behavioral guidance that decouple instructions from agent code. They follow the open **Agent Skills** specification (https://agentskills.io) and are supported by both:
+- **Microsoft Agent Framework (MAF)** — for agentic apps using MAF SDKs
+- **Azure AI Foundry** — for hosted agents in Foundry platform
 
 A skill is fundamentally a folder containing:
 - `SKILL.md` - Required metadata + instructions
 - Supporting files (optional): scripts/, references/, assets/
+
+---
+
+## MAF Skills vs. Foundry Skills: Key Differences
+
+While both platforms implement the same **Agent Skills specification**, they differ in deployment and integration:
+
+| Aspect | MAF (Agent Framework) | Azure AI Foundry |
+|--------|----------------------|------------------|
+| **Where Skills Live** | Local filesystem or Git repo | Foundry platform (serverless) |
+| **Discovery Model** | File-based (filesystem paths) or class-based (NuGet/PyPI packages) | Portal UI or SDK calls |
+| **Context Efficiency** | Progressive disclosure: advertise (~100 tokens) → load on demand (~500-5000 tokens) | Same progressive disclosure model |
+| **Skill Activation** | SkillsProvider via context providers | Prompt Agent definition |
+| **Skill Sources** | File-based, Code-defined, Class-based, MCP-based | Reference from Prompt Agent |
+| **Script Execution** | Executed within agent's runtime (sandboxed) | Limited support, primarily for validation |
+| **Distribution** | NuGet packages (C#) or PyPI packages (Python) | Foundry marketplace/governance |
+| **Best For** | Local/on-prem agents, rapid iteration, teams sharing code | Hosted agents, enterprise governance, 100+ agents |
+| **Example Flow** | Load skills from `./skills/` → instantiate provider → add to agent context | Reference skill by name+version → agent loads from Foundry platform |
+
+### MAF Skills Example
+
+```python
+# MAF: File-based skills discovery
+from pathlib import Path
+from agent_framework import SkillsProvider, create_harness_agent
+
+agent = create_harness_agent(
+    client=client,
+    agent_instructions="Use skills to handle customer support.",
+    skills_paths=Path("./skills"),  # Discovers all SKILL.md files
+    auto_approval_rules=[SkillsProvider.read_only_tools_auto_approval_rule],
+)
+
+session = agent.create_session()
+result = await agent.run("Customer wants a refund", session=session)
+# Agent loads skill from ./skills/escalation-policy/SKILL.md on demand
+```
+
+### Foundry Skills Example
+
+```python
+# Foundry: Skills referenced by name and version
+from azure.ai.projects import AIProjectClient
+from azure.ai.projects.models import SkillReference
+
+client = AIProjectClient.from_connection_string(...)
+
+agent = client.agents.create(
+    name="support-agent-v2",
+    model="gpt-4",
+    instructions="You are a customer support agent.",
+    skills=[
+        SkillReference(name="escalation-policy", version="2.1.0"),
+        SkillReference(name="gdpr-compliance", version="1.0.0"),
+    ]
+)
+# Skills are stored in Foundry; agent references by name+version
+```
+
+---
 
 ### Skills vs. Tools: Core Distinction
 
@@ -146,6 +208,50 @@ description: Support escalation procedures, approval thresholds, and documentati
 | `metadata` | No | Arbitrary key-value pairs | `author: "support-team"` |
 | `allowed-tools` | No | Pre-approved tools (experimental) | `query-database run-script` |
 
+---
+
+## Progressive Disclosure: Context Efficiency
+
+Both MAF and Foundry implement **progressive disclosure** — agents load only the skill detail they need, when they need it. This keeps the context window lean:
+
+```
+Stage 1: Advertise (~100 tokens per skill)
+┌─────────────────────────────────────────┐
+│ Agent sees: skill names + descriptions  │
+│ in system prompt at startup              │
+└──────────────┬──────────────────────────┘
+               │ (task matches skill domain)
+               ▼
+Stage 2: Load (500-5,000 tokens)
+┌─────────────────────────────────────────┐
+│ Agent calls: load_skill or retrieves     │
+│ SKILL.md file → full instructions injected
+└──────────────┬──────────────────────────┘
+               │ (need more detail)
+               ▼
+Stage 3: Read Resources (variable)
+┌─────────────────────────────────────────┐
+│ Agent calls: read_skill_resource         │
+│ Fetches references/, templates/, FAQs    │
+│ only when explicitly needed              │
+└──────────────┬──────────────────────────┘
+               │ (need executable code)
+               ▼
+Stage 4: Run Scripts (MAF only)
+┌─────────────────────────────────────────┐
+│ Agent calls: run_skill_script            │
+│ Executes validation/processing code      │
+│ (not supported in Foundry Prompt Agents) │
+└─────────────────────────────────────────┘
+```
+
+**Example**:
+- 10 skills registered → ~1,000 tokens overhead at startup
+- Task requires 3 skills → ~5,000 tokens for full SKILL.md content
+- vs. injecting all skills upfront → ~50,000 tokens wasted!
+
+---
+
 ### Real Example: Complete SKILL.md
 
 ```markdown
@@ -242,7 +348,81 @@ Escalate immediately when ANY of these conditions apply:
 
 ---
 
-## Three Ways to Use Skills in Foundry
+## Deployment Models: MAF vs. Foundry
+
+Both platforms support skills, but they differ in how skills are deployed and discovered. Here's a comparison of deployment models:
+
+### MAF: File-Based & Class-Based Skills
+
+**How MAF Discovers Skills**:
+1. **File-based**: Filesystem paths containing SKILL.md directories
+2. **Code-defined**: Inline skills defined in `InlineSkill` class
+3. **Class-based**: Packaged as NuGet (.NET) or PyPI (Python) packages
+4. **MCP-based**: Skills exposed via MCP servers
+
+**MAF Deployment Example**:
+
+```python
+# File-based discovery (most common)
+from pathlib import Path
+from agent_framework import SkillsProvider, create_harness_agent
+
+agent = create_harness_agent(
+    client=client,
+    agent_instructions="Use skills to handle customer support.",
+    skills_paths=Path("./skills"),  # Agent discovers all SKILL.md files
+    auto_approval_rules=[SkillsProvider.read_only_tools_auto_approval_rule],
+)
+
+session = agent.create_session()
+result = await agent.run("Customer wants a refund", session=session)
+
+# Agent workflow:
+# 1. Loads all skills from ./skills/ at startup
+# 2. Advertises skill names (~100 tokens each)
+# 3. When task matches a skill, calls load_skill tool
+# 4. SKILL.md injected into context
+# 5. If skill has resources, calls read_skill_resource
+# 6. If skill has scripts, calls run_skill_script (agent approves)
+```
+
+**Class-Based Skills (MAF)**:
+
+```python
+# Package skills as reusable Python classes
+from agent_framework.skills import ClassSkill
+
+class EscalationPolicySkill(ClassSkill):
+    @property
+    def name(self) -> str:
+        return "escalation-policy"
+    
+    @property
+    def description(self) -> str:
+        return "Escalation procedures for support tickets"
+    
+    @property
+    def instructions(self) -> str:
+        return """
+        [Full SKILL.md content here]
+        When refund > $500, escalate to manager.
+        """
+
+# Distribute as PyPI package
+# pip install my-company-escalation-skill
+
+# Consumer code
+from my_company.skills import EscalationPolicySkill
+
+agent = create_harness_agent(
+    client=client,
+    skills_sources=[ClassSkillsSource([EscalationPolicySkill()])],
+)
+```
+
+---
+
+### Foundry: Reference-Based Skills (Three Modes)
 
 Foundry supports three distinct modes for deploying skills based on your use case.
 
