@@ -2,11 +2,11 @@
 
 **Complete learning path for mastering AI agent system design interviews.**
 
-**4 focused modules covering foundations, production, coordination, and 10 real design problems.**
+**3 core modules + Interview design solutions covering foundations, production, coordination, and 10 real design problems.**
 
 ---
 
-## 🎯 Four Core Modules
+## 🎯 Curriculum Structure
 
 ### **1-FOUNDATIONS** ⭐⭐⭐
 Core concepts required for any AI agent interview.
@@ -52,29 +52,43 @@ Building systems where multiple agents collaborate and coordinate.
 
 ---
 
-### **4-INTERVIEW-PREP** ⭐⭐⭐⭐ (NEW!)
+### **INTERVIEW-DESIGN-QUESTIONS.md** 📋
 Master the **10 agent design problems** asked by top tech companies.
 
 **Real questions from**:
 - Atlassian, Google, Meta, OpenAI, Anthropic
 - Stripe, Shopify, Intercom, Fidelity, Thomson Reuters
 
-**10 Design Questions**:
-1. Customer Support Agent (Atlassian, Intercom)
-2. Document Processing (Thomson Reuters)
-3. Code Review (GitHub, GitLab)
-4. Multi-Agent Collaboration (OpenAI, Anthropic)
-5. Financial Advisory (Fidelity, Morgan Stanley)
-6. Search/Retrieval (Google, Atlassian)
-7. Copilot/Knowledge Worker (Microsoft, Google)
-8. Autonomous Testing (Datadog, Sauce Labs)
-9. Data Analysis (Databricks, Snowflake)
-10. Help Desk (Under Armour, Microsoft)
+**Covers**:
+- Overview of all 10 questions
+- 8-phase design framework (applies to all)
+- Difficulty levels and key concepts
+- Recommended learning order
 
-👉 **For interview prep and practical design**
-📖 [Enter Module 4](./4-INTERVIEW-PREP/README.md)
+👉 **Read after Module 1-3**
+📖 [Read Overview](./INTERVIEW-DESIGN-QUESTIONS.md)
 
-**What you'll learn**: How to design any agent in 60 minutes using the 8-phase framework
+---
+
+### **agent-designs/** 🎨
+Complete solutions for all 10 agent design problems.
+
+**Current solutions**:
+- Q1: Customer Support Agent (Complete, 20KB)
+
+**Coming soon**:
+- Q2: Document Processing
+- Q3: Code Review
+- Q4: Multi-Agent Collaboration
+- Q5: Financial Advisory
+- Q6: Search & Retrieval
+- Q7: Copilot / Knowledge Worker
+- Q8: Autonomous Testing
+- Q9: Data Analysis
+- Q10: Help Desk (Practice)
+
+👉 **For complete design walkthroughs**
+📖 [Enter Agent Designs](./agent-designs/README.md)
 
 ---
 
@@ -93,11 +107,10 @@ Master the **10 agent design problems** asked by top tech companies.
 - [ ] Understand orchestration, coordination, state
 
 ### **Week 4: Interview Prep**
-- [ ] Module 4: Interview Prep
-- [ ] Read overview (20 min)
+- [ ] Read INTERVIEW-DESIGN-QUESTIONS.md overview
 - [ ] Study Q1 Customer Support completely (90 min)
 - [ ] Practice Q10 Help Desk on paper (60 min)
-- [ ] Review Q2-Q9 as you prepare
+- [ ] Review Q2-Q9 diagrams
 
 ---
 
@@ -108,7 +121,7 @@ Master the **10 agent design problems** asked by top tech companies.
 | **1** | Foundations | 11 | Architecture, ReAct, tools, memory, orchestration | 8-10 hours |
 | **2** | Production | 3 | Safety, guardrails, oversight, production | 2.5-3 hours |
 | **3** | Coordination | 3 | Orchestration, coordination, state management | 2-3 hours |
-| **4** | Interview Prep | 11 | 10 real design problems + complete Q1 walkthrough | 10+ hours |
+| **Designs** | Solutions | 10+ | Complete walkthrough of real design problems | 10+ hours |
 
 **Total curriculum**: ~600 minutes (10 hours) of focused learning
 
@@ -121,8 +134,9 @@ Before your interview, verify:
 - [ ] Read all of Module 1 (understand foundations)
 - [ ] Read all of Module 2 (know production requirements)
 - [ ] Read all of Module 3 (understand coordination)
-- [ ] Study Module 4 framework and Q1 completely
-- [ ] Practice Q10 (Help Desk) on paper
+- [ ] Study INTERVIEW-DESIGN-QUESTIONS.md framework
+- [ ] Read Q1 Customer Support completely
+- [ ] Practice Q10 Help Desk on paper
 - [ ] Be able to sketch architecture in 15 minutes
 - [ ] Know how to define tools (specific parameters)
 - [ ] Understand 4-layer safety (input → policy → output → action)
@@ -167,7 +181,7 @@ Before your interview, verify:
 
 ---
 
-## 🔥 After You Master These 4 Modules
+## 🔥 After You Master This Curriculum
 
 You'll be able to:
 
@@ -203,7 +217,8 @@ You'll be able to:
 1. [Module 1](./1-FOUNDATIONS/README.md) → Foundation (3-4 hours)
 2. [Module 2](./2-PRODUCTION/README.md) → Production safety (1-2 hours)
 3. [Module 3](./3-COORDINATION/README.md) → Coordination (1-2 hours)
-4. [Module 4](./4-INTERVIEW-PREP/README.md) → 10 Real questions (3-4 hours)
+4. [INTERVIEW-DESIGN-QUESTIONS.md](./INTERVIEW-DESIGN-QUESTIONS.md) → Framework (1 hour)
+5. [agent-designs/](./agent-designs/) → Study Q1, Practice Q10 (3-4 hours)
 
 ---
 
@@ -234,10 +249,13 @@ Each module contains:
 👉 See: [2-PRODUCTION/06a-safety-and-guardrails.md](./2-PRODUCTION/06a-safety-and-guardrails.md)
 
 ### **Interview Questions Overview**
-👉 See: [4-INTERVIEW-PREP/INTERVIEW-DESIGN-QUESTIONS.md](./4-INTERVIEW-PREP/INTERVIEW-DESIGN-QUESTIONS.md)
+👉 See: [INTERVIEW-DESIGN-QUESTIONS.md](./INTERVIEW-DESIGN-QUESTIONS.md)
 
 ### **Complete Q1 Walkthrough (Customer Support)**
-👉 See: [4-INTERVIEW-PREP/DESIGN-Q1-CUSTOMER-SUPPORT.md](./4-INTERVIEW-PREP/DESIGN-Q1-CUSTOMER-SUPPORT.md)
+👉 See: [agent-designs/DESIGN-Q1-CUSTOMER-SUPPORT.md](./agent-designs/DESIGN-Q1-CUSTOMER-SUPPORT.md)
+
+### **All Design Solutions**
+👉 See: [agent-designs/](./agent-designs/)
 
 ### **Production Handbook (Scaling, Multi-Region, Cost)**
 👉 See: [../DESIGN-HANDBOOK.md](../DESIGN-HANDBOOK.md)
@@ -246,7 +264,9 @@ Each module contains:
 
 ## 📊 Content Summary
 
-- **4 core modules** (Foundations, Production, Coordination, Interview Prep)
+- **3 core modules** (Foundations, Production, Coordination)
+- **1 framework overview** (Interview Design Questions)
+- **1 solutions folder** (Agent Designs)
 - **25+ markdown files** covering all concepts
 - **~400 KB** of focused documentation
 - **100+ working code examples**
