@@ -93,7 +93,7 @@ The prompt you give an agent shapes its entire behavior — not just outputs, bu
 
 **Key differences**:
 - With agents, the prompt controls a **multi-step loop** (Reason → Act → Observe)
-- **Tool descriptions are part of the prompt** — they guide tool selection
+- **Tool descriptions guide tool selection** — they're exposed in the tool schema the model sees
 - Failures compound across steps — a wrong tool choice leads to wrong results
 - Evaluation includes **trajectory quality**, not just final output
 

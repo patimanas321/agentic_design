@@ -1,6 +1,6 @@
 # Module 1.8: Prompt Engineering for Agents
 
-> **Prompt engineering for agents is different from prompting regular LLMs.** The prompt controls the entire decision-making loop: which tools to use, when to use them, and how to recover from failures. **Tool descriptions ARE part of the prompt**—they guide tool selection.
+> **Prompt engineering for agents is different from prompting regular LLMs.** The prompt controls the entire decision-making loop: which tools to use, when to use them, and how to recover from failures. **Tool descriptions guide tool selection**—they're exposed to the model in the tool schema.
 
 ---
 
@@ -84,7 +84,7 @@ You: "I'll connect you with a manager."
 
 ## 🔧 Writing Tool Descriptions (Critical for Discovery)
 
-Tool descriptions are **part of the prompt AND the search corpus**. Agents read them to:
+Tool descriptions guide tool selection. Agents read them to:
 1. Decide whether to use a tool (when all visible)
 2. Find tools via search (when tool discovery enabled)
 
