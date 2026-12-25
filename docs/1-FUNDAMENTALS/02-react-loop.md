@@ -131,6 +131,49 @@ if __name__ == "__main__":
 
 ---
 
+## 🤔 Is ReAct Automatic or Do We Need to Set It Up?
+
+**The Answer: It depends on the framework.**
+
+### How MAF Handles ReAct (Implicit/Automatic)
+
+In **Microsoft Agent Framework**, when you create an agent with tools, ReAct happens **automatically**:
+
+```python
+agent = Agent(
+    client=client,
+    tools=[weather_api],  # Just pass tools
+    instructions="...",
+)
+
+response = await agent.run("Find weather in New York")
+# ✅ ReAct loop happens automatically
+# ✅ Agent reasons, calls tools, observes, repeats
+# ✅ No special "enable ReAct" flag needed
+```
+
+The LLM naturally implements ReAct behavior when given:
+- 🧠 Clear instructions (the reasoning substrate)
+- 🔧 Available tools (the action substrate)
+- 💬 Conversation history (the observation substrate)
+
+### Framework Comparison
+
+| Framework | ReAct Behavior | Setup Required |
+|---|---|---|
+| **MAF (Microsoft Agent Framework)** | Implicit/Automatic | None - just add tools |
+| **Claude API (Anthropic)** | Implicit/Automatic | None - use `tool_use` extension |
+| **OpenAI API** | Requires explicit config | Must set `tool_choice="auto"` |
+| **LangChain** | No default | Must create `ReActAgent` class |
+| **AutoGen** | Configurable per agent type | Depends on agent configuration |
+| **CrewAI** | Task-based, not pure ReAct | Different orchestration model |
+
+### Key Insight
+
+> Modern large language models (GPT-4, Claude, etc.) are trained on reasoning patterns that naturally lean towards ReAct-like behavior. **Frameworks that expose this naturally (MAF, Claude API) don't require additional setup.** Other frameworks may require explicit ReAct chains or custom orchestration.
+
+---
+
 ## ⚡ Why ReAct Works
 
 | Aspect | Benefit |
