@@ -19,43 +19,93 @@
 
 ### Part A: Workflow vs Agent Decision (5 min)
 
-**Decision Tree**:
+**Clear Definition**:
+
+| Aspect | WORKFLOW | HYBRID | AGENT |
+|--------|----------|--------|-------|
+| **Paths Known?** | ✅ All paths predetermined | ✅ Main paths known, details vary | ❌ Paths emerge from input |
+| **Decision Logic** | If-then rules | Rules + limited reasoning | Full reasoning required |
+| **Tool Calls** | Defined sequence | Defined per branch, then flexible within | Emergent order & selection |
+| **State Space** | Small (< 10 states) | Medium (10-50 states) | Large (100+ possible states) |
+| **Recovery** | Restart at step N | Restart at branch point | Requires checkpoint/reasoning review |
+| **Cost** | Lowest | Medium | Highest (more API calls) |
+| **Example** | "If refund requested → check eligibility → process" | "If refund → workflow; If complaint → agent handles" | "Analyze ticket → decide strategy → execute flexibly" |
+
+---
+
+**Decision Framework** (use in order):
+
+```
+Question 1: Can you enumerate ALL possible execution paths?
+  ↓ YES: Use WORKFLOW
+  ↓ NO:  Go to Question 2
+
+Question 2: Can you describe the solution as "If condition → do steps A, B, C"?
+  ↓ YES: Use WORKFLOW
+  ↓ NO:  Go to Question 3
+
+Question 3: Does the system need to handle novel/edge cases it wasn't explicitly programmed for?
+  ↓ YES: Use AGENT (or HYBRID if most paths are known)
+  ↓ NO:  Use WORKFLOW (you're just missing edge cases; add them as new paths)
+
+Question 4: Will the system make different decisions for the same input based on context?
+  ↓ YES: Use AGENT (requires reasoning)
+  ↓ NO:  Use WORKFLOW (deterministic)
+
+Question 5: Is 60% of the work routing/branching and 40% problem-solving per branch?
+  ↓ YES: Use HYBRID (workflow does routing, agent handles complexity per category)
+  ↓ NO (mostly solving): Use AGENT
+```
+
+---
+
+**Decision Tree Visual**:
 
 ```mermaid
 graph TD
-    Q1{"Can ALL execution paths<br/>be predetermined?"}
+    Start["System Requirements"] --> Q1{"Can enumerate<br/>ALL paths?"}
     
-    Q1 -->|YES| Workflow["⚙️ USE WORKFLOW<br/>Deterministic paths<br/>Rules-based routing<br/>Known state transitions"]
+    Q1 -->|YES| Workflow["✅ WORKFLOW<br/>─────────<br/>• If-then rules<br/>• Deterministic<br/>• Low cost<br/>Examples:<br/>Payment processing,<br/>Data validation,<br/>Known workflows"]
     
-    Q1 -->|NO| Q2{"Do you need<br/>complex reasoning?"}
+    Q1 -->|NO| Q2{"Is 60% routing<br/>+ 40% solving?"}
     
-    Q2 -->|No| Workflow2["⚙️ USE WORKFLOW<br/>Simple routing"]
+    Q2 -->|YES| Hybrid["✅ HYBRID<br/>─────────<br/>• Workflow backbone<br/>• Agent inside branches<br/>• Best of both<br/>Examples:<br/>Customer Support,<br/>Help Desk,<br/>Ticket Triage"]
     
-    Q2 -->|Yes| Q3{"Do you have<br/>100+ possible paths?"}
+    Q2 -->|NO| Q3{"System needs<br/>novel solutions?"}
     
-    Q3 -->|No| Hybrid["🔄 HYBRID<br/>Workflow routes<br/>Agent resolves<br/>Best of both worlds"]
+    Q3 -->|YES| Agent["✅ AGENT<br/>─────────<br/>• Full reasoning<br/>• Flexible paths<br/>• Higher cost<br/>Examples:<br/>Code Review,<br/>Data Analysis,<br/>Research"]
     
-    Q3 -->|Yes| Agent["🧠 USE AGENT<br/>Reasoning required<br/>Paths emerge from input<br/>Flexible problem-solving"]
+    Q3 -->|NO| Workflow
     
-    style Workflow fill:#c8e6c9
-    style Workflow2 fill:#c8e6c9
-    style Agent fill:#bbdefb
-    style Hybrid fill:#ffe0b2
+    style Workflow fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
+    style Hybrid fill:#ffe0b2,stroke:#ef6c00,stroke-width:2px
+    style Agent fill:#bbdefb,stroke:#1565c0,stroke-width:2px
+    style Start fill:#f5f5f5
 ```
 
-**Examples**:
+---
 
-```mermaid
-graph LR
-    A["Customer Support<br/>Ticket"] -->|Workflow| B["Route to:<br/>Refund vs Support<br/>vs Shipping"]
-    
-    C["Complex Problem<br/>Resolution"] -->|Agent| D["Analyze situation<br/>Plan approach<br/>Execute steps"]
-    
-    E["Ticket Routing<br/>+ Resolution"] -->|Hybrid| F["Workflow routes<br/>Agent resolves<br/>within category"]
-    
-    style A fill:#e3f2fd
-    style C fill:#e3f2fd
-    style E fill:#e3f2fd
+**Real Example: Customer Support Router**
+
+```
+Q1: Can enumerate ALL paths?
+  NO (customers ask unexpected things)
+  
+Q2: Is 60% routing + 40% solving?
+  YES (most work = classify ticket → route to team)
+       (solving = handle FAQ or escalation decision)
+  
+Decision: HYBRID ✅
+  
+Architecture:
+  WORKFLOW backbone:
+    1. Classify ticket intent (workflow decision point)
+    2. Route to category (workflow branch)
+  
+  AGENT inside each category:
+    - For "FAQ" branch: Agent decides if FAQ answer is sufficient
+    - For "Technical" branch: Agent decides escalation level
+    - For "Billing" branch: Agent decides if refund eligible
 ```
 
 ### Part B: Core System Components (10 min)
