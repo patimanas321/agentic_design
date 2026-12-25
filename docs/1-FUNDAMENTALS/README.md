@@ -41,7 +41,7 @@ This module covers the foundational concepts that every agent interview will tes
 
 ✅ Agent definition and components
 ✅ Perception → Reasoning → Action cycle
-✅ **Memory systems** (Working, User Profile, Procedural Memory)
+✅ **Azure AI Foundry Memory Types** (Chat Summary, User Profile, Procedural Memory)
 ✅ **Azure AI Foundry Memory Stores** (persistent, per-user isolated)
 ✅ **Memory Search Tool** (how agents use memories)
 ✅ Tool usage and execution

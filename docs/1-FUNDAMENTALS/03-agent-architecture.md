@@ -24,14 +24,13 @@ A production-ready agent typically consists of these major components:
 
 ## 💾 Memory Management
 
-**Overview**: Agents need multiple memory types to maintain context and learn from past interactions:
+**Overview**: Azure AI Foundry provides **three automated memory types** that agents use to personalize interactions and maintain continuity:
 
-| Memory Type | Purpose |
-|---|---|
-| **Working Memory** | Current conversation and immediate context |
-| **Episodic Memory** | Past interactions and historical events |
-| **Semantic Memory** | Domain knowledge and facts |
-| **Procedural Memory** | Learned patterns and successful solutions |
+| Memory Type | Purpose | Automatic? |
+|---|---|---|
+| **Chat Summary** | Condensed conversation history for context | ✅ Yes |
+| **User Profile** | Extracted preferences, attributes, interaction patterns | ✅ Yes |
+| **Procedural Memory** | Learned patterns from successful interactions | ✅ Yes |
 
 MAF uses **Azure AI Foundry Memory Stores** to handle persistent, multi-user memory with automatic consolidation, semantic search, and TTL-based expiration.
 
@@ -46,7 +45,8 @@ MAF uses **Azure AI Foundry Memory Stores** to handle persistent, multi-user mem
 > # Agent automatically recalls: "User is beginner, prefers Python"
 > ```
 
-**📚 For detailed memory implementation**, including:
+**📚 For detailed implementation**, including:
+- How Foundry creates and manages each memory type
 - Creating memory stores with Foundry APIs
 - Setting up automatic consolidation
 - Multi-user isolation with {{$userId}}
