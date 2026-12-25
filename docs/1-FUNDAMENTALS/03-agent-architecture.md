@@ -109,7 +109,7 @@ The prompt you give an agent shapes its entire behavior — not just outputs, bu
 - MAF-specific patterns and settings
 - Production examples with working code
 
-👉 **See [Module 1.8: Prompt Engineering for Agents](./08-PROMPT-ENGINEERING.md)**
+👉 **See [Module 1.10: Prompt Engineering for Agents](./10-PROMPT-ENGINEERING.md)**
 
 ---
 

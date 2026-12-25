@@ -1,4 +1,4 @@
-# Module 1.9: Context Engineering for Agents
+# Module 1.11: Context Engineering for Agents
 
 > **Context engineering = deciding what information the agent sees at each step.** It's broader than prompt engineering: it covers system instructions, tools, retrieved data, memory, history, and tool outputs. Research shows: a focused 300-token context can outperform an unfocused 113K-token one.
 
@@ -431,7 +431,7 @@ Related past interactions:
 
 ## 🔗 Related Modules
 
-- [Module 1.8: Prompt Engineering for Agents](./08-PROMPT-ENGINEERING.md) — Write clear instructions
+- [Module 1.10: Prompt Engineering for Agents](./10-PROMPT-ENGINEERING.md) — Write clear instructions
 - [Module 1.6: Memory Management](./06-MEMORY.md) — Persistent context storage
 - [Module 1.7: Tools & MCP Servers](./07-TOOLS.md) — Tool outputs enter context
 

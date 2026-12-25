@@ -184,7 +184,221 @@ CONSTRAINTS:
 
 ---
 
-## Enforcement: Prompt Alone Is Not Enough
+## Using Skills in Prompts: Reusable Behavioral Guidance
+
+**Skills** (covered in [Module 1.8: Skills](./08-SKILLS.md)) are a powerful way to decouple reusable behavioral guidance from task-specific prompt text.
+
+### How Skills Enhance Prompts
+
+| Approach | Prompt Engineering Only | With Skills |
+|----------|------------------------|------------|
+| **Where rules live** | Hardcoded in prompt | Centralized SKILL.md files |
+| **Reuse across agents** | Copy-paste (duplicated) | Reference by name + version |
+| **Update a rule** | Edit 50+ agent definitions | Update 1 SKILL.md file |
+| **Versioning** | Implicit (no history) | Explicit semantic versions |
+| **Testing** | Manual per agent | Test skill, deploy once |
+
+### Three Patterns: Integrating Skills Into Prompts
+
+#### Pattern 1: Reference Skills in CONSTRAINTS
+
+Instead of hardcoding compliance rules:
+
+```python
+# ❌ Without Skills (duplicated across all agents)
+instructions = """
+CONSTRAINTS:
+- Never promise refunds without manager approval
+- For GDPR data requests, escalate to legal
+- Always cite sources
+- Acknowledge within 2 hours
+"""
+
+# ✅ With Skills (centralized, versioned)
+instructions = """
+CONSTRAINTS:
+Follow these skills:
+- escalation-policy v2.1.0: Approval thresholds and SLA management
+- gdpr-compliance v1.0.0: Data handling and privacy requirements
+- citation-standards v1.0.0: Source attribution best practices
+- response-time-sla v1.0.0: Acknowledgment and resolution timelines
+"""
+```
+
+#### Pattern 2: Reference Skills in TOOL POLICY
+
+Skills can guide which tools to use and when:
+
+```python
+# ✅ With Skills
+instructions = """
+TOOL POLICY:
+- search_orders: Use when customer has order ID [per customer-support-escalation v2.1.0]
+- check_billing: For invoice questions [per gdpr-compliance v1.0.0: redact sensitive data]
+- escalate_to_manager: When refund > $500 [per escalation-policy v2.1.0]
+"""
+```
+
+#### Pattern 3: Reference Skills in PROCESS
+
+Skills standardize multi-step workflows:
+
+```python
+# ✅ With Skills
+instructions = """
+PROCESS:
+1. Listen to customer [follow tone-empathetic v1.0.0: be warm and understanding]
+2. Search for context [use search_orders, then check_billing]
+3. Provide solution [follow response-time-sla v1.0.0: respond within SLA window]
+4. Escalate if needed [follow escalation-policy v2.1.0: approval thresholds]
+5. Document interaction [follow gdpr-compliance v1.0.0: redact sensitive data]
+"""
+```
+
+### Complete Example: Before & After
+
+**Before (duplicated rules):**
+
+```python
+# Agent 1
+instructions_saas = """
+ROLE: SaaS support agent
+GOAL: Resolve issues quickly
+
+PROCESS:
+1. Listen to customer
+2. Search order/billing
+3. Provide solution or escalate
+
+CONSTRAINTS:
+- Refunds > $500 need manager approval
+- Never promise guarantees without escalation
+- Document all interactions
+- Handle GDPR requests carefully
+- Acknowledge within 2 hours
+- Always cite sources
+
+TOOL POLICY:
+- search_orders: Use when order ID provided
+- check_billing: For payment questions
+- escalate_to_manager: For refunds, policy exceptions
+"""
+
+# Agent 2
+instructions_mobile = """
+ROLE: Mobile support agent
+GOAL: Resolve issues quickly
+
+PROCESS:
+1. Listen to customer
+2. Search order/billing
+3. Provide solution or escalate
+
+CONSTRAINTS:
+- Refunds > $500 need manager approval  [DUPLICATED]
+- Never promise guarantees without escalation  [DUPLICATED]
+- Document all interactions  [DUPLICATED]
+- Handle GDPR requests carefully  [DUPLICATED]
+- Acknowledge within 2 hours  [DUPLICATED]
+- Always cite sources  [DUPLICATED]
+
+TOOL POLICY:
+- search_orders: Use when order ID provided
+- check_billing: For payment questions
+- escalate_to_manager: For refunds, policy exceptions
+"""
+# ... repeated for 50+ agents!
+```
+
+**After (with Skills):**
+
+```python
+# Agent 1
+instructions_saas = """
+ROLE: SaaS support agent
+GOAL: Resolve issues quickly
+
+PROCESS:
+1. Listen to customer [follow tone-empathetic v1.0.0]
+2. Search order/billing [use search_orders, then check_billing]
+3. Provide solution or escalate [follow escalation-policy v2.1.0]
+
+SKILLS TO FOLLOW:
+- escalation-policy v2.1.0
+- gdpr-compliance v1.0.0
+- citation-standards v1.0.0
+- response-time-sla v1.0.0
+- tone-empathetic v1.0.0
+
+TOOL POLICY:
+- search_orders: Use when order ID provided [per escalation-policy v2.1.0]
+- check_billing: For payment questions [per gdpr-compliance v1.0.0]
+- escalate_to_manager: For refunds, policy exceptions [per escalation-policy v2.1.0]
+"""
+
+# Agent 2 (mobile) - SAME SKILLS!
+instructions_mobile = """
+ROLE: Mobile support agent
+GOAL: Resolve issues quickly
+
+PROCESS:
+1. Listen to customer [follow tone-empathetic v1.0.0]
+2. Search order/billing [use search_orders, then check_billing]
+3. Provide solution or escalate [follow escalation-policy v2.1.0]
+
+SKILLS TO FOLLOW:
+- escalation-policy v2.1.0  [Same versions!]
+- gdpr-compliance v1.0.0
+- citation-standards v1.0.0
+- response-time-sla v1.0.0
+- tone-empathetic v1.0.0
+
+TOOL POLICY: [Identical to SaaS agent]
+...
+"""
+
+# Update escalation policy once: escalation-policy v2.1.0 → v2.2.0
+# ALL agents automatically use v2.2.0 on next session
+```
+
+### When to Use Skills vs Hardcode
+
+**Use Skills when:**
+- ✅ Rules apply to 2+ agents
+- ✅ Rules change occasionally (versioning helps)
+- ✅ Compliance/governance requires audit trail
+- ✅ Domain experts manage rules (not engineers)
+- ✅ You want consistent behavior across teams
+
+**Hardcode in prompt when:**
+- ✅ Rule is task-specific (not reusable)
+- ✅ Single agent only
+- ✅ Prototype/MVP phase
+- ✅ Rule changes rarely or never
+
+### Integration with Prompt Structure
+
+Skills work seamlessly with the 7-section template:
+
+```
+1. ROLE & GOAL       → Task-specific
+2. CONTEXT           → Task-specific
+3. PROCESS           → Reference skills for behavioral patterns
+4. TOOL POLICY       → Reference skills for tool usage patterns
+5. CONSTRAINTS       → Reference skills (most of these move here)
+6. OUTPUT FORMAT     → Task-specific
+7. EXAMPLES          → Task-specific, may reference skills
+```
+
+**📚 For complete Skills guide**, including:
+- Creating and versioning SKILL.md files
+- Three deployment modes (Reference, Toolbox, Direct Injection)
+- Real examples (50+ agent scenario)
+- Best practices and governance
+
+👉 **See [Module 1.8: Skills](./08-SKILLS.md)**
+
+---
 
 The prompt *guides* agent behavior, but **safety must be enforced in code**:
 
@@ -230,12 +444,13 @@ async def run_agent(user_input):
 
 ## 🔗 Related Modules
 
+- [Module 1.8: Skills](./08-SKILLS.md) — Reusable behavioral guidance (complements prompts)
 - [Module 1.7: Tools & Tool Search](./07-TOOLS.md) — How to build and discover tools
-- [Module 1.9: Context Engineering](./09-CONTEXT-ENGINEERING.md) — Design what agents see
+- [Module 1.11: Context Engineering](./11-CONTEXT-ENGINEERING.md) — Design what agents see
 - [Module 1.6: Memory Management](./06-MEMORY.md) — Persistent context for agents
 
 ---
 
-**Next**: Learn about [Context Engineering](./09-CONTEXT-ENGINEERING.md) — how to design what information agents have access to.
+**Next**: Learn about [Context Engineering](./11-CONTEXT-ENGINEERING.md) — how to design what information agents have access to.
 
 **Official Docs**: [Azure AI Foundry System Messages](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/system-message)
