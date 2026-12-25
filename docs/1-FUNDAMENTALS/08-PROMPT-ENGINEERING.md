@@ -6,23 +6,27 @@
 
 ## Key Concept: Tool Discovery
 
-With many tools available, agents often use **Tool Discovery** instead of seeing all tools upfront:
+**For production systems, always enable Tool Search.**
 
-| Approach | Use Case | Trade-off |
+With many tools available, agents must discover them dynamically. This is the **recommended scalable pattern**:
+
+| Approach | Use Case | Recommendation |
 |----------|----------|-----------|
-| **All tools visible** | <10 tools | Simple, but costs context tokens |
-| **Tool Search enabled** | 10-15+ tools | Search step adds latency, saves tokens |
+| **All tools visible** | <10 tools | Only for simple prototypes |
+| **Tool Search enabled** | 10+ tools | ✅ **Production standard** |
 
-**Tool Search** (Azure AI Foundry, Anthropic, OpenAI):
+**Tool Search** (Azure AI Foundry Toolbox):
 - Agent sees only: `tool_search` meta-tool + pinned core tools
 - Agent calls: `tool_search("capability I need")` → Returns matching tools
 - Agent then calls: `call_tool(tool_name, args)` to execute
 
-**When to enable Tool Search:**
-- ✅ Toolbox has 15+ tools
-- ✅ Tool definitions total >10K tokens
-- ✅ Accuracy is poor with all tools visible
-- ❌ Skip it for <10 tools (unnecessary latency)
+**Why use Tool Search in production:**
+- ✅ Scales to 50+ tools without overwhelming the model
+- ✅ Saves tokens (only needed tools shown in context)
+- ✅ Faster prompt caching (smaller initial context)
+- ✅ Easier to evolve toolset (add/remove tools without redeploy)
+- ✅ Cleaner agent reasoning (not distracted by unused tools)
+- ✅ Better accuracy (model focuses on relevant tools)
 
 ---
 

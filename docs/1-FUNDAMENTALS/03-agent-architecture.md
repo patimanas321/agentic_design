@@ -69,19 +69,22 @@ Tools are how agents affect their world. Good tool design is essential:
 | **Composability** | Tools work together naturally. Can output from one tool pipe into another? | `get_weather()` → `recommend_clothing()` |
 | **Safety** | Tool access is controlled. Not every agent needs access to every system. | Restrict delete operations to admins only |
 
-**Tool Discovery** (for large toolboxes 15+ tools):
-- Use **Azure AI Foundry Toolbox** with Tool Search enabled
-- Model calls `tool_search("capability")` to find tools dynamically
-- Keeps prompt smaller, tokens saved, context cleaner
-- Requires well-written **tool descriptions** (the search corpus)
+**Production Architecture (Recommended):**
+
+For scalable systems, always use **Azure AI Foundry Toolbox with Tool Search enabled**:
+- Central managed endpoint for all tools
+- Tool Search (BM25) enables model to find tools dynamically
+- Scales to 50+ tools without token overhead
+- Versioning, governance, audit built-in
+- Credentials and RBAC centralized
+- Easy to add/update tools without redeploy
 
 **📚 For comprehensive tools guide**, including:
-- Local tools (Python functions)
-- MCP servers (Stdio, HTTP protocols)
-- FAST MCP (high-performance)
-- Tool Discovery & Toolboxes (Azure AI Foundry)
+- Local tools (Python functions) — prototyping only
+- Traditional MCP servers (Stdio, HTTP)
+- **Production: Azure AI Foundry Toolboxes + Tool Search** (recommended)
+- Tool descriptions for discoverability
 - Complete multi-tool architecture examples
-- Security and best practices
 
 👉 **See [Module 1.7: Tools](./07-TOOLS.md)**
 
