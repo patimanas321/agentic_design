@@ -142,29 +142,44 @@ agent = Agent(client=client, mcp_servers=[weather_mcp])
 
 ---
 
-## Best Practices
+## When to Use Each Approach
 
-**1. Tool descriptions** (agent reads these)
+| Scenario | Best Choice |
+|----------|-----------|
+| Simple Python function, single agent | **Local Tools** |
+| Shared across multiple agents | **FAST MCP** |
+| Tools need high availability/scaling | **FAST MCP** |
+| Local scripts/utilities, low latency | **MCP Stdio** |
+| Prototyping or testing | **Local Tools** |
+
+---
+
+## Essential Tool Patterns
+
+**Always include full docstrings with parameter descriptions:**
 ```python
-@server.tool()
-def send_email(to: str, subject: str, body: str) -> bool:
-    """Send an email to recipient."""
+@mcp.tool()
+def search_issues(query: str, limit: int = 10) -> str:
+    """Search for issues matching a query.
+    
+    Args:
+        query: Search text (supports AND, OR, NOT)
+        limit: Max results to return (1-100)
+    
+    Returns:
+        JSON array of matching issues
+    """
     pass
 ```
 
-**2. Type hints always**
+**Always add type hints and validate inputs:**
 ```python
-def process_order(order_id: int) -> bool:
-    return True
-```
-
-**3. Error handling**
-```python
-@server.tool()
-def send_email(to: str) -> dict:
-    if "@" not in to:
-        return {"success": False, "error": "Invalid email"}
-    return {"success": True}
+@mcp.tool()
+def calculate_tax(base_price: float) -> float:
+    """Calculate sales tax."""
+    if base_price < 0:
+        raise ValueError("Price must be positive")
+    return base_price * 0.1
 ```
 
 ---
