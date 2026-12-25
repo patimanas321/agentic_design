@@ -24,6 +24,8 @@ This module covers the foundational concepts that every agent interview will tes
 | 4 | **Orchestration Patterns** | Coordinating single and multiple agents |
 | 5 | **Design Strategies** | Patterns, challenges, anti-patterns, best practices |
 | 6 | **Memory Management** | 🆕 Memory in MAF + Azure AI Foundry (3 types, examples, Foundry APIs) |
+| 7 | **Tools** | 🆕 Local tools, MCP servers, Stdio/HTTP protocols, FAST MCP |
+| 8 | **Prompt Engineering** | 🆕 Structuring prompts for agents, tool descriptions, testing |
 
 ## 🎯 Learning Path
 
@@ -34,8 +36,10 @@ This module covers the foundational concepts that every agent interview will tes
 4. Read `04-orchestration-patterns.md` - How to structure systems
 5. Read `05-design-strategies.md` - Patterns and best practices
 6. Read `06-memory-management.md` - 🆕 Memory systems (critical for production)
+7. Read `07-tools.md` - 🆕 Tools and MCP servers
+8. Read `08-prompt-engineering.md` - 🆕 Effective prompt design
 
-**Time**: 2.5-3.5 hours | **Difficulty**: Beginner to Intermediate
+**Time**: 4-5 hours | **Difficulty**: Beginner to Intermediate
 
 ## 🔑 Key Concepts You'll Master
 
@@ -44,7 +48,9 @@ This module covers the foundational concepts that every agent interview will tes
 ✅ **Azure AI Foundry Memory Types** (Chat Summary, User Profile, Procedural Memory)
 ✅ **Azure AI Foundry Memory Stores** (persistent, per-user isolated)
 ✅ **Memory Search Tool** (how agents use memories)
-✅ Tool usage and execution
+✅ **Tools and MCP** (Local tools, Stdio/HTTP protocols, FAST MCP)
+✅ **Tool descriptions** (critical for agent behavior)
+✅ **Prompt engineering for agents** (structure, testing, iteration)
 ✅ Evaluation and feedback loops
 ✅ Single-agent vs multi-agent patterns
 ✅ Agent design anti-patterns
@@ -60,6 +66,9 @@ This module covers the foundational concepts that every agent interview will tes
 5. "What patterns do you use?" - See `05-design-strategies.md`
 6. "How does memory work in production agents?" - See `06-memory-management.md` 🆕
 7. "How do you handle multi-user memory isolation?" - See `06-memory-management.md` 🆕
+8. "What are MCP servers? When do you use them?" - See `07-tools.md` 🆕
+9. "How do you write effective agent prompts?" - See `08-prompt-engineering.md` 🆕
+10. "How do tool descriptions affect agent behavior?" - See `08-prompt-engineering.md` 🆕
 
 ## 💡 After This Module
 

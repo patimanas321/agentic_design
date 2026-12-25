@@ -84,21 +84,24 @@ Tools are how agents affect their world. Good tool design is essential:
 
 ## 📝 Prompt Engineering for Agents
 
-The prompt you give an agent shapes its behavior. Key elements:
+The prompt you give an agent shapes its entire behavior — not just outputs, but tool selection, error recovery, and decision-making. This is fundamentally different from prompting regular LLMs.
 
-| Element | Purpose | Example |
-|---|---|---|
-| **Goal Definition** | Clearly state what success looks like | "Find three alternatives for..." vs "Look for things about..." |
-| **Tool Instructions** | Explain when and how to use each tool | "Use search_api to find current information" |
-| **Constraints** | Set limitations and boundaries | "Up to 5 API calls" or "Do not access personal data" |
-| **Output Format** | Specify exactly how results should be presented | Structured JSON output easier to process |
+**Key differences**:
+- With agents, the prompt controls a **multi-step loop** (Reason → Act → Observe)
+- **Tool descriptions are part of the prompt** — they guide tool selection
+- Failures compound across steps — a wrong tool choice leads to wrong results
+- Evaluation includes **trajectory quality**, not just final output
 
-**Key principles**:
-- Think step by step before each action
-- Use tools only when necessary
-- Provide clear reasoning for choices
-- Report progress and results
-- Focus on accuracy and efficiency
+**📚 For comprehensive prompt engineering guide**, including:
+- Prompt structure template (Role, Process, Constraints, Examples)
+- Writing effective tool descriptions
+- Techniques: Chain-of-Thought, Few-shot, Constraint specification
+- Testing and iteration strategies
+- Common pitfalls and fixes
+- MAF-specific patterns and settings
+- Production examples with working code
+
+👉 **See [Module 1.8: Prompt Engineering for Agents](./08-PROMPT-ENGINEERING.md)**
 
 ---
 
