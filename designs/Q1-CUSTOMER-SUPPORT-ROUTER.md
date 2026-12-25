@@ -54,37 +54,6 @@
 
 ---
 
-## 4. The Plan: Workflow vs Agent vs Hybrid
-
-### Decision Framework
-
-For each requirement, determine: **Is this deterministic (WORKFLOW) or requires judgment (AGENT)?**
-
-```
-WORKFLOW = Same steps always, deterministic, rule-based
-AGENT    = Judgment needed, flexible, context-dependent
-HYBRID   = Mix of both
-```
-
-### Per-Requirement Decision
-
-| Req | Type | Decision | Why |
-|-----|------|----------|-----|
-| **F1: Parse** | Functional | ✅ WORKFLOW | Mechanical input extraction, same process always |
-| **F2: Classify** | Functional | ✅ WORKFLOW | Predefined 15-20 categories, rule-based routing |
-| **F3: FAQ Match** | Functional | ✅ AGENT | Requires judgment: "Is 85% confidence sufficient?" |
-| **F4: Auto-resolve** | Functional | ✅ AGENT | Requires judgment: "Should we auto-close or escalate?" |
-| **F5: Route** | Functional | ✅ WORKFLOW | Once category determined, routing is deterministic |
-| **F6: Edge cases** | Functional | ✅ AGENT | Refund disputes, escalations need reasoning |
-| **F7: Auto-refund <$200** | Functional | ✅ AGENT | Requires judgment: "Is refund within policy? Customer history?" |
-| **T1: Audit** | Technical | ✅ BOTH | Workflow logs steps, Agent logs reasoning |
-| **T2: Security** | Technical | ✅ BOTH | Workflow validates input, Agent validates output |
-| **T3: SLA** | Technical | 🏗️ HLD | Infrastructure scaling, caching (not arch decision) |
-| **T4: Cost/ticket** | Technical | ✅ BOTH | Use cheap model (GPT-4o Mini) for all |
-| **T5: Cost/session** | Technical | 📊 MONITORING | Track multi-ticket sessions, not a constraint |
-
----
-
 ## 4. The Plan: Workflows & Agents
 
 ### Component Architecture
