@@ -81,23 +81,7 @@ T3, T4 and T6 cut across all of these and are covered in the LLD cost section an
 
 ## 5. LLD: Low-Level Design
 
-### 5.1 How the Workflows Connect
-
-Each workflow is a MAF graph built with `WorkflowBuilder`. Each one is wrapped in a `WorkflowExecutor` and chained as a sub-workflow. The parent graph is only wiring and holds no business logic.
-
-```python
-def build_pipeline():
-    wf1 = WorkflowExecutor(build_wf1(), id="WF1")
-    wf2 = WorkflowExecutor(build_wf2(), id="WF2")
-    wf3 = WorkflowExecutor(build_wf3(), id="WF3", allow_direct_output=True)
-    return WorkflowBuilder(start_executor=wf1).add_edge(wf1, wf2).add_edge(wf2, wf3).build()
-```
-
-**Build a new pipeline for every ticket**, so no executor or agent state is shared between customers.
-
-The wiring in this document was checked with stub executors on `agent-framework-core` 1.29.0. Agent behavior, latency and accuracy are not yet tested.
-
-### 5.2 WF1 - TICKET-PARSING-EXTRACTION
+### 5.1 WF1 - TICKET-PARSING-EXTRACTION
 
 ```mermaid
 graph LR
@@ -113,7 +97,7 @@ graph LR
 
 Guardrails: low classification confidence, or input that cannot be parsed, goes to the `standard` route so a human sees it.
 
-### 5.3 WF2 - TICKET-ROUTING-DISPATCH
+### 5.2 WF2 - TICKET-ROUTING-DISPATCH
 
 ```mermaid
 graph TD
@@ -169,7 +153,7 @@ A verified sender means an authenticated chat or form session, or an email that 
 
 The relevance threshold is tuned on labelled tickets. The model's own confidence score is not used to gate anything.
 
-### 5.4 WF3 - RESPONSE-DELIVERY-NOTIFICATION
+### 5.3 WF3 - RESPONSE-DELIVERY-NOTIFICATION
 
 ```mermaid
 graph LR
@@ -183,7 +167,7 @@ graph LR
 
 Failed runs never reach `audit_executor`, so traces and the dead-letter queue cover them (6.4).
 
-### 5.5 AG1 - FAQ-MATCHING-RESOLVER
+### 5.4 AG1 - FAQ-MATCHING-RESOLVER
 
 | Tool | Returns |
 |------|---------|
@@ -194,7 +178,7 @@ Failed runs never reach `audit_executor`, so traces and the dead-letter queue co
 
 **Instructions**: Answer only from retrieved articles. If they do not fully answer the question, say so.
 
-### 5.6 AG2 - REFUND-ESCALATION-JUDGE
+### 5.5 AG2 - REFUND-ESCALATION-JUDGE
 
 | Tool | Returns |
 |------|---------|
@@ -207,7 +191,7 @@ Failed runs never reach `audit_executor`, so traces and the dead-letter queue co
 
 **Both agents**: tools are read-only, and code fixes `customer_id` from the ticket. The model cannot ask for another customer's data, even if the ticket text tells it to.
 
-### 5.7 Data Passed Between Nodes
+### 5.6 Data Passed Between Nodes
 
 ```json
 {
@@ -227,7 +211,7 @@ Failed runs never reach `audit_executor`, so traces and the dead-letter queue co
 }
 ```
 
-### 5.8 Model Cost (T4, T5)
+### 5.7 Model Cost (T4, T5)
 
 `gpt-6-luna`, Global Standard, East US 2: **$0.10 per 1M input tokens, $0.50 per 1M output** (Azure Retail Prices API, December 2026). GPT-4o mini is not used because it retires in April 2027.
 
