@@ -87,11 +87,15 @@ T3, T4 and T6 cut across all of these and are covered in the LLD cost section an
 Turns a raw email, chat message or form into one clean ticket, identifies the customer and classifies the request, so WF2 knows where to send it.
 
 ```mermaid
-graph LR
-    A[Raw input] --> B[parse_executor] --> C["classify_executor<br/>runs AG1"] --> D[ClassifiedTicket]
+flowchart TD
+    IN([Email / Chat / Form]) --> PARSE["parse_executor<br/>+ CRM lookup"]
+    PARSE -->|Ticket| CLASSIFY["AG1 - CUSTOMER-SUPPORT<br/>classify_executor<br/>+ classification skill"]
+    CLASSIFY --> OUT([ClassifiedTicket])
 
-    classDef agent fill:#bbdefb,stroke:#1565c0
-    class C agent
+    classDef agent fill:#bbdefb,stroke:#1565c0,color:#000
+    classDef exec fill:#c8e6c9,stroke:#2e7d32,color:#000
+    class CLASSIFY agent
+    class PARSE exec
 ```
 
 | Executor | Input | Output | Logic |
