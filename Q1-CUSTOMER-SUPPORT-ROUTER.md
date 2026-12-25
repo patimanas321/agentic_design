@@ -40,6 +40,7 @@
 | **F4** | Auto-resolve FAQ matches without human | 20-30% auto-resolution rate |
 | **F5** | Route non-FAQ tickets to correct team queue | ≥ 95% routing accuracy |
 | **F6** | Make judgment calls on edge cases | ≥ 85% reviewer agreement on reasoning |
+| **F7** | Auto-approve refunds up to $200 within policy | 95%+ of qualifying <$200 refunds approved in < 2s |
 
 ### Technical Requirements
 
@@ -48,7 +49,8 @@
 | **T1** | Complete audit trail for every decision | 100% decisions logged with reasoning |
 | **T2** | Prevent spam, XSS, PII leakage | Zero security breaches in audit |
 | **T3** | Meet response SLA targets | P99 latency < 2s FAQ, < 60s routing |
-| **T4** | Keep API costs low | ≤ $0.001 per ticket |
+| **T4** | Keep API costs low per ticket | ≤ $0.001 per ticket |
+| **T5** | Track cost per customer session | Average session cost (multi-ticket) ≤ $0.005 |
 
 ---
 
@@ -74,10 +76,12 @@ HYBRID   = Mix of both
 | **F4: Auto-resolve** | Functional | ✅ AGENT | Requires judgment: "Should we auto-close or escalate?" |
 | **F5: Route** | Functional | ✅ WORKFLOW | Once category determined, routing is deterministic |
 | **F6: Edge cases** | Functional | ✅ AGENT | Refund disputes, escalations need reasoning |
+| **F7: Auto-refund <$200** | Functional | ✅ AGENT | Requires judgment: "Is refund within policy? Customer history?" |
 | **T1: Audit** | Technical | ✅ BOTH | Workflow logs steps, Agent logs reasoning |
 | **T2: Security** | Technical | ✅ BOTH | Workflow validates input, Agent validates output |
 | **T3: SLA** | Technical | 🏗️ HLD | Infrastructure scaling, caching (not arch decision) |
-| **T4: Cost** | Technical | ✅ BOTH | Use cheap model (GPT-4o Mini) for all |
+| **T4: Cost/ticket** | Technical | ✅ BOTH | Use cheap model (GPT-4o Mini) for all |
+| **T5: Cost/session** | Technical | 📊 MONITORING | Track multi-ticket sessions, not a constraint |
 
 ### Architecture Consequence
 
