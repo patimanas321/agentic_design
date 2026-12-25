@@ -1,773 +1,386 @@
-# The Agent Design Handbook
+# Agent Design Handbook
 
-**Your winning approach guide for designing production-ready AI agent systems.**
-
-This handbook covers everything you need to know beyond the 10 interview questions: scaling, multi-region deployment, cost optimization, monitoring, and operational excellence.
+**Production patterns for designing and scaling agent systems.**
 
 ---
 
-## 🎯 Part 1: Winning Approach Framework
+## Architecture Patterns
 
-The **8-Phase Interview Framework** gets you hired. This section gets you deployed.
-
-### Phase 0: Pre-Design (Ask These Questions First)
-
-Before you start designing anything, understand the **business context**:
-
-#### Business Requirements
-```
-1. What problem does this solve?
-   → Cost savings? Time savings? New capability?
-   → Example: "Support team handles 1000 tickets/day, 40 mins average"
-
-2. What's the business metric?
-   → Resolution time? Customer satisfaction? Cost per interaction?
-   → Example: "Target: reduce to 10 mins, 90% first-contact resolution"
-
-3. What's the success threshold?
-   → When do we consider this "working"?
-   → Example: "4.5+ stars, < $0.50 per interaction cost"
-
-4. What's acceptable failure rate?
-   → For some domains, 0% is non-negotiable
-   → For others, 5% with human review is OK
-   → Example: "< 1% policy violations, escalate high-risk"
-
-5. Who pays for failures?
-   → User experience? Customer? Company?
-   → This determines how much to invest in safety
-   → Example: "Wrong refund = company pays, so guardrails are critical"
-```
-
-#### Technical Requirements
-```
-6. Scale: QPS and concurrency
-   → What's peak load?
-   → Example: "100 QPS peak, 500 concurrent users"
-
-7. Latency budget
-   → Real-time (< 1s)? Background (< 1 min)? Async (< 1 hour)?
-   → Example: "Chat must respond in < 2 seconds"
-
-8. Data sources and APIs
-   → What systems exist?
-   → How fresh must data be?
-   → Example: "Order DB (real-time), inventory (hourly), payment API (3rd party)"
-
-9. Compliance and governance
-   → Regulated industry? Data residency? Audit requirements?
-   → Example: "Financial data must stay in-region, complete audit trail"
-
-10. Cost budget
-    → How much can we spend per interaction?
-    → Example: "< $0.50 per customer interaction (tokens, infrastructure)"
-```
-
----
-
-## 🏗️ Part 2: Architecture for Scale
-
-### Single Region (Starting Point)
-
-For < 100 QPS, single-region deployment:
+### Single Region (< 100 QPS)
 
 ```
-┌─────────────────────────────────────────────────┐
-│                 CLIENT (Web/Mobile)             │
-└──────────────────┬──────────────────────────────┘
-                   │
-┌──────────────────▼──────────────────────────────┐
-│          Azure API Management                   │
-│  • Rate limiting (per user, per API key)       │
-│  • Authentication (Azure AD)                    │
-│  • Request logging                              │
-└──────────────────┬──────────────────────────────┘
-                   │
-┌──────────────────▼──────────────────────────────┐
-│      Agent Service (Container)                  │
-│  • Runs the MAF agent                          │
-│  • Stateless (easy to scale)                   │
-│  • Runs in Azure Container Instances           │
-└──────────────────┬──────────────────────────────┘
-                   │
-        ┌──────────┴──────────┐
-        ↓                     ↓
-   ┌─────────────┐    ┌──────────────────┐
-   │ Session DB  │    │ Tools/APIs       │
-   │ (Cosmos DB) │    │ • Order API      │
-   │ Per-user    │    │ • Policy svc     │
-   │ state       │    │ • Payment API    │
-   └─────────────┘    └──────────────────┘
-        │
-        ↓
-   ┌──────────────────────┐
-   │  Monitoring          │
-   │ • Application        │
-   │   Insights           │
-   │ • Alerts             │
-   │ • Dashboards         │
-   └──────────────────────┘
+Client → API Gateway → Agent Service → Tools/APIs
+                      ↓
+                   Session DB
+                      ↓
+                   Monitoring
 ```
 
-**Single-Region Characteristics**:
-- ✅ Simple to deploy and manage
+**Components**:
+- API Gateway: Rate limiting, auth, logging
+- Agent Service: Stateless container
+- Session DB: Per-user conversation state
+- Monitoring: Logs, metrics, alerts
+
+**Trade-offs**:
+- ✅ Simple to deploy
 - ✅ Low latency for one region
-- ✅ Easier compliance (data stays local)
-- ❌ No disaster recovery
 - ❌ Single point of failure
-- ❌ Can't serve multiple regions well
+- ❌ No disaster recovery
 
 ---
 
-### Multi-Region Deployment (Production Scale)
-
-For > 1000 QPS or multi-region requirements:
+### Multi-Region (> 500 QPS)
 
 ```
-┌──────────────────────────────────────────────────────────┐
-│                 Global Load Balancer (Azure Front Door)  │
-│  • Route based on geography (US, EU, APAC)              │
-│  • Health checks (failover in seconds)                  │
-│  • DDoS protection                                       │
-└──────────┬────────────────────┬────────────────────┬─────┘
-           │                    │                    │
-      ┌────▼─────┐         ┌───▼────┐         ┌───▼────┐
-      │  US East │         │ EU     │         │ APAC   │
-      │ Region   │         │ Region │         │ Region │
-      └────┬─────┘         └───┬────┘         └───┬────┘
-           │                    │                    │
-      ┌────▼─────────┬──────┬───▼────────┬──────┬───▼────────┐
-      │ Container App│ APIs │ Container  │ APIs │ Container  │
-      │ (Auto-scale) │      │ App        │      │ App        │
-      │ 10-100 inst  │      │            │      │            │
-      └────┬─────────┴──┬───┴────────────┴──┬───┴────────────┘
-           │            │                   │
-      ┌────▼──┐    ┌────▼────┐         ┌───▼────┐
-      │Cosmos │    │CosmosDB  │         │CosmosDB│
-      │DB     │    │(Multi-   │         │(Multi- │
-      │(Local)│    │region)   │         │region) │
-      └───────┘    └──────────┘         └────────┘
-           │            │                   │
-           └────────────┼───────────────────┘
-                        │
-           ┌────────────▼────────────┐
-           │  Central Monitoring     │
-           │ • Application Insights  │
-           │   (global workspace)    │
-           │ • Alerts & Dashboards   │
-           │ • Cost tracking         │
-           └─────────────────────────┘
+Global Load Balancer
+  ├─ US Region (Container App)
+  ├─ EU Region (Container App)
+  └─ APAC Region (Container App)
+     ↓
+  Shared Database (Multi-region)
 ```
 
-**Multi-Region Characteristics**:
-- ✅ Serves multiple regions with low latency
-- ✅ Automatic failover (seconds)
-- ✅ Scales to millions of QPS
-- ✅ Disaster recovery built-in
-- ✅ Can handle regional outages
-- ❌ More complex deployment
+**Components**:
+- Global Load Balancer: Route by geography, failover in seconds
+- Container Apps (3+ regions): Auto-scale instances
+- Multi-region Database: Automatic replication
+- Centralized Monitoring: Global dashboards
+
+**Trade-offs**:
+- ✅ Serves multiple regions
+- ✅ Automatic failover
+- ✅ Scales to millions QPS
+- ❌ More complex
 - ❌ Data consistency challenges
-- ❌ Higher cost (3x for 3 regions)
 
 ---
 
-## 📊 Part 3: Scaling Strategy
+## Scaling
 
-### Vertical Scaling (Easier, Limited)
-
-Add more power to each instance:
+### Vertical Scaling (per instance)
 
 ```
-Single Container Instance:
-- 1 vCPU, 2GB RAM → handles ~50 QPS
-- 4 vCPU, 16GB RAM → handles ~200 QPS
-
-Cost: ~$1-10/hour per instance
-
-Limits:
-- Maximum instance size: 64 vCPU, 432GB (Azure limits)
-- Diminishing returns above 16 vCPU for LLM workloads
-- Takes time to restart (minutes)
+1 vCPU, 2GB RAM  → ~50 QPS
+4 vCPU, 16GB RAM → ~200 QPS
+16 vCPU, 64GB RAM → ~500 QPS (diminishing returns)
 ```
 
-**When to use**:
-- ✓ < 500 QPS (better latency)
-- ✓ Bursty traffic (can absorb spikes)
-- ✓ Budget constraints (fewer instances to manage)
+**When to use**: < 500 QPS, bursty traffic
 
----
-
-### Horizontal Scaling (Harder, Unlimited)
-
-Add more instances:
+### Horizontal Scaling (more instances)
 
 ```
-Autoscaling Rules:
-┌─────────────────────────────────────────┐
-│ When CPU > 70% for 2 minutes            │
-│ → Add 2 instances (minimum 2 min gap)   │
-│                                          │
-│ When CPU < 30% for 5 minutes            │
-│ → Remove 1 instance (keep minimum: 2)   │
-│                                          │
-│ Maximum: 50 instances per region        │
-│ Cost: scales linearly                   │
-└─────────────────────────────────────────┘
-
-Load Balancer Distribution:
-- Round-robin across all instances
-- Health checks every 10 seconds
-- Remove failing instance, add replacement
-
-Example Scaling:
-1 QPS    → 1 instance ($100/month)
-100 QPS  → 2 instances ($200/month)
-500 QPS  → 10 instances ($1,000/month)
-1000 QPS → 20 instances ($2,000/month)
+1-2 instances:   50-200 QPS    ($500-1000/month)
+5-10 instances:  500-2000 QPS  ($5-10k/month)
+20+ instances:   2000+ QPS     ($20k+/month)
 ```
 
-**When to use**:
-- ✓ > 500 QPS (need multiple instances)
-- ✓ Predictable traffic (easy to auto-scale)
-- ✓ Stateless design (agents must be stateless!)
+**When to use**: > 500 QPS, predictable load
 
----
-
-### Hybrid Scaling (Best)
-
-Combine both:
-
+**Autoscaling rule**:
 ```
-Traffic Level      Strategy           Cost/Month   Latency
-─────────────────────────────────────────────────────────────
-< 100 QPS         1x large instance   $1,000       < 100ms
-100-500 QPS       2-3 large instances $2-3,000     < 150ms
-500-2000 QPS      5-10 medium+        $5-10,000    < 200ms
-                  auto-scale
-2000+ QPS         20+, multi-region   $20,000+     < 300ms
+If CPU > 70% for 2 min  → Add instances
+If CPU < 30% for 5 min  → Remove instances
+Keep minimum 2 instances always
 ```
 
 ---
 
-## 🌍 Part 4: Multi-Region Data Consistency
+## State Management
 
-### Challenge: Session State
+### Session State
 
-Agent conversations span turns. Where do you store state?
+**Problem**: Where do you store conversation history?
 
-**Option 1: Local (Single Region)**
-```
-Agent Container 1
-  ↓
-  User State (Session 123)
-    messages[]
-    tools_called[]
-    memory{}
-  ↓
-Container Restart → Data lost ❌
-```
+**Solution**:
+- Multi-region database with automatic replication
+- Partition by user_id for even distribution
+- TTL: Auto-delete sessions after 30-90 days
+- Consistency: Strong within region, eventual cross-region
 
-**Option 2: Cosmos DB (Recommended)**
-```
-Container 1          Container 2
-  │                    │
-  └─→ Cosmos DB ←──────┘
-      (Multi-region)
-      • Session 123 replicated to US, EU, APAC
-      • Automatic failover (seconds)
-      • Strong consistency within region
-      • Eventual consistency across regions
-```
-
-**Cosmos DB Configuration**:
 ```python
-# Multi-region setup
-cosmos_config = {
-    "database": "agent_sessions",
-    "container": "conversations",
-    
-    # Regions to replicate to
-    "regions": ["US-East", "Europe-West", "Asia-Southeast"],
-    
-    # Consistency: Strong within region, Eventual cross-region
-    "consistency": "Session",  # Read your own writes
-    
-    # Throughput: 10,000 RUs (100,000 reads/sec)
-    "throughput": 10000,
-    
-    # TTL: Auto-delete old sessions after 90 days
-    "ttl_days": 90,
-    
-    # Partitioning: By user_id (even distribution)
-    "partition_key": "/user_id"
+session = {
+    "user_id": "user_123",
+    "messages": [...],
+    "tools_called": [...],
+    "ttl": 7776000  # 90 days
 }
 ```
 
----
+### External APIs
 
-### Challenge: Tool Calls and External APIs
+**Problem**: Tool calls to external APIs aren't replicated
 
-Tools call external systems (Order API, Payment API). These aren't replicated.
-
-```
-Multi-Region Scenario:
-┌──────────────┐        ┌──────────────┐
-│ US Region    │        │ EU Region    │
-│ (Primary)    │        │ (Replica)    │
-└──────┬───────┘        └──────┬───────┘
-       │                       │
-       └───────────┬───────────┘
-                   │
-            ┌──────▼─────────┐
-            │ Order API      │
-            │ (US-based)     │
-            └────────────────┘
-            
-Latency from EU: 150ms → p99 = 500ms (bad)
-Solution: Replicate Order API to EU or use caching
-```
-
-**Solution Pattern**:
+**Solution**:
+1. Cache common tool responses (1 hour for reads, 1 min for writes)
+2. Use circuit breaker (stop calling failing API)
+3. Degrade gracefully (fallback responses)
+4. Retry with exponential backoff
 
 ```python
-class ToolRouter:
-    async def call_tool(self, tool_name, params, user_region):
-        """Route tool call to nearest region."""
-        
-        # Get regional tool endpoint
-        tool_endpoint = self.get_regional_endpoint(tool_name, user_region)
-        
-        # With caching for common queries
-        cache_key = f"{tool_name}:{hash(params)}"
-        cached = await self.cache.get(cache_key)
-        
-        if cached:
-            return cached  # 1ms instead of 200ms
-        
-        # Call tool with retry + circuit breaker
-        try:
-            result = await self._call_with_retry(
-                tool_endpoint,
-                params,
-                timeout=5,  # Hard limit
-                retries=3
-            )
-        except TimeoutError:
-            # Degrade gracefully
-            return self.fallback_response(tool_name)
-        
-        # Cache result (1 hour for reads, 1 min for writes)
-        ttl = 3600 if params.get("read_only") else 60
-        await self.cache.set(cache_key, result, ttl)
-        
-        return result
+# Example: Caching tool calls
+cache_key = f"{tool_name}:{hash(params)}"
+result = cache.get(cache_key)
+if not result:
+    result = call_tool(tool_name, params)
+    cache.set(cache_key, result, ttl=3600)
 ```
 
 ---
 
-## 💰 Part 5: Cost Optimization
+## Cost Optimization
 
-### Cost Breakdown (1000 QPS, 60% utilization)
+### Cost Breakdown (1000 QPS)
 
 ```
-Infrastructure Costs:
-├─ Container App: 20 instances × $200/month = $4,000
-├─ Cosmos DB (10K RU): $1,500/month
-├─ Azure AD (included): $0
-├─ Application Insights: $3-5/GB ingested
-│  (20GB/month of logs) = $60-100/month
-├─ Storage (logs, backups): ~$500/month
-└─ Total: ~$6,000-7,000/month
+Infrastructure:    $7k/month
+  ├─ Container Apps
+  ├─ Database
+  └─ Storage & Backups
 
-API/Model Costs:
-├─ LLM API (GPT-4): $0.03/1K input tokens
-│  (1000 QPS × 1000 tokens × 86400 sec/day × 30 days)
-│  = 2.5 trillion tokens = $75,000/month ⚠️
-├─ Azure AI Content Safety: $1-2 per 1000 calls = $3,000/month
-├─ Azure Cognitive Services: $500-1000/month
-└─ Total: ~$80,000+/month
+LLM API:          $75k+/month
+  ├─ Input tokens
+  └─ Output tokens
 
-Operational Costs:
-├─ Support team (on-call): $20k/month
-├─ Tools (monitoring, CI/CD): $5k/month
-└─ Total: ~$25k/month
+Operations:       $25k/month
+  ├─ Support team
+  └─ Tools & CI/CD
 
-**TOTAL: ~$110,000-120,000/month**
+TOTAL: ~$100-120k/month
 ```
+
+### Optimization Techniques
+
+**1. Use smaller models**
+```
+GPT-4o:          $0.015 per 1K tokens (use for complex tasks)
+GPT-4o mini:     $0.00015 per 1K tokens (use for routing/classification)
+Savings:         100x cheaper for simple tasks
+```
+
+**2. Caching**
+```
+Exact match:     1ms, $0.00001 (best)
+Semantic match:  50ms, $0.00005 (good)
+Novel question:  5s, $0.001 (expensive)
+
+Target: 70-90% cache hit rate = 7-9x cost reduction
+```
+
+**3. Batch processing**
+```
+100 individual calls:  $100
+100 in one batch:      $20
+Savings: 80% on certain operations
+```
+
+**4. Right-size infrastructure**
+```
+50 large instances always on:  $50k/month (80% wasted)
+2-50 auto-scaled:              $10k/month (90% utilized)
+Savings: 80% reduction
+```
+
+**Combined result**: 40-70% total cost reduction possible
 
 ---
 
-### Cost Optimization Techniques
+## Monitoring
 
-#### 1. Use Smaller Models
+### Key Metrics
 
-```python
-model_comparison = {
-    "GPT-4o": {
-        "cost": "$0.015 per 1K tokens",
-        "quality": "Best",
-        "latency": "5-10s",
-        "use_case": "Complex reasoning, final answers",
-        "cost_per_1000_calls": "$15,000"
-    },
-    "GPT-4o mini": {
-        "cost": "$0.00015 per 1K tokens",
-        "quality": "Good",
-        "latency": "2-5s",
-        "use_case": "Routing, classification, simple tasks",
-        "cost_per_1000_calls": "$150"  # 100x cheaper!
-    },
-    "GPT-3.5": {
-        "cost": "$0.0005 per 1K tokens",
-        "quality": "Fair",
-        "latency": "1-3s",
-        "use_case": "Template generation, summaries",
-        "cost_per_1000_calls": "$500"
-    }
-}
+| Metric | Target | Alert |
+|--------|--------|-------|
+| Latency (p50) | < 500ms | > 1000ms |
+| Latency (p99) | < 5s | > 10s |
+| Error Rate | < 1% | > 2% |
+| Safety Violations | 0 | > 0 |
+| Cost per interaction | < $0.50 | > $1.00 |
 
-# Smart routing
-class CostAwareRouter:
-    async def route_to_model(self, task_type, complexity):
-        """Use cheapest model that works."""
-        
-        if task_type == "classify_intent":
-            return "gpt-4o-mini"  # $150 per 1000
-        
-        elif task_type == "generate_response":
-            if complexity > 0.7:
-                return "gpt-4o"  # $15,000 per 1000
-            else:
-                return "gpt-4o-mini"  # $150 per 1000
-        
-        elif task_type == "summarize":
-            return "gpt-3.5"  # $500 per 1000
-```
+### Dashboard
 
-**Result**: 60-80% cost reduction
+Track:
+- Request latency distribution (p50, p95, p99)
+- Error rate by type (timeout, tool failure, policy violation)
+- Safety metrics (jailbreaks, PII leaks, hallucinations)
+- Cost per request
+- Instance health (CPU, memory, disk)
+
+### Alerts
+
+**Critical** (page on-call):
+- Safety violation detected
+- Error rate > 5%
+- Latency p99 > 30s
+
+**High** (email/Slack):
+- Error rate > 2%
+- Latency p99 > 10s
+- Cost spike > 20%
+
+**Medium** (Slack):
+- Instance unhealthy
+- Database replication lag
+- API rate limit approaching
 
 ---
 
-#### 2. Caching & Retrieval
+## Disaster Recovery
 
-```python
-# Exact matches (cache hit)
-"Can I return an order?" → Cache hit → 1ms, $0.00001
-(Don't call LLM at all)
+### Failure Scenarios
 
-# Semantic similarity (retrieval)
-"Can I get my money back?" → Similar to cached question
-→ Retrieve cached answer, run summarizer → 50ms, $0.00005
-
-# Novel questions (LLM)
-"What if I ordered in 2019 but want to return in 2024?" 
-→ No cache match → Full LLM → 5s, $0.001
-```
-
-**Implementation**:
-
-```python
-class SmartCache:
-    async def get_or_compute(self, question: str):
-        # 1. Exact match
-        cached = await self.cache.get(question)
-        if cached:
-            return cached  # Cache hit
-        
-        # 2. Semantic similarity
-        embedding = await self.embed(question)
-        similar = await self.vector_db.find_similar(embedding)
-        
-        if similar and similar.score > 0.95:
-            # High similarity, use cached answer
-            return similar.cached_answer
-        
-        # 3. Novel question - call LLM
-        result = await self.llm.query(question)
-        await self.cache.set(question, result, ttl=86400)
-        return result
-```
-
-**Result**: 70-90% cache hit rate = 7-9x cost reduction
-
----
-
-#### 3. Batch Processing
-
-```python
-Instead of:
-  100 questions, 100 LLM calls = $100
-
-Do:
-  100 questions in 1 batch call = $20
-
-Example:
-classify_batch(
-    ["What's my refund status?", "Can I return this?", "..."],
-    model="gpt-4o-mini",
-    prompt="Classify each intent..."
-)
-# Returns 100 classifications in 1 API call
-```
-
-**Result**: 5-10x cost reduction on certain operations
-
----
-
-#### 4. Right-Sizing Infrastructure
-
-```
-Wrong:
-├─ 50 large instances always running
-├─ Cost: $50,000/month
-└─ Used: 20% (massive waste)
-
-Right:
-├─ Min: 2 instances (baseline)
-├─ Auto-scale to 50 at peak
-├─ Average cost: $10,000/month
-└─ Used: 90% (efficient)
-
-Savings: 80% reduction just from auto-scaling!
-```
-
----
-
-### Total Cost Optimization Example
-
-```
-Baseline (no optimization):
-├─ Infrastructure: $7,000/month
-├─ LLM costs: $80,000/month
-├─ Operations: $25,000/month
-└─ TOTAL: $112,000/month
-
-After Optimization:
-├─ Use mini models (60% reduction): $32,000/month
-├─ Add caching (70% hit rate): $9,600/month
-├─ Right-size infrastructure (80%): $1,400/month
-├─ Operations: $25,000/month
-└─ TOTAL: $68,000/month
-
-**40% cost savings = $44,000/month savings!**
-```
-
----
-
-## 🚨 Part 6: Disaster Recovery
-
-### Failure Scenarios & Recovery Times
-
-| Scenario | Cause | Detection | Recovery | RTO |
-|----------|-------|-----------|----------|-----|
-| **Instance Crash** | Bug, OOM | Health check (10s) | Restart (30s) | 1 min |
-| **Regional Outage** | Azure datacenter down | Front Door (seconds) | Route to backup region | 1-5 min |
-| **Database Failure** | Cosmos DB error | Connection pooling | Failover to replica | 2-5 min |
-| **API Throttling** | External API rate limit | Circuit breaker | Queue & retry | 1-30 min |
-| **Data Corruption** | Bug or hack | Monitoring alert | Restore from backup | 10-30 min |
-
----
-
-### Recovery Architecture
-
-```
-Normal Operation:
-┌─────────────┐    ┌────────────┐    ┌─────────────┐
-│ US Region   │───→│ Cosmos DB  │←───│ Backup (EU) │
-│ (Primary)   │    │ (Multi-RW) │    │ Standby     │
-└─────────────┘    └────────────┘    └─────────────┘
-
-Regional Outage (US down):
-┌─────────────┐                       ┌─────────────┐
-│ US Region   │ ✗ DOWN               │ Backup (EU) │
-│ (Primary)   │                       │ → PRIMARY   │
-└─────────────┘                       └─────────────┘
-                   ↓ Failover (5 sec)
-                   
-Front Door redirects:
-- US users → Closest healthy region (EU)
-- Sessions already in Cosmos DB (accessible)
-- APIs call regional endpoints (may have latency)
-
-Result: Users stay connected, possible slowdown
-```
-
----
+| Scenario | Detection | Recovery | RTO |
+|----------|-----------|----------|-----|
+| Instance crash | Health check (10s) | Restart | 1 min |
+| Regional outage | Load balancer (5s) | Failover region | 1-5 min |
+| Database error | Connection retry (5s) | Failover replica | 2-5 min |
+| API throttling | Circuit breaker | Retry queue | 1-30 min |
 
 ### Backup Strategy
 
-```python
-# Daily backup (automated)
-backup_schedule = {
-    "frequency": "Daily at 2 AM UTC",
-    "retention": "30 days",
-    "storage": "Geo-redundant (3 copies)",
-    "recovery_time": "5-10 minutes to restore",
-    
-    # Test recovery monthly
-    "dr_test": "1st Sunday of month",
-    "dry_run": "Restore to test database, verify",
-}
+- **Frequency**: Daily backups at 2 AM UTC
+- **Retention**: 30 days
+- **Restore time**: 5-10 minutes
+- **Testing**: Monthly DR drill
 
-# Point-in-time recovery
-class BackupManager:
-    async def restore_to_time(self, timestamp: datetime):
-        """Restore database to any point in past 30 days."""
-        # Cosmos DB supports PITR automatically
-        # No manual backup needed
-        pass
-```
+**Point-in-time recovery**: Available for any point in past 30 days
 
 ---
 
-## 📈 Part 7: Monitoring & Observability
+## Production Checklist
 
-### Key Metrics (The "Big 4")
-
-```python
-metrics = {
-    "Latency": {
-        "metric": "agent_execution_duration_ms",
-        "p50": "< 500ms",
-        "p95": "< 2000ms",
-        "p99": "< 5000ms",
-        "alert": "> 3000ms for 2 minutes"
-    },
-    
-    "Error Rate": {
-        "metric": "agent_execution_success",
-        "threshold": "< 1%",  # 99% success
-        "alert": "> 2% for 5 minutes",
-        "breakdown": {
-            "policy_violations": "Should be ~0",
-            "timeout": "< 0.1%",
-            "tool_failures": "< 0.5%",
-            "other": "< 0.4%"
-        }
-    },
-    
-    "Safety": {
-        "metric": "safety_violations",
-        "threshold": "Zero expected",
-        "breakdowns": {
-            "jailbreak_attempts": "Block all",
-            "policy_violations": "Escalate all",
-            "pii_leakage": "Alert immediately",
-            "hallucinations": "Track & monitor"
-        }
-    },
-    
-    "Cost": {
-        "metric": "total_cost_per_interaction",
-        "target": "< $0.50",
-        "breakdown": {
-            "infrastructure": "< $0.10",
-            "llm_tokens": "< $0.30",
-            "tools_calls": "< $0.10"
-        }
-    }
-}
-```
-
----
-
-### Dashboard Setup
-
-```
-Real-time Dashboard:
-┌─────────────────────────────────────────────┐
-│ Agent Performance (Last 1 Hour)             │
-├─────────────────────────────────────────────┤
-│                                              │
-│ Latency Distribution          Error Rate    │
-│ [Graph: p50/p95/p99]         [Graph: ✓ 99%] │
-│ P50: 450ms                   Trend: ↓ 2%  │
-│ P95: 1500ms                                │
-│ P99: 3200ms                                │
-│                                              │
-│ Safety Violations            Cost           │
-│ [Graph: 0 today]            [Graph: $425K] │
-│ Jailbreaks: 0                Budget: $500K │
-│ Policy: 0                    Status: 85%    │
-│ PII Leaks: 0                                │
-│                                              │
-└─────────────────────────────────────────────┘
-
-Operational Dashboard:
-├─ Instance health (CPU, memory, disk)
-├─ Database throughput (RUs, latency)
-├─ API endpoint status
-├─ Regional failover status
-└─ Cost trends (hourly, daily, weekly)
-
-Alert Channels:
-├─ Critical (pager) → Slack + SMS
-├─ High (urgent) → Slack + email
-├─ Medium (warning) → Slack only
-└─ Low (info) → Logging only
-```
-
----
-
-## ✅ Part 8: Production Checklist
-
-Before launching to production:
-
-### Code Quality
+### Code
 - [ ] All error paths tested
 - [ ] Timeouts configured (no hanging requests)
-- [ ] Idempotency keys on all mutations
+- [ ] Idempotency keys on mutations
 - [ ] Retry logic with exponential backoff
 - [ ] Circuit breakers on external APIs
-- [ ] Graceful degradation (fallbacks)
+- [ ] Graceful degradation implemented
 
 ### Safety
-- [ ] All guardrails enabled and tested
+- [ ] Guardrails enabled and tested
 - [ ] Jailbreak detection working
 - [ ] Policy service deterministic (can't negotiate)
-- [ ] Output validation (fact-checking, PII masking)
-- [ ] Rate limiting per user and API key
-- [ ] Audit logging for all actions
+- [ ] Output validation (fact-checking)
+- [ ] Rate limiting configured
+- [ ] Audit logging enabled
 
 ### Deployment
 - [ ] Blue-green deployment (zero downtime)
 - [ ] Canary rollout (5% → 50% → 100%)
-- [ ] Rollback plan (< 5 min to previous version)
-- [ ] Database migrations tested
-- [ ] All secrets in Key Vault (never in code)
+- [ ] Rollback plan (< 5 min)
+- [ ] Secrets in Key Vault (never in code)
 - [ ] SSL/TLS for all external communication
+- [ ] Database migrations tested
 
 ### Monitoring
-- [ ] All key metrics wired up
-- [ ] Dashboards created and tested
-- [ ] Alert rules configured and tested
+- [ ] All metrics wired up
+- [ ] Dashboards created
+- [ ] Alert rules configured
 - [ ] On-call rotation established
-- [ ] Runbooks written for common issues
-- [ ] Log retention policy set (compliance)
-
-### Documentation
-- [ ] Architecture diagram (current state)
-- [ ] Tool definitions (every tool documented)
-- [ ] Data model (what data is stored where)
-- [ ] Deployment runbook (step-by-step)
-- [ ] Incident response plan (who, what, when)
-- [ ] Escalation paths (who to call)
+- [ ] Runbooks written
+- [ ] Log retention policy set
 
 ---
 
-## 🎯 Conclusion
+## Common Patterns
 
-**The winning approach** isn't just about acing interviews. It's about:
+### Error Handling
 
-1. ✅ **Starting simple** (single-region, single instance)
-2. ✅ **Growing smart** (auto-scale, multi-region)
-3. ✅ **Monitoring everything** (observability first)
-4. ✅ **Failing gracefully** (disaster recovery)
-5. ✅ **Optimizing costs** (right-sizing, caching, smarter models)
-6. ✅ **Maintaining safety** (guardrails > everything)
+```python
+class ToolCall:
+    async def execute(self, tool_name, params):
+        # 1. Timeout
+        result = await asyncio.wait_for(
+            self.call_tool(tool_name, params),
+            timeout=5.0
+        )
+        
+        # 2. Circuit breaker
+        if self.circuit_breaker.is_open():
+            return self.fallback_response()
+        
+        # 3. Retry with backoff
+        for attempt in range(3):
+            try:
+                return await self.call_tool(tool_name, params)
+            except Exception as e:
+                if attempt < 2:
+                    await asyncio.sleep(2 ** attempt)
+        
+        # 4. Degrade gracefully
+        return self.fallback_response()
+```
 
-**Apply this handbook to any agent design,** and you'll build systems that work at scale.
+### State Consistency
+
+```python
+# Update state atomically
+async def update_session(user_id, messages):
+    # 1. Check version (optimistic locking)
+    current = await db.get_session(user_id)
+    
+    # 2. Update if version matches
+    success = await db.update_if_match(
+        user_id,
+        messages,
+        version=current.version
+    )
+    
+    # 3. Retry if conflict
+    if not success:
+        return await self.update_session(user_id, messages)
+```
+
+### Safe Tool Calls
+
+```python
+class SafeToolCall:
+    async def call(self, tool_name, params):
+        # 1. Idempotency key
+        idempotency_key = hash(user_id, tool_name, params)
+        
+        # 2. Check if already executed
+        cached = await cache.get(idempotency_key)
+        if cached:
+            return cached
+        
+        # 3. Execute with safety
+        try:
+            result = await self.execute_with_timeout(
+                tool_name, params, timeout=5
+            )
+        except Exception:
+            result = self.fallback_response()
+        
+        # 4. Cache result
+        await cache.set(idempotency_key, result, ttl=86400)
+        return result
+```
 
 ---
 
-**Next**: Read the 10 design questions in [Module 4](../4-INTERVIEW-DESIGN/README.md). Now you understand the production context.
+## Scaling Checklist
+
+**At 100 QPS**:
+- [ ] Monitoring dashboard working
+- [ ] Error handling tested
+- [ ] Caching strategy in place
+- [ ] Load testing completed
+
+**At 500 QPS**:
+- [ ] Horizontal scaling enabled
+- [ ] Multi-region ready (optional)
+- [ ] Cost optimization applied
+- [ ] Disaster recovery tested
+
+**At 1000+ QPS**:
+- [ ] Multi-region deployed
+- [ ] Database replication verified
+- [ ] Cost tracking dashboard active
+- [ ] On-call playbooks written
+
+---
+
+**Use this handbook alongside design questions for complete production readiness.**
