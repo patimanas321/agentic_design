@@ -17,23 +17,26 @@ Agents hallucinate facts they don't know. RAG fixes this:
 
 ---
 
-## Implementation in MAF
+## Implementation in Foundry
 
-Add retrieval **tools** to your agent:
+Add retrieval **tools** to your Foundry agent. Tools are defined in your Foundry project and agents reference them:
 
 ```python
-from agent_framework import create_harness_agent
+from agent_framework import FoundryAgent
 
-agent = create_harness_agent(
-    client=client,
+agent = FoundryAgent(
+    project_endpoint="https://your-account.services.ai.azure.com/api/projects/your-project",
     model="gpt-4",
-    tools=[
-        search_docs_tool,      # Custom tool to search your data
-        query_database_tool,   # Custom tool to query DB
-    ],
-    instructions="When answering, use tools to search for facts. Always cite sources."
+    credential=AzureCliCredential(),
 )
+
+# Agent uses tools defined in Foundry project:
+# - search_docs_tool: Searches product documentation
+# - query_database_tool: Queries internal database
+# (Tools configured in Foundry, agent calls them automatically)
 ```
+
+When the agent needs to answer a question, it calls your retrieval tools and injects results into context.
 
 ---
 

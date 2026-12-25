@@ -295,85 +295,89 @@ Is it a simple use case?
 
 ---
 
-## 🔧 Building Agents with MAF Harness
+## 🔧 Deploying Agents: Foundry Types
 
-In practice, you build agents using the **Microsoft Agent Framework (MAF) Harness**. The harness is batteries-included runtime scaffolding that handles the complexity of coordinating reasoning, tools, memory, and approvals.
+You deploy agents using **Azure AI Foundry agent types**. Each type is optimized for different use cases.
 
-### What is `create_harness_agent`?
+### Key Deployment Decision
 
-`create_harness_agent` is the Python factory function that creates a full-featured agent with:
+All agents in this repository use **Foundry agent types**:
+- **Prompt Agents** (Declarative) → Config-based, no code needed
+- **Voice Prompt Agents** (Declarative + Audio) → Real-time voice interaction
+- **Hosted Agents** (Code-Based) → Full customization, complex workflows
+
+Agents interact with Foundry using **MAF Remote Agents** (FoundryAgent, A2AAgent, etc.) from the Microsoft Agent Framework.
+
+### Implementation with FoundryAgent
 
 ```python
-from agent_framework import create_harness_agent
+from agent_framework import FoundryAgent
 
-agent = create_harness_agent(
-    client=chat_client,              # LLM connection
-    model="gpt-4",                   # Model selection
-    agent_instructions="Your task...",
-    tools=[tool1, tool2],            # Available tools
+# Connect to Foundry-hosted agent
+agent = FoundryAgent(
+    project_endpoint="https://your-account.services.ai.azure.com/api/projects/your-project",
+    model="gpt-4",
+    credential=AzureCliCredential(),
 )
 
+# Multi-turn conversation
 session = agent.create_session()
 response = await agent.run("user message", session=session)
 ```
 
-**What it sets up for you:**
-- ✅ **Function calling** – Automatically invokes tools when needed
-- ✅ **Session persistence** – Maintains conversation state across turns
-- ✅ **Context management** – Handles memory, history, and compaction
-- ✅ **Tool approval** – Humans can approve/deny tool calls
-- ✅ **Planning & todos** – Agent can break tasks into steps
-- ✅ **Error handling** – Graceful recovery from failures
-- ✅ **Observability** – Built-in logging and monitoring
+**FoundryAgent handles**:
+- ✅ Connection to Foundry platform
+- ✅ Authentication and authorization
+- ✅ Session state management
+- ✅ Tool invocation and approval
+- ✅ Logging and observability
 
-### Why Use Harness?
+### When to Choose Each Type
 
-**Without harness** (manual approach):
-```python
-# You manually wire everything:
-- Call LLM
-- Parse tool calls
-- Execute tools
-- Format results back
-- Manage context windows
-- Track conversation history
-- Handle errors
-(50+ lines of boilerplate)
-```
+**Prompt Agent** → Best starting point
+- Simple Q&A, FAQ, retrieval
+- Marketing chatbot, FAQ assistant
+- Knowledge base queries
+- No custom code needed
 
-**With harness** (batteries-included):
-```python
-# Harness handles all the above
-agent.run("user message", session=session)
-# Ready to use
-```
+**Voice Prompt Agent** → Real-time voice
+- Voice-based customer support
+- Voice assistants
+- Real-time interaction required
+
+**Hosted Agent** → Complex workflows
+- Multi-step business processes
+- Custom business logic
+- Integration with internal systems
+- Requires code development
+
+**Strategy**: Start with Prompt Agent, migrate to Hosted Agent when you hit limitations.
+
+---
 
 ### Session-Based Workflow
 
-The harness uses **sessions** to persist agent state across multiple turns:
+Agents use **sessions** to maintain conversation state:
 
 ```python
 # Create session once
 session = agent.create_session()
 
-# Turn 1
-response = await agent.run("Step 1: Plan a trip", session=session)
-# Session remembers: plan created
+# Turn 1: Agent does task A
+response = await agent.run("Plan a trip", session=session)
 
-# Turn 2
-response = await agent.run("Step 2: Book flights", session=session)
-# Session recalls: previous plan in context
+# Turn 2: Agent does task B (remembers context from turn 1)
+response = await agent.run("Book flights", session=session)
 
-# Turn N
-response = await agent.run("Step 3: Confirm booking", session=session)
-# Full history available for reasoning
+# Turn 3: Agent does task C (full history available)
+response = await agent.run("Confirm booking", session=session)
 ```
 
-**Key features of sessions:**
-- Multi-turn conversations stay coherent
-- Agent state (todos, files, decisions) persists
-- Context is automatically managed (compacted if needed)
-- History available for reasoning
+**Sessions persist**:
+- Conversation history
+- Agent's current plan
+- Decisions made in previous turns
+- Context for reasoning
 
 ---
 

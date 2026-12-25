@@ -94,75 +94,47 @@ metadata:
 
 ---
 
-## Two Options: MAF vs. Azure AI Foundry
+## Deployment: Azure AI Foundry
 
-Both platforms support skills, but they handle them differently.
-
-### Option 1: Microsoft Agent Framework (MAF)
+Skills are stored in **Foundry platform** (cloud) and agents reference them by name + version.
 
 **How it works:**
-- Skills stored in your **local filesystem** (or Git repo)
-- Agent discovers skills from directories you specify
-- Skills are **tied to your project**—not shared across projects
-
-**Example:**
-```python
-from agent_framework import create_harness_agent
-from pathlib import Path
-
-agent = create_harness_agent(
-    client=client,
-    skills_paths=Path("./skills"),  # Agent loads skills from local folder
-)
-```
-
-**When to use:**
-- Building local/on-premise agents
-- Skills are project-specific
-- Rapid iteration and local development
-
----
-
-### Option 2: Azure AI Foundry
-
-**How it works:**
-- Skills stored in **Foundry platform** (cloud)
-- Agent references skills by name + version
+- Skills stored and versioned in Foundry
+- Agents reference skills by name + version
 - Skills are **shareable across projects and teams**
 - Foundry tracks versions, updates, audit trail
 
 **Example:**
 ```python
-from azure.ai.projects import AIProjectClient
+from agent_framework import FoundryAgent
 from azure.ai.projects.models import SkillReference
 
-client = AIProjectClient.from_connection_string(...)
-
-agent = client.agents.create(
+agent = FoundryAgent(
+    project_endpoint="https://your-account.services.ai.azure.com/api/projects/your-project",
     model="gpt-4",
-    instructions="You are a support agent.",
-    skills=[
-        SkillReference(name="escalation-policy", version="2.1.0"),
-        SkillReference(name="gdpr-compliance", version="1.0.0"),
-    ]
+    credential=AzureCliCredential(),
 )
+
+# Reference skills by name and version
+# (Skills configured in Foundry portal or via SDK)
 ```
 
 **When to use:**
-- Building hosted agents in Foundry
+- Building agents in Foundry
 - Skills need to be **shared across multiple teams/projects**
 - Enterprise governance required
 
 ---
 
-## Key Difference: Sharing
+## Key Capability: Sharing
 
-| Aspect | MAF | Foundry |
-|--------|-----|---------|
-| **Storage** | Filesystem (local/Git) | Cloud platform |
-| **Sharing** | ❌ Local to project | ✅ Shareable across projects |
-| **Versioning** | Manual (Git) | Built-in (Foundry tracks versions) |
-| **Best for** | Local development | Enterprise multi-team setup |
+| Aspect | Foundry |
+|--------|---------|
+| **Storage** | Cloud platform (Foundry) |
+| **Sharing** | ✅ Shareable across projects |
+| **Versioning** | Built-in (Foundry tracks versions) |
+| **Governance** | Centralized approval, audit trail |
+| **Best for** | Enterprise multi-team setup |
 
 ---
 

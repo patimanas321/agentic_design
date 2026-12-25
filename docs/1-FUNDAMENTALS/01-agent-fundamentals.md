@@ -113,7 +113,9 @@ This feedback loop is **crucial for learning and adaptation**.
 
 ## Agent Types: When to Use What
 
-Agents come in different flavors. Choose based on your needs:
+## Conceptual Agent Patterns
+
+These patterns describe how agents **think** (not how they're deployed). They're useful for interview prep and design discussions:
 
 ### **1. Task-Focused Agents** 🎯
 - **What**: Expert in one specific domain
@@ -152,6 +154,8 @@ Agents come in different flavors. Choose based on your needs:
 - **Cons**: Slower than reactive agents
 
 **Example**: An agent planning a research project (find papers → read them → synthesize findings → write report)
+
+> **Note**: These patterns describe agent behavior, not deployment. In practice, you deploy agents using **Foundry agent types** (Prompt Agent, Voice Prompt Agent, or Hosted Agent). See [Module 1.3: Agent Architecture](./03-agent-architecture.md) for deployment details.
 
 ---
 
@@ -299,6 +303,7 @@ if __name__ == "__main__":
 | **Feedback** | Checking if progress was made |
 | **Memory** | Learning from past interactions |
 | **Loop** | Repeat: Perceive → Reason → Act → Learn |
+| **Foundry Types** | Prompt Agent, Voice Prompt Agent, Hosted Agent |
 
 ---
 
@@ -308,7 +313,9 @@ if __name__ == "__main__":
 
 ✅ **5 core components** – Perception, Memory, Reasoning, Action, Evaluation
 
-✅ **Multiple types** – Task-focused, General, Reactive, Deliberative
+✅ **Conceptual patterns** – Task-focused, General, Reactive, Deliberative (for interviews and design)
+
+✅ **Foundry deployment types** – Prompt Agent, Voice Prompt Agent, Hosted Agent (for production)
 
 ✅ **Loop-based** – Continuous: Perceive → Reason → Act → Learn
 
