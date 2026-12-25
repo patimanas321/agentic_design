@@ -2,13 +2,13 @@
 
 **Complete learning path for mastering AI agent system design interviews.**
 
-**4 focused modules covering fundamentals, production, coordination, and 10 real design problems.**
+**4 focused modules covering foundations, production, coordination, and 10 real design problems.**
 
 ---
 
 ## 🎯 Four Core Modules
 
-### **1-FUNDAMENTALS** ⭐⭐⭐
+### **1-FOUNDATIONS** ⭐⭐⭐
 Core concepts required for any AI agent interview.
 - Agent components and architecture
 - The ReAct decision loop (most important!)
@@ -17,13 +17,13 @@ Core concepts required for any AI agent interview.
 - Design strategies and patterns
 
 👉 **Start here** if you're new to agents
-📖 [Enter Module 1](./1-FUNDAMENTALS/README.md)
+📖 [Enter Module 1](./1-FOUNDATIONS/README.md)
 
 **What you'll learn**: How agents work, how they make decisions, how to design them
 
 ---
 
-### **2-TRUSTWORTHINESS** ⭐⭐⭐
+### **2-PRODUCTION** ⭐⭐⭐
 Production-ready safety, guardrails, and oversight—essential for real systems.
 
 **Three focused chapters**:
@@ -32,13 +32,13 @@ Production-ready safety, guardrails, and oversight—essential for real systems.
 3. **Production Deployment** - Monitoring, security, incident response
 
 👉 **Read after Module 1** for production readiness
-📖 [Enter Module 2](./2-TRUSTWORTHINESS/README.md)
+📖 [Enter Module 2](./2-PRODUCTION/README.md)
 
 **What you'll learn**: How to build safe, auditable, monitored agents
 
 ---
 
-### **3-MULTI-AGENT-SYSTEMS** ⭐⭐⭐
+### **3-COORDINATION** ⭐⭐⭐
 Building systems where multiple agents collaborate and coordinate.
 - Orchestration patterns (sequential, parallel, handoff, group chat, hierarchical)
 - MACRS framework for multi-agent dialogue
@@ -46,13 +46,13 @@ Building systems where multiple agents collaborate and coordinate.
 - State management across agents
 
 👉 **For multi-agent and coordination questions**
-📖 [Enter Module 3](./3-MULTI-AGENT-SYSTEMS/README.md)
+📖 [Enter Module 3](./3-COORDINATION/README.md)
 
 **What you'll learn**: How to design multi-agent systems that work together
 
 ---
 
-### **4-INTERVIEW-DESIGN** ⭐⭐⭐⭐ (NEW!)
+### **4-INTERVIEW-PREP** ⭐⭐⭐⭐ (NEW!)
 Master the **10 agent design problems** asked by top tech companies.
 
 **Real questions from**:
@@ -72,7 +72,7 @@ Master the **10 agent design problems** asked by top tech companies.
 10. Help Desk (Under Armour, Microsoft)
 
 👉 **For interview prep and practical design**
-📖 [Enter Module 4](./4-INTERVIEW-DESIGN/README.md)
+📖 [Enter Module 4](./4-INTERVIEW-PREP/README.md)
 
 **What you'll learn**: How to design any agent in 60 minutes using the 8-phase framework
 
@@ -80,20 +80,20 @@ Master the **10 agent design problems** asked by top tech companies.
 
 ## 🎓 Recommended Learning Path
 
-### **Week 1: Fundamentals**
-- [ ] Module 1: Fundamentals (all chapters)
+### **Week 1: Foundations**
+- [ ] Module 1: Foundations (all chapters)
 - [ ] Understand ReAct loop, tools, memory, architecture
 
 ### **Week 2: Production & Safety**
-- [ ] Module 2: Trustworthiness (all 3 chapters)
+- [ ] Module 2: Production (all 3 chapters)
 - [ ] Learn guardrails, oversight, production deployment
 
 ### **Week 3: Coordination**
-- [ ] Module 3: Multi-Agent Systems (all chapters)
+- [ ] Module 3: Coordination (all chapters)
 - [ ] Understand orchestration, coordination, state
 
 ### **Week 4: Interview Prep**
-- [ ] Module 4: Interview Design
+- [ ] Module 4: Interview Prep
 - [ ] Read overview (20 min)
 - [ ] Study Q1 Customer Support completely (90 min)
 - [ ] Practice Q10 Help Desk on paper (60 min)
@@ -105,10 +105,10 @@ Master the **10 agent design problems** asked by top tech companies.
 
 | Module | Focus | Docs | Topics | Duration |
 |--------|-------|------|--------|----------|
-| **1** | Fundamentals | 11 | Architecture, ReAct, tools, memory, orchestration | 8-10 hours |
-| **2** | Trustworthiness | 3 | Safety, guardrails, oversight, production | 2.5-3 hours |
-| **3** | Multi-Agent | 3 | Coordination, orchestration, state management | 2-3 hours |
-| **4** | Interview Design | 11 | 10 real design problems + complete Q1 walkthrough | 10+ hours |
+| **1** | Foundations | 11 | Architecture, ReAct, tools, memory, orchestration | 8-10 hours |
+| **2** | Production | 3 | Safety, guardrails, oversight, production | 2.5-3 hours |
+| **3** | Coordination | 3 | Orchestration, coordination, state management | 2-3 hours |
+| **4** | Interview Prep | 11 | 10 real design problems + complete Q1 walkthrough | 10+ hours |
 
 **Total curriculum**: ~600 minutes (10 hours) of focused learning
 
@@ -118,7 +118,7 @@ Master the **10 agent design problems** asked by top tech companies.
 
 Before your interview, verify:
 
-- [ ] Read all of Module 1 (understand fundamentals)
+- [ ] Read all of Module 1 (understand foundations)
 - [ ] Read all of Module 2 (know production requirements)
 - [ ] Read all of Module 3 (understand coordination)
 - [ ] Study Module 4 framework and Q1 completely
@@ -139,7 +139,7 @@ Before your interview, verify:
 ✅ **Orchestration**: Sequential, parallel, handoff, group chat, hierarchical
 ✅ **Evaluation**: Real-time metrics, offline testing, business impact
 ✅ **Production**: Monitoring, cost, scale, incident response
-✅ **Multi-Agent**: Coordination, communication, state sharing
+✅ **Coordination**: Multi-agent coordination, communication, state sharing
 ✅ **Interview Skills**: Clarifying questions, architecture decisions, design trade-offs
 
 ---
@@ -193,31 +193,17 @@ You'll be able to:
 
 ---
 
-## 📚 Getting Started
-
-**Start here**:
-1. [Module 1: Fundamentals](./1-FUNDAMENTALS/README.md) — Build foundation (read in this order)
-2. [Module 2: Trustworthiness](./2-TRUSTWORTHINESS/README.md) — Learn production safety
-3. [Module 3: Multi-Agent Systems](./3-MULTI-AGENT-SYSTEMS/README.md) — Understand coordination
-4. [Module 4: Interview Design](./4-INTERVIEW-DESIGN/README.md) — Master 10 design problems
-
-**Expect**: ~10 hours of focused, high-value learning
-
-**Ready?** Let's go! 🚀
-
----
-
 ## 🚀 Quick Start
 
 **New to agents?**
-1. Start with [1-FUNDAMENTALS](./1-FUNDAMENTALS/README.md)
+1. Start with [1-FOUNDATIONS](./1-FOUNDATIONS/README.md)
 2. Follow the module README guides
 
 **Interview in a week?**
-1. [Module 1](./1-FUNDAMENTALS/README.md) → Foundation (3-4 hours)
-2. [Module 2](./2-TRUSTWORTHINESS/README.md) → Production safety (1-2 hours)
-3. [Module 3](./3-MULTI-AGENT-SYSTEMS/README.md) → Coordination (1-2 hours)
-4. [Module 4](./4-INTERVIEW-DESIGN/README.md) → 10 Real questions (3-4 hours)
+1. [Module 1](./1-FOUNDATIONS/README.md) → Foundation (3-4 hours)
+2. [Module 2](./2-PRODUCTION/README.md) → Production safety (1-2 hours)
+3. [Module 3](./3-COORDINATION/README.md) → Coordination (1-2 hours)
+4. [Module 4](./4-INTERVIEW-PREP/README.md) → 10 Real questions (3-4 hours)
 
 ---
 
@@ -236,31 +222,31 @@ Each module contains:
 ## 🔑 Key Files by Topic
 
 ### **ReAct (Most Important!)**
-👉 See: [1-FUNDAMENTALS/02-react-loop.md](./1-FUNDAMENTALS/02-react-loop.md)
+👉 See: [1-FOUNDATIONS/02-react-loop.md](./1-FOUNDATIONS/02-react-loop.md)
 
 ### **Agent Architecture**
-👉 See: [1-FUNDAMENTALS/03-agent-architecture.md](./1-FUNDAMENTALS/03-agent-architecture.md)
+👉 See: [1-FOUNDATIONS/03-agent-architecture.md](./1-FOUNDATIONS/03-agent-architecture.md)
 
 ### **Multi-Agent Coordination**
-👉 See: [3-MULTI-AGENT-SYSTEMS/08-multi-agent-systems.md](./3-MULTI-AGENT-SYSTEMS/08-multi-agent-systems.md)
+👉 See: [3-COORDINATION/08-multi-agent-systems.md](./3-COORDINATION/08-multi-agent-systems.md)
 
 ### **Safety & Guardrails**
-👉 See: [2-TRUSTWORTHINESS/06a-safety-and-guardrails.md](./2-TRUSTWORTHINESS/06a-safety-and-guardrails.md)
+👉 See: [2-PRODUCTION/06a-safety-and-guardrails.md](./2-PRODUCTION/06a-safety-and-guardrails.md)
 
 ### **Interview Questions Overview**
-👉 See: [4-INTERVIEW-DESIGN/INTERVIEW-DESIGN-QUESTIONS.md](./4-INTERVIEW-DESIGN/INTERVIEW-DESIGN-QUESTIONS.md)
+👉 See: [4-INTERVIEW-PREP/INTERVIEW-DESIGN-QUESTIONS.md](./4-INTERVIEW-PREP/INTERVIEW-DESIGN-QUESTIONS.md)
 
 ### **Complete Q1 Walkthrough (Customer Support)**
-👉 See: [4-INTERVIEW-DESIGN/DESIGN-Q1-CUSTOMER-SUPPORT.md](./4-INTERVIEW-DESIGN/DESIGN-Q1-CUSTOMER-SUPPORT.md)
+👉 See: [4-INTERVIEW-PREP/DESIGN-Q1-CUSTOMER-SUPPORT.md](./4-INTERVIEW-PREP/DESIGN-Q1-CUSTOMER-SUPPORT.md)
 
 ### **Production Handbook (Scaling, Multi-Region, Cost)**
-👉 See: [DESIGN-HANDBOOK.md](../DESIGN-HANDBOOK.md)
+👉 See: [../DESIGN-HANDBOOK.md](../DESIGN-HANDBOOK.md)
 
 ---
 
 ## 📊 Content Summary
 
-- **4 core modules** (Fundamentals, Trustworthiness, Multi-Agent, Interview Design)
+- **4 core modules** (Foundations, Production, Coordination, Interview Prep)
 - **25+ markdown files** covering all concepts
 - **~400 KB** of focused documentation
 - **100+ working code examples**

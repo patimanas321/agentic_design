@@ -84,4 +84,4 @@ You'll be able to:
 
 ---
 
-**Next Step**: Continue to [Module 3: Multi-Agent Systems](../3-MULTI-AGENT-SYSTEMS/README.md) for orchestration patterns
+**Next Step**: Continue to [Module 3: Multi-Agent Systems](../3-COORDINATION/README.md) for orchestration patterns
