@@ -20,11 +20,11 @@ A **tool** is a callable function an agent can use to:
 
 ## 🎯 Three Ways to Provide Tools
 
-| Aspect | **Local Tools** | **MCP Stdio** | **MCP HTTP** |
+| Aspect | **Local Tools** | **MCP Stdio** | **FAST MCP** |
 |--------|---|---|---|
 | **Type** | In-process | Local services | Remote services |
-| **Communication** | Direct call | Stdio protocol | REST API |
-| **Execution** | Instant | Low latency | Network latency |
+| **Communication** | Direct call | Stdio protocol | Binary HTTP |
+| **Execution** | Instant | Low latency | Optimized latency |
 | **Deployment** | Built-in | Same machine | Cloud-ready |
 | **Scalability** | Single instance | Limited | Scale independently |
 | **Use Case** | Prototype | Local services | Production |
@@ -143,11 +143,17 @@ agent = Agent(
 
 ---
 
-### HTTP Protocol (Remote Services)
+### FAST MCP (Remote Services - Production Ready)
 
-Tools communicate via REST API.
+**FAST MCP** = Optimized for remote services and high performance
 
-**Tool service** (Flask/FastAPI):
+Built on HTTP but with optimizations:
+- Binary protocol (not JSON text)
+- Connection pooling
+- Lower latency
+- Scale independently
+
+**Tool service** (using FAST MCP protocol):
 ```python
 from fastapi import FastAPI
 
@@ -168,12 +174,14 @@ async def get_forecast(location: str, days: int) -> dict:
 
 **Agent connects**:
 ```python
-from agent_framework.mcp import HttpMcpServer
+from agent_framework.mcp import FastMcpServer
 
-weather_mcp = HttpMcpServer(
+weather_mcp = FastMcpServer(
     base_url="http://localhost:8000",
     api_key="secret-key",  # Optional
-    name="weather_service"
+    name="weather_service",
+    protocol="binary",  # Binary instead of JSON
+    connection_pool_size=50,
 )
 
 agent = Agent(
@@ -183,43 +191,13 @@ agent = Agent(
 )
 ```
 
-**Use HTTP when:**
+**Use FAST MCP when:**
 - Tools are remote/cloud
 - Scale tools independently
 - Different teams manage tools
 - Reuse across many agents
-
----
-
-### FAST MCP (Performance-Optimized)
-
-**FAST MCP** = Lightweight version for high-performance scenarios
-
-Optimizations:
-- Binary protocol (not JSON)
-- Connection pooling
-- Lower latency
-
-```python
-from agent_framework.mcp import FastMcpServer
-
-tools_mcp = FastMcpServer(
-    endpoints=["http://tools-service-1:9000", "http://tools-service-2:9000"],
-    name="high_performance_tools",
-    protocol="binary",
-    connection_pool_size=100,
-)
-
-agent = Agent(
-    client=client,
-    mcp_servers=[tools_mcp],
-)
-```
-
-**Use FAST MCP when:**
-- Tools called frequently
-- Latency-sensitive applications
-- Need sub-100ms response times
+- Production deployment
+- High-performance needs
 
 ---
 
@@ -266,13 +244,13 @@ async def schedule_meeting(attendees: list, time: str) -> bool:
 
 | Scenario | Best Choice | Why |
 |----------|-----------|-----|
-| Simple Python function | **Local Tool** | No overhead |
-| Reused across agents | **HTTP MCP** | Deploy once, use everywhere |
-| External API (Slack, Jira) | **HTTP MCP** | Already remote |
-| Local file operations | **Stdio MCP** | Low latency |
-| High-frequency calls (1000s/sec) | **FAST MCP** | Optimized |
+| Simple Python function | **Local Tool** | No overhead, instant |
+| Reused across agents | **FAST MCP** | Deploy once, use everywhere |
+| External API (Slack, Jira) | **FAST MCP** | Already remote, production-ready |
+| Local file operations | **Stdio MCP** | Low latency, same machine |
 | Prototype/testing | **Local Tool** | Fastest to iterate |
-| Production system | **MCP** | Scales independently |
+| Production system | **FAST MCP** | Scales independently, optimized |
+| High-frequency calls | **FAST MCP** | Binary protocol, connection pooling |
 
 ---
 
@@ -280,7 +258,7 @@ async def schedule_meeting(attendees: list, time: str) -> bool:
 
 ```python
 from agent_framework import Agent, Tool
-from agent_framework.mcp import StdioMcpServer, HttpMcpServer
+from agent_framework.mcp import StdioMcpServer, FastMcpServer
 from azure.identity import DefaultAzureCredential
 from agent_framework.openai import AzureOpenAIChatClient
 
@@ -308,12 +286,14 @@ async def main():
         ),
     ]
     
-    # 3. HTTP MCP (remote services)
-    http_servers = [
-        HttpMcpServer(
+    # 3. FAST MCP (remote services)
+    fast_mcp_servers = [
+        FastMcpServer(
             base_url="http://jira-service:8080",
             api_key="your-api-key",
-            name="jira_tools"
+            name="jira_tools",
+            protocol="binary",
+            connection_pool_size=50
         ),
     ]
     
@@ -321,12 +301,12 @@ async def main():
     agent = Agent(
         client=client,
         tools=local_tools,
-        mcp_servers=stdio_servers + http_servers,
+        mcp_servers=stdio_servers + fast_mcp_servers,
         instructions="""You are helpful.
 You have access to:
 - Local calculation tools
-- Weather service (via MCP)
-- Jira tickets (via HTTP MCP)
+- Weather service (via Stdio MCP)
+- Jira tickets (via FAST MCP)
 
 Use appropriate tools.""",
     )
