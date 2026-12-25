@@ -10,19 +10,9 @@ A **tool** is a callable function an agent can use to retrieve information, perf
 
 ---
 
-## Two Ways to Write Tools
+## Three Ways to Write Tools
 
-**Local Tools** – Python functions registered directly with agent (prototyping only, doesn't scale)
-
-**Stdio MCP** – Server process via stdin/stdout (local services, low latency)
-
-**HTTP MCP** – Server over HTTP (remote services)
-
-**→ For production: Use toolboxes + tool search** (recommended scalable architecture)
-
----
-
-## Local Tools (In-Process)
+### 1. Local Tools (In-Process)
 
 **Use only for**: Prototyping, testing, single-agent development
 
@@ -54,11 +44,61 @@ agent = Agent(client=client, tools=tools)
 
 ---
 
-## Tool Discovery & Toolboxes (Production Recommended)
+### 2. Stdio MCP (Local Services)
 
-**For scalable systems, always use Azure AI Foundry Toolbox with Tool Search:**
+**Use for**: Local development, single machine, low-latency server
 
-- **One managed endpoint** exposing all your tools centrally
+**Characteristics**: Server runs as subprocess, communicates via stdin/stdout
+
+**Example**:
+```python
+from fastmcp import FastMCP
+
+mcp = FastMCP("weather-service")
+
+@mcp.tool()
+def get_weather(location: str) -> str:
+    """Get current weather for a location.
+    
+    Args:
+        location: City name (e.g., "NYC", "London")
+    """
+    return f"Sunny, 72°F in {location}"
+
+if __name__ == "__main__":
+    mcp.run(transport="stdio")
+```
+
+---
+
+### 3. HTTP MCP (Remote Services)
+
+**Use for**: Distributed systems, cloud services, shared tooling
+
+**Characteristics**: Server runs on network, communicates over HTTP
+
+**Example**:
+```python
+from fastmcp import FastMCP
+
+mcp = FastMCP("weather-service")
+
+@mcp.tool()
+def search_weather(location: str, units: str = "celsius") -> str:
+    """Search weather data for a location."""
+    return f"Weather in {location}: Sunny, 72°F"
+
+if __name__ == "__main__":
+    mcp.run(transport="http", port=8000)
+```
+
+---
+
+## Toolboxes: Club Them All Together (Production Recommended)
+
+**For scalable systems, organize all your tools (Local, Stdio, HTTP) in an Azure AI Foundry Toolbox with Tool Search:**
+
+- **One managed endpoint** exposing all your tools centrally (regardless of how each tool is implemented)
 - **Tool Search enabled** – Model calls `tool_search("capability")` to find tools dynamically
 - **Benefits:**
   - ✅ Scales to 50+ tools without overwhelming the model
@@ -107,50 +147,13 @@ def search_documentation(query: str) -> str:
 
 ## Traditional Approaches (Legacy)
 
-**Stdio MCP** – Local services, low latency, doesn't scale beyond one machine
-
-```python
-from fastmcp import FastMCP
-
-mcp = FastMCP("weather-service")
-
-@mcp.tool()
-def get_weather(location: str) -> str:
-    """Get current weather for a location.
-    
-    Args:
-        location: City name (e.g., "NYC", "London")
-    """
-    return f"Sunny, 72°F in {location}"
-
-if __name__ == "__main__":
-    mcp.run(transport="stdio")
-```
-
-**HTTP MCP** – Remote services, but without Foundry's toolbox management
-
-```python
-from fastmcp import FastMCP
-
-mcp = FastMCP("weather-service")
-
-@mcp.tool()
-def search_weather(location: str, units: str = "celsius") -> str:
-    """Search weather data for a location."""
-    return f"Weather in {location}: Sunny, 72°F"
-
-if __name__ == "__main__":
-    mcp.run(transport="http", port=8000)
-```
-
----
-
 ## Related
 
-- [Module 1.7a: Production-Ready MCP Servers](./07a-PRODUCTION-MCP.md) — Deep dive on Stdio & HTTP MCP servers
 - [Module 1.8: Prompt Engineering for Agents](./08-PROMPT-ENGINEERING.md) — Tool discovery & descriptions
 - [Module 1.9: Context Engineering for Agents](./09-CONTEXT-ENGINEERING.md) — Tool outputs enter context
 
 ---
 
-**Official Docs**: [Azure AI Foundry Tools & MCP](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to)
+**Official Docs**: 
+- [Azure AI Foundry Tools & MCP](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to)
+- [FastMCP Python](https://github.com/jlouis/fastmcp) — For Stdio/HTTP MCP server details
