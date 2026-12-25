@@ -2,63 +2,41 @@
 
 > **Tools are how agents interact with the world.** Without tools, agents can only talk. With tools, they can act.
 
+---
+
 ## 🛠️ What Are Tools?
 
-A **tool** is a callable function that an agent can use to:
+A **tool** is a callable function an agent can use to:
 - Retrieve information (search, query APIs)
-- Perform actions (send email, create files, update databases)
+- Perform actions (send email, create files)
 - Interact with external systems
-
-**Key idea**: Tools extend what agents can do beyond generating text.
 
 | Without Tools | With Tools |
 |---|---|
-| ❌ Agent: "I would create a file..." | ✅ Agent: Calls `create_file()` → Actually creates it |
+| ❌ Agent: "I would create a file..." | ✅ Agent: Calls `create_file()` → Creates it |
 | ❌ Agent: "To get weather, I'd call..." | ✅ Agent: Calls `get_weather()` → Returns real data |
-| ❌ Agent: "Let me calculate..." | ✅ Agent: Calls `calculate()` → Gets precise result |
 
 ---
 
-## 🎯 Tool Architecture in MAF
-
-**Three ways to provide tools to agents:**
+## 🎯 Three Ways to Provide Tools
 
 ```
-┌─────────────────────────────────────────────────────┐
-│          MAF Agent Framework                        │
-├─────────────────────────────────────────────────────┤
-│                                                     │
-│  Local Tools          MCP Servers       HTTP APIs  │
-│  (In-process)         (Stdio/HTTP)      (REST)     │
-│  ├─ Python funcs      ├─ Stdio protocol ├─ Webhooks│
-│  ├─ Instant exec      ├─ HTTP protocol  └─ OpenAPI │
-│  └─ Full control      └─ FAST MCP       
-│                                                     │
-│  All expose via: Tool(name, description, func)     │
-└─────────────────────────────────────────────────────┘
+Local Tools          MCP Stdio           MCP HTTP
+(In-process)         (Local services)    (Remote services)
+
+Python funcs      +  Stdio protocol   +  REST API
+Instant exec         Low latency         Scale independently
+Full control         Same machine        Cloud-ready
 ```
 
 ---
 
-## 🏠 Part 1: Local Tools
+## 🏠 Local Tools (In-Process)
 
-### What Are Local Tools?
+**Pros**: Instant execution, full control, easy debugging  
+**Cons**: Only Python, single instance, crashes agent if tool crashes
 
-**Local tools** are Python functions defined in your code that run in-process.
-
-**Pros:**
-- ✅ Instant execution (no network)
-- ✅ Full control over logic
-- ✅ Easy debugging
-- ✅ No deployment needed
-
-**Cons:**
-- ❌ Only Python
-- ❌ Scales only to single agent instance
-- ❌ Crashes agent if tool crashes
-
-### Step 1: Define Local Tools
-
+**Example**:
 ```python
 def calculate_sum(a: int, b: int) -> int:
     """Add two numbers together."""
@@ -66,116 +44,48 @@ def calculate_sum(a: int, b: int) -> int:
 
 def get_weather(location: str) -> str:
     """Get current weather for a location."""
-    return f"The weather in {location} is sunny and 72°F"
+    return f"Sunny, 72°F in {location}"
 
 def send_email(to: str, subject: str, body: str) -> bool:
-    """Send an email and return success status."""
-    print(f"Sending email to {to}: {subject}")
+    """Send an email."""
+    print(f"Email sent to {to}")
     return True
-
-def search_knowledge_base(query: str) -> str:
-    """Search company knowledge base for information."""
-    return f"Found 3 results for '{query}'"
 ```
 
-### Step 2: Register Local Tools with Agent
-
+**Register with agent**:
 ```python
-import asyncio
-from azure.identity import DefaultAzureCredential
 from agent_framework import Agent, Tool
-from agent_framework.openai import AzureOpenAIChatClient
 
-async def main() -> None:
-    client = AzureOpenAIChatClient(
-        endpoint="https://your-deployment.openai.azure.com/",
-        model="gpt-4",
-        credential=DefaultAzureCredential(),
-    )
-    
-    # Register local tools
-    tools = [
-        Tool(
-            name="calculate_sum",
-            description="Add two numbers together",
-            func=calculate_sum,
-        ),
-        Tool(
-            name="get_weather",
-            description="Get current weather for a location",
-            func=get_weather,
-        ),
-        Tool(
-            name="send_email",
-            description="Send an email",
-            func=send_email,
-        ),
-    ]
-    
-    agent = Agent(
-        client=client,
-        tools=tools,
-        instructions="You are helpful. Use tools to assist.",
-    )
-    
-    response = await agent.run("What is 5 + 3? Also get weather in NYC")
-    print(f"Agent: {response}")
+tools = [
+    Tool(name="calculate_sum", description="Add two numbers", func=calculate_sum),
+    Tool(name="get_weather", description="Get weather", func=get_weather),
+    Tool(name="send_email", description="Send email", func=send_email),
+]
 
-if __name__ == "__main__":
-    asyncio.run(main())
+agent = Agent(
+    client=client,
+    tools=tools,
+    instructions="Use tools to assist users"
+)
 ```
-
-### Step 3: How Agent Uses Local Tools
-
-```
-1. Agent sees: "Calculate 5 + 3"
-2. Looks at available tools → sees calculate_sum
-3. Calls: calculate_sum(5, 3)
-4. Gets: 8
-5. Responds: "The answer is 8"
-```
-
-**Autonomous tool selection**: Agent decides which tools to use based on descriptions.
 
 ---
 
-## 🌐 Part 2: MCP Servers (Model Context Protocol)
+## 🌐 MCP Servers (Model Context Protocol)
 
-### What Is MCP?
+**MCP = standardized way to connect agents to external tools & services**
 
-**MCP = Model Context Protocol** – A standardized way to connect agents to external tools & services.
+Pros: Language-agnostic, decouple tools, scale independently, reuse across agents  
+Cons: More complex setup, network overhead
 
-**MCP is like a universal adapter**:
-```
-┌─────────────────┐
-│   MAF Agent     │  
-└────────┬────────┘
-         │ (MCP protocol)
-         ├──► Weather Service (Stdio)
-         ├──► Database API (HTTP)
-         ├──► Slack Bot (HTTP)
-         └──► Local Files (Stdio)
-```
-
-**Why MCP?**
-- ✅ Language-agnostic (Python, Node, Go, etc.)
-- ✅ Decouple tools from agent code
-- ✅ Tools run in separate processes
-- ✅ Scale tools independently
-- ✅ Reuse tools across agents/frameworks
-
-### MCP Communication Methods
-
-#### **1️⃣ Stdio Protocol (Recommended for local services)**
+### Stdio Protocol (Local Services)
 
 Tools communicate via standard input/output streams.
 
-**Using decorators** (cleaner approach):
+**Using decorator** (recommended):
 ```python
 # weather_service.py (runs as separate process)
 from mcp.server import Server
-from mcp.types import TextContent, Tool
-import json
 
 server = Server("weather-service")
 
@@ -199,7 +109,7 @@ def get_forecast(location: str, days: int) -> str:
     
     Args:
         location: City name
-        days: Number of days to forecast (1-7)
+        days: Number of days (1-7)
     
     Returns:
         Forecast summary
@@ -210,282 +120,187 @@ if __name__ == "__main__":
     server.run()  # Starts stdio MCP server
 ```
 
-**Using Tool class** (explicit, more control):
-```python
-# Manual registration (alternative)
-import json
-import sys
-from dataclasses import dataclass
-
-@dataclass
-class Tool:
-    name: str
-    description: str
-    params: dict  # {param_name: param_type}
-    func: callable
-
-tools = [
-    Tool(
-        name="get_weather",
-        description="Get current weather for a location",
-        params={"location": "string"},
-        func=get_weather
-    ),
-]
-
-# Read MCP request from stdin
-request = json.loads(sys.stdin.readline())
-tool_name = request["tool"]
-params = request["params"]
-
-# Find and execute tool
-for tool in tools:
-    if tool.name == tool_name:
-        result = tool.func(**params)
-        print(json.dumps({"result": result}))
-        break
-```
-
-**Agent connects via stdio**:
+**Agent connects**:
 ```python
 from agent_framework.mcp import StdioMcpServer
 
-async def main() -> None:
-    client = AzureOpenAIChatClient(...)
-    
-    # Connect to weather service via stdio
-    weather_mcp = StdioMcpServer(
-        command=["python", "weather_service.py"],
-        name="weather_service"
-    )
-    
-    agent = Agent(
-        client=client,
-        mcp_servers=[weather_mcp],
-        instructions="You have access to weather tools",
-    )
-    
-    response = await agent.run("What's the weather in NYC?")
-    print(response)
+weather_mcp = StdioMcpServer(
+    command=["python", "weather_service.py"],
+    name="weather_service"
+)
+
+agent = Agent(
+    client=client,
+    mcp_servers=[weather_mcp],
+    instructions="You have weather tools"
+)
 ```
 
 **Use Stdio when:**
-- ✅ Tools are on same machine
-- ✅ Low latency needed
-- ✅ Tools are scripts/services
-- ✅ No network overhead wanted
+- Tools are on same machine
+- Low latency needed
+- Tools are scripts/services
 
 ---
 
-#### **2️⃣ HTTP Protocol (Remote services)**
+### HTTP Protocol (Remote Services)
 
-Tools communicate via HTTP REST API.
+Tools communicate via REST API.
 
+**Tool service** (Flask/FastAPI):
 ```python
-# weather_api_server.py (runs as Flask/FastAPI service)
 from fastapi import FastAPI
 
 app = FastAPI()
 
 @app.post("/tools/get_weather")
 async def get_weather(location: str) -> dict:
+    """Get weather for location."""
     return {"weather": f"Sunny in {location}"}
 
-# Run with: uvicorn weather_api_server:app --port 8000
+@app.post("/tools/get_forecast")
+async def get_forecast(location: str, days: int) -> dict:
+    """Get N-day forecast."""
+    return {"forecast": f"{days}-day forecast for {location}"}
+
+# Run with: uvicorn app:app --port 8000
 ```
 
-**Agent connects via HTTP**:
+**Agent connects**:
 ```python
 from agent_framework.mcp import HttpMcpServer
 
-async def main() -> None:
-    client = AzureOpenAIChatClient(...)
-    
-    # Connect to remote weather service
-    weather_mcp = HttpMcpServer(
-        base_url="http://localhost:8000",
-        api_key="secret-key",  # Optional authentication
-        name="weather_service"
-    )
-    
-    agent = Agent(
-        client=client,
-        mcp_servers=[weather_mcp],
-        instructions="You have weather tools",
-    )
-    
-    response = await agent.run("Weather in Paris?")
-    print(response)
+weather_mcp = HttpMcpServer(
+    base_url="http://localhost:8000",
+    api_key="secret-key",  # Optional
+    name="weather_service"
+)
+
+agent = Agent(
+    client=client,
+    mcp_servers=[weather_mcp],
+    instructions="You have weather tools"
+)
 ```
 
 **Use HTTP when:**
-- ✅ Tools are remote/cloud
-- ✅ Scale tools independently
-- ✅ Different teams manage tools
-- ✅ Reuse across many agents
+- Tools are remote/cloud
+- Scale tools independently
+- Different teams manage tools
+- Reuse across many agents
 
 ---
 
-### FAST MCP (Performance-optimized)
+### FAST MCP (Performance-Optimized)
 
-**FAST MCP** = Lightweight version of MCP for high-performance scenarios.
+**FAST MCP** = Lightweight version for high-performance scenarios
 
-**Optimizations:**
-- ✅ Reduced protocol overhead
-- ✅ Binary protocol (not JSON text)
-- ✅ Connection pooling
-- ✅ Lower latency
+Optimizations:
+- Binary protocol (not JSON)
+- Connection pooling
+- Lower latency
 
 ```python
 from agent_framework.mcp import FastMcpServer
 
-async def main() -> None:
-    client = AzureOpenAIChatClient(...)
-    
-    # Use FAST MCP for high-throughput tools
-    tools_mcp = FastMcpServer(
-        endpoints=["http://tools-service-1:9000", "http://tools-service-2:9000"],
-        name="high_performance_tools",
-        protocol="binary",  # Use binary protocol
-        connection_pool_size=100,  # Reuse connections
-    )
-    
-    agent = Agent(
-        client=client,
-        mcp_servers=[tools_mcp],
-        instructions="Use tools for analysis",
-    )
+tools_mcp = FastMcpServer(
+    endpoints=["http://tools-service-1:9000", "http://tools-service-2:9000"],
+    name="high_performance_tools",
+    protocol="binary",
+    connection_pool_size=100,
+)
+
+agent = Agent(
+    client=client,
+    mcp_servers=[tools_mcp],
+)
 ```
 
 **Use FAST MCP when:**
-- ✅ Tools called frequently
-- ✅ Latency-sensitive applications
-- ✅ High-throughput scenarios
-- ✅ Need sub-100ms response times
+- Tools called frequently
+- Latency-sensitive applications
+- Need sub-100ms response times
 
 ---
 
-## 🔧 Part 3: Tool Types & Protocols
+## 🔧 Tool Types
 
-### Tool Communication Patterns
-
-```
-┌─────────────────────────────────────────────────────┐
-│          How Tools Receive Requests                │
-├─────────────────────────────────────────────────────┤
-│                                                     │
-│ Local Function Call                                │
-│ ├─ func(param1=value1, param2=value2)             │
-│ └─ Instant Python execution                       │
-│                                                     │
-│ Stdio Stream (MCP)                                 │
-│ ├─ {"tool": "name", "params": {...}}              │
-│ ├─ Sent via stdin, response via stdout            │
-│ └─ Used for local services                        │
-│                                                     │
-│ HTTP REST (MCP)                                    │
-│ ├─ POST /tools/{tool_name}                        │
-│ ├─ {"param1": value1, "param2": value2}          │
-│ └─ Used for remote/cloud services                │
-│                                                     │
-│ OpenAPI/Swagger (Auto-discovered)                 │
-│ ├─ Inspect service's /openapi.json               │
-│ ├─ Automatically understand all endpoints        │
-│ └─ Perfect for public APIs                       │
-│                                                     │
-└─────────────────────────────────────────────────────┘
-```
-
-### Tool Type Examples
-
-**1️⃣ Data Retrieval Tools**
+**1. Data Retrieval**
 ```python
-# Local
+@server.tool()
 def search_docs(query: str) -> str:
+    """Search documentation."""
     return db.search(query)
-
-# MCP/HTTP
-# GET http://docs-service/search?q={query}
 ```
 
-**2️⃣ Computation Tools**
+**2. Computation**
 ```python
-# Local
+@server.tool()
 def analyze_sentiment(text: str) -> dict:
+    """Analyze sentiment of text."""
     return {"sentiment": "positive", "score": 0.95}
-
-# MCP/HTTP  
-# POST http://ml-service/sentiment {"text": text}
 ```
 
-**3️⃣ Action Tools (State-changing)**
+**3. Action (State-changing)**
 ```python
-# Local
+@server.tool()
 def create_ticket(title: str, description: str) -> str:
+    """Create a support ticket."""
     return db.create_ticket(title, description)
-
-# MCP/HTTP
-# POST http://jira-service/tickets {"title": title, "description": description}
 ```
 
-**4️⃣ Integration Tools (Multi-step)**
+**4. Integration (Multi-step)**
 ```python
-# Local
+@server.tool()
 async def schedule_meeting(attendees: list, time: str) -> bool:
-    # Step 1: Check calendars
+    """Schedule meeting: check calendars → send invites → confirm."""
+    # Step 1: Check availability
     # Step 2: Send invites
     # Step 3: Confirm booking
-    pass
-
-# MCP/HTTP
-# POST http://calendar-service/meetings {...}
+    return True
 ```
 
 ---
 
-## 📋 Choosing Tool Type: Local vs MCP
+## 📋 Choosing Tool Type
 
 | Scenario | Best Choice | Why |
-|----------|------------|-----|
-| Simple Python function (calculate, format) | **Local Tool** | No overhead, instant |
-| Reused across many agents | **MCP + HTTP** | Deploy once, use everywhere |
-| External API (Slack, GitHub, Jira) | **MCP + HTTP** | Already remote, no deployment |
-| Local file operations | **MCP + Stdio** | Low latency, same machine |
-| High-frequency calls (1000s/sec) | **FAST MCP** | Optimized protocol |
-| Sensitive operations (authentication) | **MCP + HTTP** | Isolated, centralized auth |
+|----------|-----------|-----|
+| Simple Python function | **Local Tool** | No overhead |
+| Reused across agents | **HTTP MCP** | Deploy once, use everywhere |
+| External API (Slack, Jira) | **HTTP MCP** | Already remote |
+| Local file operations | **Stdio MCP** | Low latency |
+| High-frequency calls (1000s/sec) | **FAST MCP** | Optimized |
 | Prototype/testing | **Local Tool** | Fastest to iterate |
 | Production system | **MCP** | Scales independently |
 
 ---
 
-## 🏗️ Building a Complete Tools System
-
-### Architecture: Multi-Tool Setup
+## 🏗️ Multi-Tool Setup (Complete Example)
 
 ```python
-import asyncio
 from agent_framework import Agent, Tool
 from agent_framework.mcp import StdioMcpServer, HttpMcpServer
 from azure.identity import DefaultAzureCredential
 from agent_framework.openai import AzureOpenAIChatClient
 
-async def main() -> None:
+async def main():
     client = AzureOpenAIChatClient(
         endpoint="https://your-deployment.openai.azure.com/",
         model="gpt-4",
         credential=DefaultAzureCredential(),
     )
     
-    # 1. Local tools (in-process)
+    # 1. Local tools
     local_tools = [
         Tool(
             name="calculate",
-            description="Perform math calculations",
-            func=calculate_sum,
+            description="Math calculations",
+            func=lambda a, b: a + b,
         ),
     ]
     
-    # 2. Stdio MCP servers (local services)
+    # 2. Stdio MCP (local services)
     stdio_servers = [
         StdioMcpServer(
             command=["python", "weather_service.py"],
@@ -493,7 +308,7 @@ async def main() -> None:
         ),
     ]
     
-    # 3. HTTP MCP servers (remote services)
+    # 3. HTTP MCP (remote services)
     http_servers = [
         HttpMcpServer(
             base_url="http://jira-service:8080",
@@ -505,76 +320,78 @@ async def main() -> None:
     # Create agent with all tool types
     agent = Agent(
         client=client,
-        tools=local_tools,  # Local tools
-        mcp_servers=stdio_servers + http_servers,  # MCP tools
-        instructions="""You are a helpful agent.
+        tools=local_tools,
+        mcp_servers=stdio_servers + http_servers,
+        instructions="""You are helpful.
 You have access to:
 - Local calculation tools
 - Weather service (via MCP)
 - Jira tickets (via HTTP MCP)
 
-Use appropriate tools to help users.""",
+Use appropriate tools.""",
     )
     
-    # Agent can now use all tools seamlessly
-    response = await agent.run(
-        "Calculate 5+3, get NYC weather, and create a Jira ticket"
-    )
+    # Agent can use all tools seamlessly
+    response = await agent.run("Calculate 5+3, get NYC weather, and create Jira ticket")
     print(response)
 
-if __name__ == "__main__":
-    asyncio.run(main())
+asyncio.run(main())
 ```
 
 ---
 
-## ⚙️ Tool Best Practices
+## ⚙️ Best Practices
 
 **1. Keep tools focused**
 ```python
-# ❌ Bad: Does everything
-def do_everything(action: str, ...):
-    if action == "email": ...
-    elif action == "schedule": ...
-
 # ✅ Good: Atomic tools
-Tool(name="send_email", func=send_email)
-Tool(name="schedule_meeting", func=schedule_meeting)
+@server.tool()
+def send_email(to: str, subject: str, body: str) -> bool:
+    """Send email."""
+    pass
+
+@server.tool()
+def schedule_meeting(attendees: list, time: str) -> bool:
+    """Schedule meeting."""
+    pass
 ```
 
 **2. Clear descriptions** (agent reads these!)
 ```python
-# ❌ Bad
-Tool(name="calc", description="Math stuff", func=func)
-
-# ✅ Good
-Tool(
-    name="calculate_tax",
-    description="Calculate sales tax. Inputs: base_price (float in USD). Returns: tax amount (float).",
-    func=calculate_tax
-)
+# ✅ Good description
+@server.tool()
+def calculate_tax(base_price: float) -> float:
+    """
+    Calculate sales tax.
+    
+    Args:
+        base_price: Price in USD
+    
+    Returns:
+        Tax amount (float)
+    """
+    pass
 ```
 
-**3. Type hints everywhere**
+**3. Type hints**
 ```python
-# ✅ Good: Clear types
+# ✅ Always add types
 def process_order(order_id: int, customer_id: int) -> bool:
     return True
 ```
 
 **4. Error handling**
 ```python
-# ✅ Good: Return errors, don't crash
+# ✅ Return errors, don't crash
+@server.tool()
 def send_email(to: str, subject: str, body: str) -> dict:
-    if not "@" in to:
+    if "@" not in to:
         return {"success": False, "error": "Invalid email"}
-    # Send...
     return {"success": True, "message_id": "123"}
 ```
 
 **5. MCP server resilience**
 ```python
-# ✅ Good: Handle server timeouts
 http_server = HttpMcpServer(
     base_url="http://service:8000",
     timeout=5,  # 5 second timeout
@@ -585,19 +402,19 @@ http_server = HttpMcpServer(
 
 ---
 
-## 🔐 Security Considerations
+## 🔐 Security
 
 **Local tools:**
-- ✅ Validate inputs
-- ✅ Limit what tools can do
-- ❌ Never pass untrusted code to `eval()`
+- Validate inputs
+- Limit what tools can do
+- Never pass untrusted code to `eval()`
 
 **MCP servers:**
-- ✅ Use HTTPS for HTTP MCP
-- ✅ Require API keys/auth
-- ✅ Validate all requests
-- ✅ Rate limit tool calls
-- ✅ Log tool usage for audit
+- Use HTTPS for HTTP MCP
+- Require API keys/auth
+- Validate all requests
+- Rate limit tool calls
+- Log usage for audit
 
 ---
 
@@ -605,11 +422,9 @@ http_server = HttpMcpServer(
 
 ✅ **Local tools** – Fast, in-process, good for prototypes
 
-✅ **MCP servers** – Decouple tools, scale independently
+✅ **MCP Stdio** – Low latency for local services
 
-✅ **Stdio MCP** – Low latency for local services
-
-✅ **HTTP MCP** – Remote services and cloud APIs
+✅ **MCP HTTP** – Remote services and cloud APIs
 
 ✅ **FAST MCP** – High-performance tool calls
 
@@ -619,16 +434,18 @@ http_server = HttpMcpServer(
 
 ✅ **Error handling** – Tools should fail gracefully
 
+✅ **Use decorators** – `@server.tool()` for clean definitions
+
 ---
 
 ## 🔗 Related Modules
 
-- [Module 1.9: Context Engineering for Agents](./09-CONTEXT-ENGINEERING.md) — Tool outputs enter context (management, ordering, security)
+- [Module 1.9: Context Engineering for Agents](./09-CONTEXT-ENGINEERING.md) — Tool outputs enter context
 - [Module 1.8: Prompt Engineering for Agents](./08-PROMPT-ENGINEERING.md) — Tool descriptions affect prompt
 - [Module 1.6: Memory Management](./06-MEMORY.md) — Memory search is a tool
 
 ---
 
-**Next**: Learn about [Context Engineering](./09-CONTEXT-ENGINEERING.md) — how tool outputs fit into the context window and how to manage them efficiently.
+**Next**: Learn about [Context Engineering](./09-CONTEXT-ENGINEERING.md) — how tool outputs fit into the context window.
 
 **Official Docs**: [Azure AI Foundry Tools & MCP](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to)
