@@ -171,41 +171,9 @@ Create a toolbox with Tool Search enabled. This example includes Stdio (local su
 
 ---
 
-### Step 2: Tools in Your Toolbox Must Be MCP Servers
+### Step 2: Tools in Toolbox Must Follow MCP Protocol
 
-Each tool in the toolbox must follow MCP protocol. Example Stdio MCP server:
-
-```python
-# tools/order_service.py — MCP server via Stdio
-from fastmcp import FastMCP
-
-mcp = FastMCP("order-service")
-
-@mcp.tool()
-def search_orders(customer_id: str, status: str = None) -> dict:
-    """Search for customer orders.
-    
-    Args:
-        customer_id: Customer ID (e.g., CUST-12345)
-        status: Filter by status (shipped, pending, delivered)
-    
-    Returns:
-        List of orders with IDs, dates, status
-    """
-    orders = [
-        {"id": "ORD-00123", "status": "shipped", "date": "2025-01-10"},
-        {"id": "ORD-00124", "status": "pending", "date": "2025-01-15"}
-    ]
-    return [o for o in orders if status is None or o["status"] == status]
-
-@mcp.tool()
-def get_order_history(customer_id: str, limit: int = 10) -> dict:
-    """Get order history for a customer."""
-    return {"customer_id": customer_id, "orders": []}
-
-if __name__ == "__main__":
-    mcp.run(transport="stdio")
-```
+Each tool in the toolbox runs as an MCP server (Stdio or HTTP). See **[Section 2: Stdio MCP](#2-stdio-mcp-local-services)** and **[Section 3: HTTP MCP](#3-http-mcp-remote-services)** above for how to implement them with FastMCP.
 
 ---
 
