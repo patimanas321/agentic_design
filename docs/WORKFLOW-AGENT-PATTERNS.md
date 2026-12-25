@@ -43,7 +43,7 @@ Input ticket
   ├─ Agent 3 decides: 1 LLM call
   └─ Total: 4+ LLM calls per ticket
   
-Cost per ticket: ~$0.004-0.008 (at GPT-4o Mini rates)
+Cost per ticket: several times Pattern 2 (scales with the number of rounds)
 ```
 
 ### When to Use
@@ -101,7 +101,7 @@ Output
 | **Tool Calls** | Minimal (only where agents are needed) |
 | **Decision Logic** | Rules + selective agent reasoning |
 | **Latency** | Low (agents only called at specific points) |
-| **Cost** | ✅ **EFFICIENT** (1 LLM call per agent node invoked) |
+| **Cost** | ✅ **EFFICIENT** (model calls only at the nodes that need them; an agent that uses tools makes at least 2) |
 | **Reliability** | High (deterministic routes + agent reasoning) |
 | **Flexibility** | Medium (agents only solve their specific decision) |
 
@@ -109,19 +109,17 @@ Output
 ```
 Input ticket
   ├─ parse_executor: No cost
-  ├─ classify_executor: No cost
+  ├─ classify_executor: 1 LLM call
   ├─ Branch: FAQ-eligible
-  │   └─ [FAQ-MATCHING-RESOLVER agent]: 1 LLM call
+  │   └─ [FAQ-MATCHING-RESOLVER agent]: 2 LLM calls (tool call + answer)
   └─ send_response_executor: No cost
-  
-Cost per ticket: ~$0.0003-0.0005 (at GPT-4o Mini rates)
 ```
 
 ### When to Use
 ✅ **Deterministic backbone** (most paths known)
 ✅ **Budget constraints** (< $0.001 per request)
-✅ **SLA requirements** (< 2 second latency)
-✅ **High volume** (10K+ requests per second)
+✅ **SLA requirements** (fewer model calls in the path; confirm by load test)
+✅ **High volume** (but check model quota first, which usually limits throughput)
 ✅ **Clear branching logic** (FAQ vs. routing vs. escalation)
 
 ### When NOT to Use
@@ -131,21 +129,7 @@ Cost per ticket: ~$0.0003-0.0005 (at GPT-4o Mini rates)
 ❌ Latency is not a concern
 
 ### Example
-```
-Customer Support Router (Q1):
-- parse_executor: Extract from email/chat
-- classify_executor: Categorize (FAQ, routing, refund)
-- If FAQ-eligible:
-    └─ [FAQ-MATCHING-RESOLVER agent]: Search + confidence judgment
-- If Standard routing:
-    └─ route_executor: Deterministic queue assignment
-- If Complex:
-    └─ [REFUND-ESCALATION-JUDGE agent]: Policy judgment
-- send_response_executor: Send to customer
-
-Cost: ~$0.0004 per ticket (meets <$0.001 budget)
-Latency: ~200ms (meets <2s SLA)
-```
+See [Q1: Customer Support Router](../designs/Q1-CUSTOMER-SUPPORT-ROUTER.md).
 
 ---
 
@@ -176,35 +160,14 @@ Latency: ~200ms (meets <2s SLA)
 2. Does it need nuanced judgment? → Use Agent Node
 3. Do multiple agents need to talk? → Document as Pattern 1 exception
 
-### Q1 Example: Customer Support Router
+### Conventions for Every Design
 
-**Architecture** (Pattern 2):
-```
-1 Workflow: TICKET-TRIAGE-WORKFLOW (Programmatic DAG)
-├─ parse_executor
-├─ classify_executor
-├─ route_decision (branch)
-│  ├─ If FAQ: [FAQ-MATCHING-RESOLVER agent node]
-│  ├─ If Standard: [route_executor]
-│  └─ If Complex: [REFUND-ESCALATION-JUDGE agent node]
-└─ send_response_executor
-
-2 Agents (embedded as decision nodes):
-├─ FAQ-MATCHING-RESOLVER
-└─ REFUND-ESCALATION-JUDGE
-```
-
-**Cost breakdown**:
-- 90% of tickets: 0 LLM calls (FAQ hits FAQ-agent once)
-- 70% auto-resolved: cost = 1 agent call
-- 30% routed: cost = 1 agent call (refund judgement)
-- Average: 0.4 LLM calls per ticket × $0.00013 = **$0.00005/ticket**
-
-**Why Pattern 2**:
-✅ Meets <$0.001/ticket budget
-✅ Meets <2s FAQ latency
-✅ Deterministic routing (no surprise paths)
-✅ Scales to 50K tickets/month
+- **Names**: `WF1 - XXX-XXXX-XXXX` for workflows, `AG1 - XXX-XXXX` for agents
+- **The Plan**: only lists agents (first), then workflows, what each does, and its requirements
+- **LLD**: designs every workflow and every agent. **HLD**: deploys them
+- **Agents recommend, code decides**: money movement and other risky actions sit behind deterministic checks
+- **Isolation**: build a new workflow instance per request
+- **Numbers**: check model retirement dates, price and quota; label estimates as estimates
 
 ---
 
@@ -215,19 +178,6 @@ If you start with Pattern 2 and later need more reasoning:
 1. **Add more branches** (more executors)
 2. **Add more agent nodes** (more decision points)
 3. **Only graduate to Pattern 1** if agents legitimately need to collaborate
-
-Example evolution:
-```
-Phase 1 (Pattern 2):
-└─ TICKET-TRIAGE-WORKFLOW [parse → classify → route with agent nodes]
-
-Phase 2 (Still Pattern 2):
-└─ TICKET-TRIAGE-WORKFLOW [parse → classify → route with MORE agent nodes]
-
-Phase 3 (Pattern 1 only if needed):
-└─ TICKET-NEGOTIATION-WORKFLOW [multi-agent deliberation]
-   (Different workflow, NOT an enhancement of routing)
-```
 
 ---
 

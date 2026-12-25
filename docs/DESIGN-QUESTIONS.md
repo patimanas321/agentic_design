@@ -22,9 +22,9 @@ Each question follows the 6-phase methodology:
 - FAQ matching and auto-resolution
 - Route to appropriate team
 - Handle edge cases (refund disputes, escalations)
-- Auto-approve refunds < $200
+- Auto-approve in-policy refunds up to $200; exceptions go to a human
 
-**Where**: [`designs/Q1-CUSTOMER-SUPPORT-ROUTER.md`](./designs/Q1-CUSTOMER-SUPPORT-ROUTER.md)
+**Where**: [`designs/Q1-CUSTOMER-SUPPORT-ROUTER.md`](../designs/Q1-CUSTOMER-SUPPORT-ROUTER.md)
 
 ---
 
@@ -176,7 +176,7 @@ Each question follows the 6-phase methodology:
 
 | Q | Name | Status | Link |
 |---|------|--------|------|
-| Q1 | Customer Support Router | ✅ DONE | [Q1](./designs/Q1-CUSTOMER-SUPPORT-ROUTER.md) |
+| Q1 | Customer Support Router | ✅ DONE | [Q1](../designs/Q1-CUSTOMER-SUPPORT-ROUTER.md) |
 | Q2 | Help Desk Agent | ⏳ PENDING | - |
 | Q3 | Document Processing | ⏳ PENDING | - |
 | Q4 | Data Analysis | ⏳ PENDING | - |

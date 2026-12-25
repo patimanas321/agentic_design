@@ -2,14 +2,14 @@
 
 ## 1. Ask / Question
 
-**Problem**: Incoming support tickets (email, chat) need to be triaged efficiently. Some require human review, some can be auto-resolved with FAQ answers, some need routing to specific teams.
+**Problem**: Incoming support tickets (email, chat, forms) need to be triaged. Some can be answered from the FAQ, some need a specific team, and some involve refunds or disputes.
 
 **Goal**: Build a system that:
-- Automatically resolves simple FAQ questions
-- Routes complex issues to the right team
-- Handles edge cases (refund disputes, escalations)
-- Keeps costs low
-- Maintains full audit trail
+- Resolves simple FAQ questions automatically
+- Routes everything else to the right team
+- Refunds automatically only when it is safe to do so
+- Keeps model cost low
+- Keeps a full audit trail
 
 ---
 
@@ -17,14 +17,17 @@
 
 | Q | Answer |
 |---|--------|
-| **Q2.1**: What are input channels? | Email, chat widget, support form submissions |
+| **Q2.1**: What are the input channels? | Email, chat widget, support form |
 | **Q2.2**: How many issue categories? | 15-20 (refund, bug, feature, billing, password reset, etc.) |
-| **Q2.3**: Is resolution path deterministic? | Mixed: Refund (yes), Bug (no), Feature (yes), Billing (mixed) |
+| **Q2.3**: Is the resolution path deterministic? | Mixed: refund (yes), bug (no), feature (yes), billing (mixed) |
 | **Q2.4**: Do we have a knowledge base? | Yes, 200+ FAQ articles covering ~60% of questions |
-| **Q2.5**: Cost of error? | Medium ($50-200 per error) |
-| **Q2.6**: Need judgment calls? | Yes (refund exceptions, escalations, complex bugs) |
-| **Q2.7**: SLA requirement? | FAQ: immediate, Routing: < 5 min, Escalation: < 15 min |
-| **Q2.8**: Volume? | 10K-50K tickets/month, peak 500 TPS |
+| **Q2.5**: Cost of an error? | Medium ($50-200 per error) |
+| **Q2.6**: Are judgment calls needed? | Yes (refund exceptions, escalations, complex bugs) |
+| **Q2.7**: SLA? | FAQ: immediate, routing: < 5 min, escalation: < 15 min |
+| **Q2.8**: Volume? | 10K-50K tickets/month, with real peaks of 500 tickets/second |
+| **Q2.9**: Which cloud? | Azure |
+| **Q2.10**: What does the cost limit cover? | Model/API cost only, not infrastructure |
+| **Q2.11**: What can be refunded without a human? | Only in-policy refunds up to $200. Every exception goes to a human |
 
 ---
 
@@ -33,372 +36,299 @@
 ### Functional Requirements
 
 | ID | Requirement | Success Metric |
-|----|-------------|-----------------|
-| **F1** | Parse tickets from multiple channels (email, chat, forms) | 100% parse success on valid input |
+|----|-------------|----------------|
+| **F1** | Parse tickets from email, chat and forms | 100% parse success on valid input |
 | **F2** | Classify ticket intent into predefined categories | ≥ 90% accuracy vs manual review |
-| **F3** | Search FAQ database and match relevant articles | ≥ 85% FAQ match accuracy |
-| **F4** | Auto-resolve FAQ matches without human | 20-30% auto-resolution rate |
-| **F5** | Route non-FAQ tickets to correct team queue | ≥ 95% routing accuracy |
-| **F6** | Make judgment calls on edge cases | ≥ 85% reviewer agreement on reasoning |
-| **F7** | Auto-approve refunds up to $200 within policy | 95%+ of qualifying <$200 refunds approved in < 2s |
+| **F3** | Search the FAQ and match relevant articles | ≥ 85% match accuracy |
+| **F4** | Auto-resolve FAQ matches without a human | 20-30% auto-resolution rate |
+| **F5** | Route non-FAQ tickets to the correct team queue | ≥ 95% routing accuracy |
+| **F6** | Assess edge cases and recommend an action | ≥ 85% reviewer agreement on reasoning |
+| **F7** | Auto-approve in-policy refunds up to $200; send exceptions to a human | 95%+ of qualifying refunds approved in < 2s |
 
 ### Technical Requirements
 
 | ID | Requirement | Success Metric |
-|----|-------------|-----------------|
-| **T1** | Complete audit trail for every decision | 100% decisions logged with reasoning |
-| **T2** | Prevent spam, XSS, PII leakage | Zero security breaches in audit |
-| **T3** | Meet response SLA targets | P99 latency < 2s FAQ, < 60s routing |
-| **T4** | Keep API costs low per ticket | ≤ $0.001 per ticket |
-| **T5** | Track cost per customer session | Average session cost (multi-ticket) ≤ $0.005 |
+|----|-------------|----------------|
+| **T1** | Audit trail for every decision | 100% of decisions logged with reasoning |
+| **T2** | Prevent spam, XSS and PII leakage | Zero security breaches in audit |
+| **T3** | Meet response SLAs | P99 < 2s FAQ, < 60s routing |
+| **T4** | Keep model cost low per ticket | ≤ $0.001 per ticket (model/API only) |
+| **T5** | Track cost per customer session | Average session (multi-ticket) ≤ $0.005 |
+| **T6** | Survive peak load | No ticket lost at 500 tickets/second |
 
 ---
 
 ## 4. The Plan: Agents & Workflows
 
-**Architecture Pattern**: Programmatic Workflows + Agent Nodes (Pattern 2)
-**Reference**: See [WORKFLOW-AGENT-PATTERNS.md](../docs/WORKFLOW-AGENT-PATTERNS.md)
-
----
-
 ### Agents
 
-| Agent | Purpose | Tools |
-|-------|---------|-------|
-| **FAQ-MATCHING-RESOLVER** | Search FAQ database, judge confidence match, decide auto-resolution | search_faq, get_customer_context |
-| **REFUND-ESCALATION-JUDGE** | Analyze refund requests, check policy, make judgment on edge cases | check_refund_policy, get_customer_history |
-
-**Handles**: F3, F4 (FAQ matching & auto-resolution), F6, F7 (edge cases & refund judgment)
-
----
+| Agent | What it does | Requirements |
+|-------|--------------|--------------|
+| **AG1 - FAQ-MATCHING-RESOLVER** | Searches the FAQ, picks the best article, drafts the reply and says whether it answers the question | F3, F4 |
+| **AG2 - REFUND-ESCALATION-JUDGE** | Reads a refund or dispute, gathers policy and history, recommends approve or escalate, and summarizes the case for the human | F6, F7 |
 
 ### Workflows
 
-| Workflow | Purpose | Executors |
-|----------|---------|-----------|
-| **TICKET-PARSING-EXTRACTION** | Parse email/chat, extract metadata, classify intent into categories | parse_executor, classify_executor |
-| **TICKET-ROUTING-DISPATCH** | Route classified tickets; call agents for FAQ/refund decisions; assign to team queues | route_decision, FAQ-MATCHING-RESOLVER (agent node), REFUND-ESCALATION-JUDGE (agent node), route_executor |
-| **RESPONSE-DELIVERY-NOTIFICATION** | Deliver response to customer, log audit trail, track cost/latency | send_response_executor, audit_executor |
+| Workflow | What it does | Requirements |
+|----------|--------------|--------------|
+| **WF1 - TICKET-PARSING-EXTRACTION** | Turns any channel's input into one clean ticket and classifies it | F1, F2, T2 |
+| **WF2 - TICKET-ROUTING-DISPATCH** | Sends the ticket to AG1, AG2 or a team queue, and enforces the FAQ and refund rules | F4, F5, F7 |
+| **WF3 - RESPONSE-DELIVERY-NOTIFICATION** | Sends the reply and records the audit trail and cost | T1, T2, T5 |
 
-**Handles**: F1, F2 (parsing & classification), F5 (routing), T1 (audit), T2 (security)
-
----
-
-### How It Works
-
-```
-Input Ticket (email/chat/form)
-      ↓
-[TICKET-PARSING-EXTRACTION Workflow]
-  ├─ parse_executor → Extract metadata, build ticket object
-  └─ classify_executor → Determine category (FAQ-eligible, Standard, Complex)
-      ↓
-[TICKET-ROUTING-DISPATCH Workflow]
-  ├─ route_decision → Branch on category
-  │  ├─ If FAQ-eligible:   Call [FAQ-MATCHING-RESOLVER agent node]
-  │  │                     → Decide: auto-resolve or escalate?
-  │  ├─ If Standard:       [route_executor] → Assign to team queue
-  │  └─ If Complex/Edge:   Call [REFUND-ESCALATION-JUDGE agent node]
-  │                        → Make judgment call
-      ↓
-[RESPONSE-DELIVERY-NOTIFICATION Workflow]
-  ├─ send_response_executor → Deliver to customer
-  └─ audit_executor → Log all decisions, reasoning, cost, latency
-```
-
----
-
-### Requirements Mapping
-
-| Requirement | Assigned To |
-|-------------|-------------|
-| F1: Parse | TICKET-PARSING-EXTRACTION |
-| F2: Classify | TICKET-PARSING-EXTRACTION |
-| F3: FAQ Match | FAQ-MATCHING-RESOLVER (agent) |
-| F4: Auto-resolve | FAQ-MATCHING-RESOLVER (agent) |
-| F5: Route | TICKET-ROUTING-DISPATCH |
-| F6: Edge cases | REFUND-ESCALATION-JUDGE (agent) |
-| F7: Auto-refund <$200 | REFUND-ESCALATION-JUDGE (agent) |
-| T1: Audit | RESPONSE-DELIVERY-NOTIFICATION |
-| T2: Security | All (validation at each stage) |
-| T3: SLA | Infrastructure (HLD) |
-| T4: Cost/ticket | Model selection (GPT-4o Mini) |
-| T5: Cost/session | Monitoring layer |
+T3, T4 and T6 cut across all of these and are covered in the LLD cost section and the HLD.
 
 ---
 
 ## 5. LLD: Low-Level Design
 
-### 5.1 System Architecture
+### 5.1 How the Workflows Connect
+
+Each workflow is a MAF graph built with `WorkflowBuilder`. Each one is wrapped in a `WorkflowExecutor` and chained as a sub-workflow. The parent graph is only wiring and holds no business logic.
+
+```python
+def build_pipeline():
+    wf1 = WorkflowExecutor(build_wf1(), id="WF1")
+    wf2 = WorkflowExecutor(build_wf2(), id="WF2")
+    wf3 = WorkflowExecutor(build_wf3(), id="WF3", allow_direct_output=True)
+    return WorkflowBuilder(start_executor=wf1).add_edge(wf1, wf2).add_edge(wf2, wf3).build()
+```
+
+**Build a new pipeline for every ticket**, so no executor or agent state is shared between customers.
+
+The wiring in this document was checked with stub executors on `agent-framework-core` 1.29.0. Agent behavior, latency and accuracy are not yet tested.
+
+### 5.2 WF1 - TICKET-PARSING-EXTRACTION
+
+```mermaid
+graph LR
+    A[Raw input] --> B[parse_executor] --> C[classify_executor] --> D[ClassifiedTicket]
+```
+
+| Executor | Input | Output | Logic |
+|----------|-------|--------|-------|
+| **parse_executor** | Raw email, chat or form | Ticket | Code only: normalize, strip markup, limit size, resolve sender to `customer_id` |
+| **classify_executor** | Ticket | ClassifiedTicket | One `gpt-6-luna` call with structured output; no tools |
+
+`classify_executor` calls a model but is not an agent: it has one fixed step and decides nothing about what to do next. A small model replaces regex rules, which are unlikely to reach 90% across 15-20 categories.
+
+Guardrails: low classification confidence, or input that cannot be parsed, goes to the `standard` route so a human sees it.
+
+### 5.3 WF2 - TICKET-ROUTING-DISPATCH
 
 ```mermaid
 graph TD
-    A["Incoming Ticket<br/>Email/Chat/Form"] --> B
+    A[route_executor] -->|faq| B["AG1 - FAQ-MATCHING-RESOLVER"]
+    A -->|refund_or_dispute| C["AG2 - REFUND-ESCALATION-JUDGE"]
+    A -->|default| T[team_queue_executor]
+    B --> D[faq_gate_executor]
+    D -->|passes| R[Resolution]
+    D -->|fails| T
+    C --> E[refund_policy_gate_executor]
+    E -->|passes| F[issue_refund_executor]
+    E -->|fails| T
+    F --> R
+    T --> R
 
-    subgraph W1["TICKET-PARSING-EXTRACTION"]
-        B["parse_executor"] --> C["classify_executor"]
-    end
-
-    subgraph W2["TICKET-ROUTING-DISPATCH"]
-        D{route_decision}
-        E["FAQ-MATCHING-RESOLVER<br/>Agent Node"]
-        F["route_executor"]
-        G["REFUND-ESCALATION-JUDGE<br/>Agent Node"]
-        D -->|FAQ-eligible| E
-        D -->|Standard| F
-        D -->|Complex/Edge| G
-        E -->|"confidence < 0.8"| F
-    end
-
-    subgraph W3["RESPONSE-DELIVERY-NOTIFICATION"]
-        H["send_response_executor"] --> I["audit_executor"]
-    end
-
-    C --> D
-    E -->|"confidence ≥ 0.8"| H
-    F --> H
-    G --> H
-
-    classDef agent fill:#bbdefb,stroke:#1565c0,stroke-width:2px
-    classDef executor fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
-    classDef branch fill:#fff9c4,stroke:#f57f17,stroke-width:2px
-    class B,C,F,H,I executor
-    class E,G agent
-    class D branch
+    classDef agent fill:#bbdefb,stroke:#1565c0
+    class B,C agent
 ```
 
-### 5.2 Workflow Executors
-
-| Executor | Workflow | Input | Output | Logic |
-|----------|----------|-------|--------|-------|
-| **parse_executor** | TICKET-PARSING-EXTRACTION | raw_email/chat | ticket_id, subject, body, channel, timestamp | Regex parsing, metadata extraction |
-| **classify_executor** | TICKET-PARSING-EXTRACTION | subject, body, metadata | category (enum), priority | Rule-based classification (15-20 categories) |
-| **route_executor** | TICKET-ROUTING-DISPATCH | category, priority | queue_id, position, sla_minutes | Deterministic category→queue mapping |
-| **send_response_executor** | RESPONSE-DELIVERY-NOTIFICATION | ticket_id, message, type | delivery_status, message_id, timestamp | Email/chat delivery API call |
-| **audit_executor** | RESPONSE-DELIVERY-NOTIFICATION | ticket_id, decisions, costs | audit_id, logged | Log all decisions, reasoning, latency, cost |
-
-### 5.3 Agent Tools
-
-| Agent | Tool | Input | Output | Judgment |
-|-------|------|-------|--------|----------|
-| **FAQ-MATCHING-RESOLVER** | search_faq | query, category, max_results | articles[], confidence_scores | "Is top match good enough?" |
-| **FAQ-MATCHING-RESOLVER** | get_customer_context | customer_id | tier, sentiment, open_issues | "Should we auto-resolve?" |
-| **REFUND-ESCALATION-JUDGE** | check_refund_policy | customer_id, order_id, reason | is_eligible, refund_amount, policy_exceptions | "Should we make an exception?" |
-| **REFUND-ESCALATION-JUDGE** | get_customer_history | customer_id, days_back | previous_tickets, refund_count, churn_risk | "Is the history clean?" |
-
-### 5.4 Agent Reasoning Loops
-
-**Agent Loop A: FAQ Confidence Decision**
-```
-1. Receive: Ticket classified as FAQ-eligible
-2. Search FAQ: Get top 3 matches + confidence scores
-3. Get context: Customer tier, previous issues, sentiment
-4. Decide:
-   IF confidence ≥ 0.8 AND customer_tier ≠ enterprise AND sentiment ≠ negative:
-      → Send FAQ response + close (auto-resolve)
-   ELSE:
-      → Escalate to human with FAQ suggestions
-5. Log decision: confidence score, reasoning, tools called
+```python
+wf2 = (
+    WorkflowBuilder(start_executor=route)
+    .add_switch_case_edge_group(route, [
+        Case(condition=lambda t: t.route == "faq", target=faq_agent),
+        Case(condition=lambda t: t.route == "refund_or_dispute", target=judge),
+        Default(target=team_queue),
+    ])
+    .add_edge(faq_agent, faq_gate)
+    .add_edge(faq_gate, team_queue)  # faq_gate yields the Resolution itself when it passes
+    .add_edge(judge, refund_gate)
+    .add_edge(refund_gate, issue_refund, condition=lambda t: t.auto_refund)
+    .add_edge(refund_gate, team_queue, condition=lambda t: not t.auto_refund)
+    .build()
+)
 ```
 
-**Agent Loop B: Edge Case Judgment**
-```
-1. Receive: Ticket classified as edge case (e.g., refund dispute)
-2. Analyze: Order details, customer history, reason for dispute
-3. Check policy: Is refund eligible by policy?
-4. Decide:
-   IF policy says eligible:
-      → Approve + process
-   IF policy says ineligible BUT customer_history is clean AND reason is legitimate:
-      → Make exception, approve with reason
-   IF policy says ineligible AND customer has history of disputes:
-      → Deny with explanation
-   IF unclear:
-      → Escalate to senior agent
-5. Log decision: reasoning, exception justification, confidence
+Each agent node is a small executor that runs the agent and attaches its structured result to the ticket.
+
+**The agents recommend; code decides.**
+
+| Executor | Passes only if |
+|----------|----------------|
+| **faq_gate_executor** | AG1 says it answers the question, the cited article really came back from search above the relevance threshold, the customer is not enterprise tier, and sentiment is not negative |
+| **refund_policy_gate_executor** | AG2 recommends approve, **and** code re-reads the order and confirms: in policy, amount ≤ $200, order belongs to this customer, not already refunded, no dispute, and the sender is verified |
+
+| Executor | Logic |
+|----------|-------|
+| **route_executor** | Entry node; the switch-case edges route on the ticket's `route` |
+| **issue_refund_executor** | Records intent, then refunds to the original payment method with `order_id` as the idempotency key |
+| **team_queue_executor** | Maps category to a team queue, attaches any agent summary, prepares the acknowledgement |
+
+A verified sender means an authenticated chat or form session, or an email that passes DMARC. Otherwise a spoofed email could trigger a refund.
+
+The relevance threshold is tuned on labelled tickets. The model's own confidence score is not used to gate anything.
+
+### 5.4 WF3 - RESPONSE-DELIVERY-NOTIFICATION
+
+```mermaid
+graph LR
+    A[Resolution] --> B[send_response_executor] --> C[audit_executor] --> D[AuditRecord]
 ```
 
-### 5.5 State Management
+| Executor | Logic |
+|----------|-------|
+| **send_response_executor** | Redacts PII and sends by email or chat; keyed on `ticket_id` so a retry does not send twice |
+| **audit_executor** | Writes route, agent reasoning, tool calls, gate results, tokens and cost; totals cost per customer session (24h window) |
 
-**Ticket State During Workflow**:
+Failed runs never reach `audit_executor`, so traces and the dead-letter queue cover them (6.4).
+
+### 5.5 AG1 - FAQ-MATCHING-RESOLVER
+
+| Tool | Returns |
+|------|---------|
+| **search_faq**(query) | Top articles with relevance scores |
+| **get_customer_context**() | Tier and open tickets |
+
+**Output**: `{ answers_question: bool, article_id: str, reply: str, reasoning: str }`
+
+**Instructions**: Answer only from retrieved articles. If they do not fully answer the question, say so.
+
+### 5.6 AG2 - REFUND-ESCALATION-JUDGE
+
+| Tool | Returns |
+|------|---------|
+| **check_refund_policy**(order_id) | Eligibility, amount, policy clauses |
+| **get_customer_history**() | Past tickets, refunds and disputes |
+
+**Output**: `{ recommendation: "approve" | "escalate", order_id: str, reasoning: str, case_summary: str }`
+
+**Instructions**: Never promise a refund. Recommend escalation for any exception or doubt. The agent has no tool that moves money and cannot deny a claim; a human does that.
+
+**Both agents**: tools are read-only, and code fixes `customer_id` from the ticket. The model cannot ask for another customer's data, even if the ticket text tells it to.
+
+### 5.7 Data Passed Between Nodes
+
 ```json
 {
   "ticket_id": "TKT-001",
-  "workflow_stage": "parsing" → "classified" → "routed" → "response_sent",
-  "category": "faq" | "technical" | "billing" | "escalation",
-  "category_confidence": 0.92,
-  "priority": "low" | "normal" | "high"
+  "customer_id": "C-42",
+  "channel": "email",
+  "sender_verified": true,
+  "text": "...",
+  "category": "refund",
+  "route": "refund_or_dispute",
+  "sentiment": "neutral",
+  "priority": "normal",
+  "agent_result": {},
+  "gate_result": {},
+  "auto_refund": false,
+  "usage": { "input_tokens": 0, "output_tokens": 0 }
 }
 ```
 
-**Agent Decision State**:
-```json
-{
-  "agent_decision": {
-    "type": "faq_match" | "edge_case_judgment",
-    "reasoning": "...",
-    "confidence": 0.87,
-    "tools_called": ["search_faq", "get_customer_context"],
-    "final_decision": "auto_resolve" | "escalate" | "approve" | "deny"
-  }
-}
-```
+### 5.8 Model Cost (T4, T5)
 
-**Storage**:
-- **PostgreSQL**: ticket_id, state, decisions, audit trail
-- **Redis**: Active tickets (TTL 24h), FAQ cache (TTL 1h)
-- **S3**: Archived tickets > 30 days
+`gpt-6-luna`, Global Standard, East US 2: **$0.10 per 1M input tokens, $0.50 per 1M output** (Azure Retail Prices API, December 2026). GPT-4o mini is not used because it retires in April 2027.
 
-### 5.6 Safety Guardrails
+Token counts are **estimates** to be replaced by measurements.
 
-**Workflow-Level Safety**:
-- Input validation: Reject > 2KB, block known spam patterns, sanitize XSS
-- Category validation: Only 15-20 predefined categories allowed
-- Output validation: Strip PII before sending
+| Path | Model calls | Input / output tokens | Cost per ticket |
+|------|-------------|-----------------------|-----------------|
+| Standard (classify only) | 1 | 800 / 50 | $0.000105 |
+| FAQ (classify + AG1) | 3 | 3,900 / 410 | $0.000595 |
+| Refund (classify + AG2) | 3 | 3,800 / 450 | $0.000605 |
+| **Average** (60% FAQ, 15% refund, 25% standard) | **2.5** | **3,110 / 326** | **$0.00047** |
 
-**Agent-Level Safety**:
-- Confidence threshold: Never auto-resolve FAQ below 0.8
-- Policy override: Log all exceptions with full reasoning
-- Enterprise tier: Auto-escalate regardless of confidence
-- Negative sentiment: Auto-escalate, don't auto-resolve
-
-**Example**:
-```
-Input: "Help with <script>alert('xss')</script> virus"
-Workflow validates: Detect + remove malicious code
-           Result: "Help with [blocked] virus"
-Agent determines: Technical category → Needs escalation (security concern)
-```
-
-### 5.7 Cost Analysis (LLD)
-
-**Model**: GPT-4o Mini (95% accuracy, $0.00015 per 1K tokens)
-
-**Cost Breakdown per 1000 Tickets**:
-```
-Workflow (Classification):   500 calls × $0.00015 = $0.075
-Agent (FAQ Search):          300 calls × $0.0003  = $0.090
-Agent (Edge Case Logic):     100 calls × $0.0005  = $0.050
-─────────────────────────────────────────────────────
-Total per 1000: $0.215
-Per ticket: $0.000215
-```
-
-**At Different Volumes**:
-| Volume/Day | Volume/Month | Cost/Day | Cost/Month |
-|-----------|--------------|----------|------------|
-| 1,000 | 30K | $0.21 | $6.45 |
-| 10,000 | 300K | $2.15 | $64.50 |
-| 50,000 | 1.5M | $10.75 | $322.50 |
+- **T4**: every path is under $0.001. Reasoning tokens bill as output, so keep reasoning effort at its lowest and cap output tokens.
+- **T5**: about eight tickets per session fit under $0.005.
+- **Monthly**: about $5 at 10K tickets and $24 at 50K.
+- `gpt-5.4-nano` ($0.20 / $1.25) averages about $0.00103 on the same estimates, just over T4.
 
 ---
 
 ## 6. HLD: High-Level Design
 
-### 6.1 Deployment Architecture
+### 6.1 Deployment
 
 ```mermaid
-graph TB
-    A["Email/Chat<br/>Webhooks"] -->|Queue| B["AWS SQS<br/>Ingestion Queue"]
-    B -->|Dequeue| C["ECS Fargate<br/>1-50 tasks<br/>Stateless"]
-    
-    C -->|State| D["RDS PostgreSQL<br/>Primary + Replica<br/>Multi-AZ"]
-    C -->|Cache| E["ElastiCache Redis<br/>2 nodes<br/>Multi-AZ"]
-    C -->|Search| F["Elasticsearch<br/>3 nodes<br/>FAQ Index"]
-    
-    D -->|Archive| G["S3 Glacier<br/>30+ days"]
-    
-    C -->|Send Email| H["SES"]
-    C -->|Send Chat| I["Slack/Teams API"]
-    
-    J["CloudWatch/DataDog"] -->|Monitor| C
-    J -->|Monitor| D
-    J -->|Monitor| E
+graph TD
+    IN["Email / Chat / Form"] --> API["Azure Functions<br/>intake"]
+    API --> SB["Azure Service Bus<br/>chat queue, email/form queue"]
+    SB --> ACA["Azure Container Apps<br/>MAF workers<br/>WF1, WF2, WF3, AG1, AG2"]
+    ACA --> AOAI["Azure OpenAI<br/>gpt-6-luna"]
+    ACA --> SEARCH["Azure AI Search<br/>FAQ index"]
+    ACA --> DB["Azure Cosmos DB<br/>tickets and audit"]
+    ACA --> PAY["CRM, order and<br/>payment APIs"]
+    ACA --> OUT["Azure Communication Services<br/>email, chat API"]
+    ACA --> TEAM["Team queues<br/>human review"]
+    ACA -.traces.-> MON["Application Insights"]
+    DB -->|after 30 days| BLOB["Blob Storage"]
 ```
 
-### 6.2 Infrastructure Components
+### 6.2 Where Each Component Runs
 
-**Compute (ECS Fargate)**:
-- Task size: 0.25 vCPU, 512 MB RAM
-- Min tasks: 2 (high availability)
-- Max tasks: 50 (burst capacity)
-- Auto-scale: Queue depth > 100 messages
+| Component | Runs in |
+|-----------|---------|
+| WF1, WF2, WF3 | One Container Apps image, run in-process per ticket |
+| AG1, AG2 | Inside WF2, in the same process |
+| Models | Azure OpenAI deployment |
+| Identity and secrets | Managed identity; Key Vault for third-party keys |
 
-**Database (RDS PostgreSQL)**:
-- Instance: db.t4g.small
-- Storage: 50 GB gp3, auto-scale to 500 GB
-- Backups: Daily snapshots, 30-day retention
-- Multi-AZ: Enabled (automatic failover)
+Workflows are short and never wait for a human: an escalation goes to a team queue and the run ends. Service Bus redelivery plus idempotent actions is enough for recovery. If we later want approval inside the workflow, move to the MAF Durable Extension.
 
-**Cache (ElastiCache Redis)**:
-- Node type: cache.t4g.micro × 2
-- TTLs: active_tickets (24h), faq_results (1h)
-- Eviction: allkeys-lru
+### 6.3 Capacity at 500 Tickets per Second (T6)
 
-**Search (Elasticsearch)**:
-- 3 nodes (high availability)
-- Storage: 100 GB gp3
-- Refresh interval: 1 second
+**Model quota is the limit, not compute.** At 500 tickets/second the design needs about **103M tokens and 75,000 requests per minute**.
 
-### 6.3 Scaling Strategy
+| `gpt-6-luna` Global Standard quota | Tokens/min | Requests/min | Sustained tickets/sec |
+|------------------------------------|------------|--------------|-----------------------|
+| Tier 1 default | 250K | 250 | ~1 |
+| Tier 6 default | 15M | 15,000 | ~73 |
 
-| Scenario | Compute | Latency | Action |
-|----------|---------|---------|--------|
-| Normal (100 TPS) | 20 tasks | < 500ms | Baseline |
-| Peak (500 TPS) | 100 tasks | < 2s | Auto-scale out |
-| Burst (1000+ TPS) | 200 tasks | < 5s | Manual scale + tier |
+Real throughput will be somewhat lower, because rate limiting also counts the requested output tokens.
 
-### 6.4 Monitoring & Alerts
+So the queue absorbs the peak and workers drain it at the quota rate:
 
-**Key Metrics**:
-- Classification accuracy ≥ 90%
-- FAQ match accuracy ≥ 85%
-- P95 latency < 2s, P99 < 5s
-- Cost per ticket ≤ $0.001
+| 60-second burst at 500/sec (30,000 tickets) | Time to drain |
+|---------------------------------------------|---------------|
+| Tier 1 | ~7 hours |
+| Tier 6 | ~7 minutes |
 
-**Alerts**:
-- Accuracy drops below target → Review recent decisions
-- Latency > 3s for 5 min → Scale out
-- Cost per ticket > $0.001 → Audit model calls
+- **No ticket is lost** (T6 is met).
+- **T3 is not met during a burst** on default quota. See open risks.
+- Chat is consumed before email and forms.
+- Cap worker replicas to match the quota. More workers only produce `429` errors.
+- Starting point: 2 replicas minimum, 10 maximum, 50 tickets in flight each. Confirm by load test.
 
-### 6.5 Disaster Recovery
+### 6.4 Failure Handling
 
-| Component | RTO | RPO | Strategy |
-|-----------|-----|-----|----------|
-| PostgreSQL | 5 min | 1 hour | Multi-AZ + automatic failover |
-| Redis | 2 min | None | Stateless, rebuild from DB |
-| Elasticsearch | 10 min | 1 hour | Snapshot restore |
-| ECS Tasks | 30 sec | None | Auto-restart failed containers |
+| Failure | Behavior |
+|---------|----------|
+| Model returns `429` or times out | Retry with backoff, then redeliver |
+| Worker crashes | Service Bus redelivers; idempotency keys stop double refunds and replies |
+| Message keeps failing | Dead-letter queue, audited and handled by a human |
+| AI Search unavailable | FAQ tickets go to the team queue |
+| Payment API unavailable | Retry; then team queue with the intent record attached |
 
-### 6.6 Cost Estimation (HLD)
+### 6.5 Monitoring
 
-**Monthly Infrastructure** (at 10K tickets/day = 300K/month):
-```
-ECS Fargate:        $25
-RDS PostgreSQL:     $50
-ElastiCache Redis:  $30
-Elasticsearch:     $200
-S3 Archive:         $5
-Monitoring:        $10
-─────────────────────
-Infrastructure:    $320
-
-API Costs (GPT-4o Mini): $65
-─────────────────────────
-TOTAL: $385/month
-Per ticket: $0.00128
-```
+| Signal | Alert when |
+|--------|------------|
+| Classification and routing accuracy (sampled review) | Below F2 / F5 targets |
+| P99 latency by path | Above T3 |
+| Oldest message age in each queue | Chat > 60s |
+| Model cost per ticket | > $0.001 |
+| Auto-refunds per hour and per customer | Unusual spike |
+| Dead-letter count | > 0 |
 
 ---
 
-## Validation
+## 7. Open Risks
 
-- [x] Requirements driven from Q&A, not assumptions
-- [x] Workflow/Agent decision explicit per requirement
-- [x] Architecture shows workflow backbone + agent branches
-- [x] Tools segregated by component type
-- [x] Agent loops documented with decision logic
-- [x] Safety guardrails tied to requirements
-- [x] State management for both workflow + agent
-- [x] LLD cost transparent
-- [x] HLD deployment realistic on AWS
+| Risk | Impact | Options |
+|------|--------|---------|
+| 500/sec is about 7x the highest default quota | T3 fails during peaks | Request a quota increase; buy provisioned throughput (check against T4); or relax T3 during bursts |
+| Three model calls in sequence on the FAQ and refund paths | P99 < 2s (T3, F7) may not be achievable | Load test early; if it fails, search before calling AG1, or check in-policy refunds in code before AG2 |
+| Token counts and ticket mix are estimates | Cost may differ | Measure on real tickets |
+| 500/sec is large next to 50K/month (100 seconds of peak equals a month) | May pay for capacity that is rarely used | Confirm how long peaks last |
