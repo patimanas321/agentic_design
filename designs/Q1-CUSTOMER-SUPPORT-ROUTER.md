@@ -28,6 +28,7 @@
 | **Q2.9**: Which cloud? | Azure |
 | **Q2.10**: What does the cost limit cover? | Model/API cost only, not infrastructure |
 | **Q2.11**: What can be refunded without a human? | Only in-policy refunds up to $200. Every exception goes to a human |
+| **Q2.12**: Will there be a chatbot? | Yes, in a later phase (phase 2). It reuses the customer support agent |
 
 ---
 
@@ -53,7 +54,7 @@
 | **T2** | Prevent spam, XSS and PII leakage | Zero security breaches in audit |
 | **T3** | Meet response SLAs | P99 < 2s FAQ, < 60s routing |
 | **T4** | Keep model cost low per ticket | ≤ $0.001 per ticket (model/API only) |
-| **T5** | Track cost per customer session | Average session (multi-ticket) ≤ $0.005 |
+| **T5** | Track cost per customer session or chat conversation | Average session (multi-ticket) or conversation ≤ $0.005 |
 | **T6** | Survive peak load | No ticket lost at 500 tickets/second |
 
 ---
@@ -64,8 +65,8 @@
 
 | Agent | What it does | Requirements |
 |-------|--------------|--------------|
-| **AG1 - FAQ-MATCHING-RESOLVER** | Searches the FAQ, picks the best article, drafts the reply and says whether it answers the question | F3, F4 |
-| **AG2 - REFUND-ESCALATION-JUDGE** | Reads a refund or dispute, gathers policy and history, recommends approve or escalate, and summarizes the case for the human | F6, F7 |
+| **AG1 - CUSTOMER-SUPPORT** | The only agent that talks to customers. Searches the FAQ, drafts the reply and says whether it answers the question. Powers the chatbot in phase 2 | F3, F4 |
+| **AG2 - REFUND-ESCALATION-JUDGE** | Internal only. Reads a refund or dispute, gathers policy and history, recommends approve or escalate, and summarizes the case for the human | F6, F7 |
 
 ### Workflows
 
@@ -101,7 +102,7 @@ Guardrails: low classification confidence, or input that cannot be parsed, goes 
 
 ```mermaid
 graph TD
-    A[route_executor] -->|faq| B["AG1 - FAQ-MATCHING-RESOLVER"]
+    A[route_executor] -->|faq| B["AG1 - CUSTOMER-SUPPORT"]
     A -->|refund_or_dispute| C["AG2 - REFUND-ESCALATION-JUDGE"]
     A -->|default| T[team_queue_executor]
     B --> D[faq_gate_executor]
@@ -167,7 +168,7 @@ graph LR
 
 Failed runs never reach `audit_executor`, so traces and the dead-letter queue cover them (6.4).
 
-### 5.4 AG1 - FAQ-MATCHING-RESOLVER
+### 5.4 AG1 - CUSTOMER-SUPPORT
 
 | Tool | Returns |
 |------|---------|
@@ -177,6 +178,14 @@ Failed runs never reach `audit_executor`, so traces and the dead-letter queue co
 **Output**: `{ answers_question: bool, article_id: str, reply: str, reasoning: str }`
 
 **Instructions**: Answer only from retrieved articles. If they do not fully answer the question, say so.
+
+**Phase 2: chatbot.** The chat widget talks to the same AG1 over several turns, with its session stored in Cosmos DB. In phase 1, chat messages are processed as ordinary tickets.
+
+| Added for chat | Behavior |
+|----------------|----------|
+| **submit_refund_request**(order_id, reason) | Creates a ticket that goes through WF1, WF2 and WF3 like any other, so the same refund gate applies. AG1 itself cannot approve or pay |
+
+`faq_gate_executor` sits in WF2, so it does **not** cover live chat replies. Grounding checks, PII redaction and handoff to a human must be designed for chat before phase 2 ships.
 
 ### 5.5 AG2 - REFUND-ESCALATION-JUDGE
 
@@ -189,7 +198,7 @@ Failed runs never reach `audit_executor`, so traces and the dead-letter queue co
 
 **Instructions**: Never promise a refund. Recommend escalation for any exception or doubt. The agent has no tool that moves money and cannot deny a claim; a human does that.
 
-**Both agents**: tools are read-only, and code fixes `customer_id` from the ticket. The model cannot ask for another customer's data, even if the ticket text tells it to.
+**Both agents**: code fixes `customer_id` from the ticket or signed-in session, so the model cannot ask for another customer's data, even if the text tells it to. Their tools are read-only; the one exception is AG1's phase 2 request tool, which only creates a ticket.
 
 ### 5.6 Data Passed Between Nodes
 
@@ -248,6 +257,11 @@ graph TD
     ACA --> TEAM["Team queues<br/>human review"]
     ACA -.traces.-> MON["Application Insights"]
     DB -->|after 30 days| BLOB["Blob Storage"]
+    CHAT["Chat widget<br/>phase 2"] -.-> BOT["Chat service<br/>AG1"]
+    BOT -.-> AOAI
+    BOT -.-> SEARCH
+    BOT -.-> DB
+    BOT -.->|refund request| SB
 ```
 
 ### 6.2 Where Each Component Runs
@@ -256,6 +270,7 @@ graph TD
 |-----------|---------|
 | WF1, WF2, WF3 | One Container Apps image, run in-process per ticket |
 | AG1, AG2 | Inside WF2, in the same process |
+| Chat service (phase 2) | Separate Container App running AG1, so chat scales apart from the ticket workers |
 | Models | Azure OpenAI deployment |
 | Identity and secrets | Managed identity; Key Vault for third-party keys |
 
@@ -314,5 +329,6 @@ So the queue absorbs the peak and workers drain it at the quota rate:
 |------|--------|---------|
 | 500/sec is about 7x the highest default quota | T3 fails during peaks | Request a quota increase; buy provisioned throughput (check against T4); or relax T3 during bursts |
 | Three model calls in sequence on the FAQ and refund paths | P99 < 2s (T3, F7) may not be achievable | Load test early; if it fails, search before calling AG1, or check in-policy refunds in code before AG2 |
+| Phase 2 chat shares the model quota with tickets and is not sized or costed | Chat and tickets can slow each other down | Separate deployment and quota for chat; measure cost per conversation (T5) |
 | Token counts and ticket mix are estimates | Cost may differ | Measure on real tickets |
 | 500/sec is large next to 50K/month (100 seconds of peak equals a month) | May pay for capacity that is rarely used | Confirm how long peaks last |

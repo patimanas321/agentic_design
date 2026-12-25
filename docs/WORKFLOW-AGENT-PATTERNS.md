@@ -111,7 +111,7 @@ Input ticket
   ├─ parse_executor: No cost
   ├─ classify_executor: 1 LLM call
   ├─ Branch: FAQ-eligible
-  │   └─ [FAQ-MATCHING-RESOLVER agent]: 2 LLM calls (tool call + answer)
+  │   └─ [CUSTOMER-SUPPORT agent]: 2 LLM calls (tool call + answer)
   └─ send_response_executor: No cost
 ```
 
@@ -166,6 +166,7 @@ See [Q1: Customer Support Router](../designs/Q1-CUSTOMER-SUPPORT-ROUTER.md).
 - **The Plan**: only lists agents (first), then workflows, what each does, and its requirements
 - **LLD**: designs every workflow and every agent. **HLD**: deploys them
 - **Agents recommend, code decides**: money movement and other risky actions sit behind deterministic checks
+- **One customer-facing agent**: only it talks to customers, and chatbots reuse it. Agents that see internal data stay separate
 - **Isolation**: build a new workflow instance per request
 - **Numbers**: check model retirement dates, price and quota; label estimates as estimates
 
