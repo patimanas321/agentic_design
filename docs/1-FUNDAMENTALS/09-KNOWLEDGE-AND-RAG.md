@@ -10,91 +10,84 @@ Agents hallucinate facts they don't know. RAG fixes this:
 
 ```
 "What's the refund policy?" 
-  → Search docs → Find "30 days" 
+  → Search knowledge base → Find "30 days" 
   → Inject into prompt 
-  → Agent: "30 days【0:0†Policy Doc】"
+  → Agent: "30 days (from docs)"
 ```
 
 ---
 
-## Implementation in Foundry
+## Retrieval Options
 
-Build your agent with `Agent` class and add retrieval tools. Tools are called automatically when needed.
+### Option 1: Azure AI Search (Foundry IQ)
+
+**Managed retrieval service** with agentic capabilities built-in.
 
 ```python
 from agent_framework import Agent
 
-# Build agent with retrieval tools
+# Agent uses Foundry IQ knowledge base
 agent = Agent(
     client=your_model_client,
     model="gpt-4",
-    instructions="When answering, use tools to search for facts. Always cite sources.",
+    instructions="Use knowledge_base tool to answer questions. Cite sources.",
     tools=[
-        search_docs_tool,      # Custom tool to search your data
-        query_database_tool,   # Custom tool to query DB
+        knowledge_base_tool,  # Connects to Foundry IQ
     ],
 )
-
-# When agent needs to answer, it calls your tools
-session = agent.create_session()
-response = await agent.run("What's the refund policy?", session=session)
 ```
 
-When the agent needs to answer a question, it calls your retrieval tools and injects results into context.
+**When to use**: Production, managed service, complex queries, enterprise
+
+**What Foundry IQ does**:
+- Agentic retrieval: Decomposes complex queries into subqueries
+- Hybrid search: Vector + keyword automatically
+- Reranking and semantic understanding
+- Multi-language support
+- Document extraction (OCR, images, PDFs)
 
 ---
 
-## Three Retrieval Patterns
+### Option 2: Custom Retrieval Tools
 
-### 1. Vector Search (Semantic)
+**You build the retrieval logic** (simpler, more control).
 
 ```python
+from agent_framework import Agent
+
+# Custom retrieval tools
 def search_docs(query: str) -> str:
-    """Find semantically similar documents."""
+    """Find relevant documents (you implement this)."""
     embeddings = client.embeddings.create(input=query)
-    results = vector_store.search(embeddings, top_k=5)
+    results = your_vector_store.search(embeddings, top_k=5)
     
     output = ""
     for idx, doc in enumerate(results):
-        output += f"【{idx}†{doc['source']}】 {doc['text']}\n"
+        output += f"[{idx}] {doc['title']}: {doc['text']}\n"
     return output
+
+agent = Agent(
+    client=your_model_client,
+    model="gpt-4",
+    instructions="Use search_docs to find facts. Always cite sources.",
+    tools=[search_docs],
+)
 ```
 
-**When**: Complex questions, paraphrasing
+**When to use**: Prototyping, simple queries, existing data infrastructure
 
 ---
 
-### 2. Keyword Search (Exact)
+## Retrieval Patterns
 
-```python
-def search_faqs(query: str) -> str:
-    """Find exact keyword matches."""
-    results = keyword_index.search(query, top_k=5)
-    
-    return "\n".join([f"Q: {r['question']}\nA: {r['answer']}" for r in results])
-```
+### Vector Search (Semantic)
+Good for paraphrased or complex questions.
 
-**When**: FAQs, structured data, speed matters
+### Keyword Search (Exact)
+Good for FAQs, specific terms, speed.
 
----
-
-### 3. Hybrid (Both)
-
-```python
-def search_all(query: str) -> str:
-    """Combine vector + keyword results."""
-    vector_results = vector_store.search(query, top_k=3)
-    keyword_results = keyword_index.search(query, top_k=3)
-    
-    combined = deduplicate(vector_results + keyword_results)
-    
-    output = ""
-    for idx, doc in enumerate(combined[:5]):
-        output += f"【{idx}†{doc['source']}】 {doc['text']}\n"
-    return output
-```
-
-**When**: Production, best quality
+### Hybrid (Both)
+Best quality: combine vector + keyword results.
 
 ---
 
@@ -111,8 +104,9 @@ def search_all(query: str) -> str:
 
 ## Best Practices
 
+- Use Foundry IQ for production (managed service)
 - Keep search results to top 5 (context is expensive)
-- Always cite sources: `【index†source_name】`
+- Always cite sources
 - Test retrieval quality before deploying
 - Combine RAG with skills for complete coverage
 
