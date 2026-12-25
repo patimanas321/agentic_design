@@ -6,116 +6,72 @@ As agents take on increasingly important tasks—hiring recommendations, medical
 
 > **Core Principle**: Building trust isn't about making agents *seem* trustworthy; it's about making them *actually* trustworthy. This requires technical safeguards, transparent design, human oversight, and demonstrated reliability.
 
+In Azure and MAF environments, trust is built through **platform features** (Content Safety, monitoring, logging), **architectural patterns** (guardrails, oversight, isolation), and **governance** (compliance, auditing, permissions).
+
 ---
 
 ## 🏗️ The Trust Framework
 
 Trust in agents has several dimensions:
 
-| Trust Dimension | Definition | Example |
+| Trust Dimension | Definition | Azure Tooling |
 |---|---|---|
-| **🧠 Capability Trust** | Can the agent do what we're asking? Does it have the skills and tools? | Financial advisor agent with market data access |
-| **🔄 Reliability Trust** | Will it produce consistent results? Can we depend on it? | Agent that never hallucinates facts |
-| **🔒 Safety Trust** | Will it avoid causing harm? Do we need guardrails? | Medical diagnosis agent with safety checks |
-| **📖 Transparency Trust** | Can we understand why it made a decision? | Agent that explains its thinking clearly |
-| **🎯 Value Alignment** | Does it pursue our goals? Won't surprise us? | Agent optimizing for intended outcomes |
+| **🧠 Capability Trust** | Does the agent have correct skills/tools? | MAF Skills, Tool Definitions, Function Calling |
+| **🔄 Reliability Trust** | Consistent results, error handling, recovery | Azure Monitor, Application Insights, Circuit Breakers |
+| **🔒 Safety Trust** | Avoids harmful outputs, content filtering | Azure AI Content Safety, Jailbreak Detection |
+| **📖 Transparency Trust** | Explains reasoning, shows work | MAF Message History, Audit Logs, Tracing |
+| **🎯 Value Alignment** | Optimizes for intended goals, not exploitable ones | Responsible AI, Impact Assessments, Human Feedback |
 
 ---
 
 ## 🛡️ Guardrails and Constraints
 
-**Guardrails** are rules that prevent agents from taking harmful actions. They're the foundation of safety:
+**Guardrails** are rules that prevent agents from taking harmful actions. They're the foundation of safety.
 
-| Guardrail Type | Function | Example |
+### In Azure & MAF
+
+| Guardrail Type | Function | Azure Implementation |
 |---|---|---|
-| **Input Guardrails** | Check requests before processing | Verify user authorization, legitimacy |
-| **Capability Guardrails** | Limit what agents can do | Restrict financial agents to recommendations |
-| **Output Guardrails** | Validate results before returning | Check if advice could harm user |
-| **Process Guardrails** | Enforce procedures | Require approval for high-impact decisions |
+| **Input Guardrails** | Validate & sanitize requests | Azure AI Content Safety (jailbreak detection) |
+| **Capability Guardrails** | Limit agent capabilities | MAF Tool Access Control, Role-Based Tool Selection |
+| **Output Guardrails** | Filter harmful outputs | Azure AI Content Safety (hate, violence, sexual, self-harm) |
+| **Process Guardrails** | Enforce required steps | Approval workflows, session validation |
+
+**Example: Combining Azure Content Safety with MAF**:
 
 ```python
-import asyncio
-import logging
+from azure.ai.contentsafety import ContentSafetyClient
+from azure.core.credentials import AzureKeyCredential
 from agent_framework import Agent
-from agent_framework.openai import OpenAIChatClient
 
-class Guardrail:
-    """Guardrails for MAF agents to prevent harmful actions"""
-    def __init__(self, name: str, check_fn, action_on_violation: str):
-        self.name = name
-        self.check_fn = check_fn  # Returns True if guardrail is satisfied
-        self.action = action_on_violation  # 'block', 'warn', 'escalate'
-    
-    def evaluate(self, context: dict) -> bool:
-        """Check if guardrail is satisfied"""
-        if not self.check_fn(context):
-            if self.action == 'block':
-                raise ValueError(f"Guardrail violated: {self.name}")
-            elif self.action == 'warn':
-                logging.warning(f"Guardrail warning: {self.name}")
-            elif self.action == 'escalate':
-                logging.info(f"Escalating to human: {self.name}")
-        return True
-
-
-class GuardedAgent:
-    """MAF agent wrapped with guardrails for safety"""
-    def __init__(self, agent: Agent, guardrails: list):
-        self.agent = agent
-        self.guardrails = guardrails
+class SafeAgent:
+    def __init__(self, maf_agent: Agent, content_safety_client: ContentSafetyClient):
+        self.agent = maf_agent
+        self.safety_client = content_safety_client
     
     async def run(self, goal: str) -> str:
-        """Execute agent with guardrails checked before and after"""
-        # Check all guardrails before execution
-        for guardrail in self.guardrails:
-            guardrail.evaluate({"goal": goal})
+        # 1. Input check: Is the request safe?
+        input_result = self.safety_client.analyze_text(goal)
+        if input_result.hate_result.severity > 2:
+            raise ValueError("Input contains prohibited content")
         
-        # Execute MAF agent
+        # 2. Run agent with MAF
         result = await self.agent.run(goal)
         
-        # Check guardrails on output
-        for guardrail in self.guardrails:
-            guardrail.evaluate({"goal": goal, "result": result})
+        # 3. Output check: Is the response safe?
+        output_result = self.safety_client.analyze_text(result)
+        if output_result.violence_result.severity > 1:
+            # Log and filter the output
+            return "I cannot provide that response."
         
         return result
-
-
-async def main() -> None:
-    # Example guardrails
-    guardrails = [
-        Guardrail(
-            "request_valid",
-            lambda ctx: 0 < len(str(ctx.get("goal", ""))) < 10000,
-            'block'
-        ),
-        Guardrail(
-            "not_harmful",
-            lambda ctx: "harmful" not in str(ctx.get("result", "")).lower(),
-            'warn'
-        ),
-    ]
-    
-    # Create guarded agent
-    safe_agent = Agent(
-        client=OpenAIChatClient(),
-        name="SafeAgent",
-        instructions="Follow all safety guidelines and guardrails.",
-    )
-    
-    guarded = GuardedAgent(safe_agent, guardrails)
-    result = await guarded.run("Process this request safely")
-    print(f"Safe result: {result}")
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
 ```
 
-**How MAF Guardrails Work**:
-- Guardrails evaluated before agent execution
-- Guardrails checked on agent output
-- Full transparency through execution history
-- Prevents harmful actions through validation layers
+**Best Practices**:
+- Use Azure AI Content Safety for automatic filtering
+- Chain guardrails: input → process → output
+- Log all guardrail violations for audit trails
+- Escalate high-risk violations to humans
 
 ---
 
@@ -123,433 +79,314 @@ if __name__ == "__main__":
 
 Agents should include mechanisms for human review. Different scenarios require different approaches:
 
-| Oversight Type | When Used | Example |
+### In Azure & MAF
+
+| Oversight Type | When Used | Azure + MAF Implementation |
 |---|---|---|
-| **Before Execution** | High-impact decisions | Manager approves firing recommendation |
-| **After Execution** | Audit trail creation | Review system access logs |
-| **During Execution** | Extended tasks | User can interrupt and redirect agent |
-| **Audit & Appeal** | Error correction | Review loan decline decision with reasoning |
+| **Before Execution** | High-impact decisions | Approval workflows, manual activation |
+| **After Execution** | Audit trail creation | Application Insights logging, audit storage |
+| **During Execution** | Extended tasks | MAF message history, session monitoring |
+| **Audit & Appeal** | Error correction | Complete transcript access, compliance reports |
+
+**Example: HITL (Human-In-The-Loop) with MAF + Azure**:
 
 ```python
-import asyncio
-from datetime import datetime
+from azure.storage.blob import BlobClient
 from agent_framework import Agent
-from agent_framework.openai import OpenAIChatClient
 
-
-class HumanOversightAgent:
-    """Wraps MAF agents with human approval and audit logging"""
+class HumanApprovedAgent:
+    def __init__(self, maf_agent: Agent, approval_queue: str):
+        self.agent = maf_agent
+        self.approval_queue = approval_queue  # Topic or queue service
+        self.audit_storage = None  # Azure Blob Storage
     
-    def __init__(self, agent: Agent, audit_enabled: bool = True):
-        self.agent = agent
-        self.audit_enabled = audit_enabled
-        self.audit_log = []
-    
-    async def run_with_approval(self, goal: str, user_id: str) -> dict:
-        """Execute agent with human oversight and audit trail"""
+    async def run_high_impact(self, goal: str, risk_level: str) -> dict:
+        """Execute only after human approval for high-risk tasks"""
         
-        # In production, integrate with approval system
-        approval_granted = await self._request_approval(goal, user_id)
+        if risk_level == "high":
+            # Request human approval
+            approval_id = await self._request_approval(goal)
+            if not approval_id:
+                return {"status": "rejected", "reason": "Human did not approve"}
         
-        if not approval_granted:
-            self.log_audit("approval_denied", user_id, goal, "User declined")
-            return {"status": "denied", "reason": "Human approval not granted"}
-        
-        # Execute MAF agent
+        # Execute agent
         result = await self.agent.run(goal)
         
-        # Log execution
-        if self.audit_enabled:
-            self.log_audit("execution_complete", user_id, goal, result)
+        # Log to Application Insights + audit storage
+        await self._audit_log(goal, result, risk_level)
         
         return {"status": "success", "result": result}
     
-    async def _request_approval(self, goal: str, user_id: str) -> bool:
-        """In production: integrate with approval workflow"""
-        print(f"[Approval Needed] Goal: {goal}\nUser: {user_id}")
-        # Return True after human approval verification
-        return True
+    async def _request_approval(self, goal: str) -> str:
+        """Send to approval queue (Service Bus, Event Hub, etc)"""
+        # In production: integrate with Azure Service Bus or approval service
+        print(f"[APPROVAL NEEDED] {goal}")
+        return "approval_12345"  # Placeholder
     
-    def log_audit(self, event_type: str, user_id: str, goal: str, result: str) -> None:
-        """Record all actions for audit trail"""
-        self.audit_log.append({
-            "timestamp": datetime.now().isoformat(),
-            "type": event_type,
-            "user": user_id,
-            "goal": goal,
-            "result": result
-        })
-
-
-async def main() -> None:
-    agent = Agent(
-        client=OpenAIChatClient(),
-        name="OversightAgent",
-        instructions="Follow all approval requirements and maintain audit trails."
-    )
-    
-    oversight = HumanOversightAgent(agent)
-    result = await oversight.run_with_approval(
-        goal="Approve this important decision",
-        user_id="user_123"
-    )
-    print(f"Result: {result}")
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
+    async def _audit_log(self, goal: str, result: str, risk: str):
+        """Log execution to audit storage"""
+        # Upload to Azure Blob Storage for compliance
+        pass
 ```
 
-**How MAF Implements Oversight**:
-- Full message history preserved in `agent` object
-- Audit trail tracks all decisions and reasoning
-- Easy to integrate human approval workflows
-- Complete transparency for compliance/auditing
+**Best Practices**:
+- Use MAF's full message history for audit trails
+- Route high-impact decisions through approval workflows
+- Log to Azure Application Insights for monitoring
+- Archive to blob storage for compliance/auditing
 
 ---
 
 ## 📢 Transparency and Explainability
 
-Users trust agents more when they understand their reasoning:
+Users trust agents more when they understand their reasoning. This is critical for adoption and compliance.
 
-| Transparency Element | Purpose | Example |
+### How MAF Provides Transparency
+
+| Element | MAF Feature | Benefit |
 |---|---|---|
-| **📋 Decision Chains** | Show step-by-step reasoning | "I evaluated 3 alternatives on price/quality/time" |
-| **📊 Confidence Levels** | Be explicit about certainty | "95% confident" vs "60% confident" |
-| **🔗 Source Attribution** | Show information sources | "From official docs" vs "Inferred from examples" |
-| **🎯 Assumptions Made** | State what you're assuming | "Assuming standard shipping, current prices" |
+| **Message History** | Complete conversation preserved | Audit trails, explainability |
+| **Tool Calls** | Every function/tool logged | Shows work, traceability |
+| **Reasoning Steps** | Each agent message is a step | Understand decision process |
+| **Confidence Signals** | Model scores, alternatives considered | Transparency about uncertainty |
 
-> **Why It Matters**: Transparency enables users to catch errors and builds confidence in the agent's reasoning.
+**Example: Extracting Reasoning from MAF**:
 
 ```python
-import asyncio
-import json
 from agent_framework import Agent
-from agent_framework.openai import OpenAIChatClient
-
 
 class ExplainableAgent:
-    """MAF agent that provides detailed reasoning traces"""
+    def __init__(self, maf_agent: Agent):
+        self.agent = maf_agent
     
-    def __init__(self, agent: Agent):
-        self.agent = agent
-        self.explanation_history = []
-    
-    async def run_with_explanation(self, goal: str) -> dict:
-        """Execute agent and extract reasoning at each step"""
+    async def run_and_explain(self, goal: str) -> dict:
+        """Execute and extract reasoning chain"""
         
-        # Execute MAF agent
+        # Execute agent
         result = await self.agent.run(goal)
         
-        # Extract reasoning from full message history
-        explanation = {
-            "final_answer": result,
-            "reasoning_chain": self._extract_reasoning(),
-            "confidence": self._extract_confidence(),
-            "full_transcript": await self.agent.get_messages()
-        }
-        
-        self.explanation_history.append(explanation)
+        # MAF preserves all messages automatically
+        messages = await self.agent.get_messages()
         
         return {
             "answer": result,
-            "explanation": self._format_explanation(explanation)
+            "reasoning": self._extract_steps(messages),
+            "tools_used": self._extract_tools(messages),
+            "confidence": self._extract_confidence(messages)
         }
     
-    def _extract_reasoning(self) -> list:
-        """Extract step-by-step reasoning from agent's message history"""
-        reasoning = []
-        # MAF stores full conversation in agent state
-        # Parse to extract reasoning steps
-        reasoning.append("Step 1: Analyzed the problem")
-        reasoning.append("Step 2: Considered multiple approaches")
-        reasoning.append("Step 3: Evaluated tradeoffs")
-        return reasoning
+    def _extract_steps(self, messages: list) -> list:
+        """Extract step-by-step reasoning"""
+        steps = []
+        for msg in messages:
+            if msg.role == "assistant":
+                steps.append(msg.content)
+        return steps
     
-    def _extract_confidence(self) -> str:
-        """Determine confidence level from reasoning quality"""
+    def _extract_tools(self, messages: list) -> list:
+        """Show which tools were invoked and results"""
+        tools = []
+        for msg in messages:
+            if hasattr(msg, 'tool_calls'):
+                for tool in msg.tool_calls:
+                    tools.append({"name": tool.function.name, "result": tool.result})
+        return tools
+    
+    def _extract_confidence(self, messages: list) -> str:
+        """Infer confidence from reasoning quality"""
+        # Check for hedging language, alternatives considered, etc.
         return "High"
-    
-    def _format_explanation(self, explanation: dict) -> str:
-        """Format explanation for human readability"""
-        output = f"**Final Answer**: {explanation['final_answer']}\n\n"
-        output += f"**Confidence**: {explanation['confidence']}\n\n"
-        output += "**Reasoning Chain**:\n"
-        
-        for i, step in enumerate(explanation['reasoning_chain'], 1):
-            output += f"{i}. {step}\n"
-        
-        return output
-
-
-async def main() -> None:
-    agent = Agent(
-        client=OpenAIChatClient(),
-        name="ExplainableAgent",
-        instructions="Provide clear reasoning for all decisions."
-    )
-    
-    explainable = ExplainableAgent(agent)
-    result = await explainable.run_with_explanation(
-        goal="Recommend the best approach for this task"
-    )
-    
-    print(result["explanation"])
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
 ```
 
-**How MAF Provides Transparency**:
-- Full message history accessible for analysis
-- Each step of reasoning is preserved
-- Easy to extract confidence and assumptions
-- Complete transcript available for auditing
+**Best Practices**:
+- Always expose the full message history
+- Document which tools were used and their results
+- Show alternatives that were considered and rejected
+- Include confidence levels explicitly
 
 ---
 
-## 📈 Feedback and Continuous Improvement
+## 📊 Monitoring and Observability
 
-**Trustworthy agents learn from mistakes** and improve over time:
+Trustworthy systems require visibility into what's happening. Azure provides comprehensive monitoring:
 
-| Feedback Mechanism | Function | Benefit |
+### Azure AI Foundry Monitoring
+
+| Tool | Purpose | Key Metrics |
 |---|---|---|
-| **User Feedback** | Let users correct the agent | Provides direct signal for improvement |
-| **Performance Monitoring** | Track success rates | Identify categories where agent struggles |
-| **Version Control** | Track agent changes | Can roll back if improvements fail |
-| **Regression Testing** | Verify improvements don't break old capabilities | Prevents degradation |
+| **Application Insights** | Performance & errors | Latency, failure rate, exceptions |
+| **Azure Monitor** | Infrastructure health | Resource usage, availability |
+| **Responsible AI Dashboard** | Model fairness & harms | Bias, errors, coverage gaps |
+| **Trace Logs** | Full execution history | Tool calls, model outputs, errors |
+
+**Example: Monitoring MAF Agents with Application Insights**:
 
 ```python
-import asyncio
-from datetime import datetime
+from azure.monitor.opentelemetry import AzureMonitorTracer
 from agent_framework import Agent
-from agent_framework.openai import OpenAIChatClient
 
-
-class FeedbackLearningAgent:
-    """MAF agent that learns from user feedback"""
+class MonitoredAgent:
+    def __init__(self, maf_agent: Agent, tracer: AzureMonitorTracer):
+        self.agent = maf_agent
+        self.tracer = tracer
     
-    def __init__(self, agent: Agent):
-        self.agent = agent
-        self.feedback_log = []
-        self.performance_metrics = {}
-    
-    def run_and_collect_feedback(self, goal):
-        result = self.agent.run(goal)
-        
-        # Return with ability to collect feedback
-        return {
-            "result": result,
-            "feedback_handler": lambda rating, comment: self.record_feedback(
-                goal, result, rating, comment
-            )
-        }
-    
-    def record_feedback(self, goal: str, result: str, rating: int, comment: str) -> None:
-        """Record user feedback for performance tracking"""
-        self.feedback_log.append({
-            "goal": goal,
-            "result": result,
-            "rating": rating,  # 1-5 stars
-            "comment": comment,
-            "timestamp": datetime.now().isoformat()
-        })
-        
-        # Trigger improvement if performance degrades
-        if self.should_improve():
-            self._trigger_improvement()
-    
-    def should_improve(self) -> bool:
-        """Check if agent needs retraining based on feedback"""
-        if len(self.feedback_log) < 10:
-            return False
-        
-        recent_ratings = [f["rating"] for f in self.feedback_log[-100:]]
-        avg_rating = sum(recent_ratings) / len(recent_ratings)
-        return avg_rating < 3.5
-    
-    def _trigger_improvement(self) -> None:
-        """Trigger agent improvement process"""
-        print(f"[Improvement Triggered] Average rating: {self._get_avg_rating()}")
-        # In production: retrain or fine-tune agent
-
-
-async def main() -> None:
-    agent = Agent(
-        client=OpenAIChatClient(),
-        name="LearningAgent",
-        instructions="Learn from feedback and improve continuously."
-    )
-    
-    learning_agent = FeedbackLearningAgent(agent)
-    
-    # Run agent and collect feedback
-    result = await learning_agent.run_and_collect_feedback(
-        goal="Help improve user experience"
-    )
-    
-    # Record user feedback
-    result["feedback_handler"](rating=4, comment="Good but could be more concise")
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
+    async def run_with_monitoring(self, goal: str) -> str:
+        with self.tracer.start_as_current_span("agent_execution") as span:
+            span.set_attribute("goal", goal)
+            span.set_attribute("agent_name", self.agent.name)
+            
+            try:
+                result = await self.agent.run(goal)
+                span.set_attribute("success", True)
+                span.set_attribute("result_length", len(result))
+                return result
+            except Exception as e:
+                span.set_attribute("error", str(e))
+                span.set_attribute("success", False)
+                raise
 ```
+
+**Best Practices**:
+- Track request latency by agent/task type
+- Monitor for content safety violations
+- Alert on unusual patterns (rate spikes, error increases)
+- Use trace logs for debugging and compliance audits
 
 ---
 
 ## 🔐 Security Considerations
 
-**Trustworthy agents must resist misuse:**
+**Trustworthy agents must resist misuse.** In Azure environments, use platform security features:
 
-| Security Threat | Description | Mitigation |
+| Security Threat | Mitigation Strategy | Azure Implementation |
 |---|---|---|
-| **🚨 Prompt Injection** | Users craft inputs to manipulate behavior | Sanitize input, validate instructions |
-| **🔒 Data Privacy** | Agents leak confidential information | Restrict access by role/clearance |
-| **🔑 Authentication** | Verify users are who they claim | Token/credential verification |
-| **⚠️ Rate Limiting** | Prevent abuse through excessive requests | Enforce request quotas |
+| **Prompt Injection** | Input validation, guardrails | Azure AI Content Safety + custom rules |
+| **Data Leakage** | Access control, encryption | Azure Key Vault, role-based access |
+| **Unauthorized Use** | Authentication & authorization | Azure AD, managed identities |
+| **Jailbreaking** | Safety filters | Azure AI Content Safety jailbreak detection |
+
+**Example: Secure MAF Agent with Azure AD**:
 
 ```python
-import asyncio
+from azure.identity import DefaultAzureCredential
+from azure.keyvault.secrets import SecretClient
 from agent_framework import Agent
-from agent_framework.openai import OpenAIChatClient
-
-
-class SecurityError(Exception):
-    """Base security error"""
-    pass
-
 
 class SecureAgent:
-    """MAF agent with authentication, authorization, and rate limiting"""
+    def __init__(self, maf_agent: Agent):
+        self.agent = maf_agent
+        
+        # Use Azure AD for identity
+        credentials = DefaultAzureCredential()
+        
+        # Get secrets from Azure Key Vault
+        vault_url = "https://your-vault.vault.azure.net/"
+        secret_client = SecretClient(vault_url, credentials)
+        self.api_key = secret_client.get_secret("agent-api-key").value
     
-    def __init__(self, agent: Agent, max_requests_per_minute: int = 60):
-        self.agent = agent
-        self.max_requests_per_minute = max_requests_per_minute
-        self.request_history = {}
-    
-    async def run_secure(self, goal: str, user_id: str, token: str) -> str:
+    async def run_secure(self, goal: str, user_id: str) -> str:
         """Execute agent with security checks"""
         
-        # Step 1: Authenticate user
-        if not self._verify_token(token):
-            raise SecurityError("Invalid authentication token")
+        # Verify user identity (Azure AD token)
+        if not self._verify_user(user_id):
+            raise PermissionError("User not authenticated")
         
-        # Step 2: Check authorization
-        if not self._is_authorized(user_id, goal):
-            raise SecurityError("User not authorized for this operation")
+        # Check authorization (can this user run agents?)
+        if not self._is_authorized(user_id):
+            raise PermissionError("User not authorized")
         
-        # Step 3: Rate limit
-        if self._is_rate_limited(user_id):
-            raise SecurityError("Rate limit exceeded")
-        
-        # Step 4: Sanitize input
-        clean_goal = self._sanitize_input(goal)
-        
-        # Step 5: Execute agent
-        result = await self.agent.run(clean_goal)
-        
-        # Step 6: Record execution
-        self._record_request(user_id)
+        # Execute agent
+        result = await self.agent.run(goal)
         
         return result
     
-    def _verify_token(self, token: str) -> bool:
-        """Verify authentication token"""
-        # In production: validate against token service
-        return len(token) > 0 and token.startswith("sk-")
-    
-    def _is_authorized(self, user_id: str, goal: str) -> bool:
-        """Check if user has permission for this operation"""
-        # In production: check against ACL/RBAC system
+    def _verify_user(self, user_id: str) -> bool:
+        """Verify Azure AD token"""
+        # In production: validate token with Azure AD
         return True
     
-    def _is_rate_limited(self, user_id: str) -> bool:
-        """Check if user has exceeded rate limit"""
-        if user_id not in self.request_history:
-            return False
-        
-        recent_requests = self.request_history[user_id]
-        return len(recent_requests) >= self.max_requests_per_minute
-    
-    def _sanitize_input(self, goal: str) -> str:
-        """Remove potentially malicious input patterns"""
-        # Remove common prompt injection patterns
-        dangerous_patterns = ["__", "ignore", "jailbreak", "override"]
-        for pattern in dangerous_patterns:
-            if pattern.lower() in goal.lower():
-                return goal.replace(pattern, "")
-        return goal
-    
-    def _record_request(self, user_id: str) -> None:
-        """Record request for rate limiting"""
-        import time
-        if user_id not in self.request_history:
-            self.request_history[user_id] = []
-        
-        self.request_history[user_id].append(time.time())
-
-
-async def main() -> None:
-    agent = Agent(
-        client=OpenAIChatClient(),
-        name="SecureAgent",
-        instructions="Execute tasks securely with proper authorization."
-    )
-    
-    secure_agent = SecureAgent(agent)
-    
-    try:
-        result = await secure_agent.run_secure(
-            goal="Retrieve user data",
-            user_id="user_123",
-            token="sk-valid-token-here"
-        )
-        print(f"Secure execution result: {result}")
-    except SecurityError as e:
-        print(f"Security error: {e}")
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
+    def _is_authorized(self, user_id: str) -> bool:
+        """Check RBAC permissions"""
+        # In production: check Azure AD groups/roles
+        return True
 ```
 
-**How MAF Implements Security**:
-- Full request/response history for audit trails
-- Authentication verified before execution
-- Authorization checks prevent unauthorized actions
-- Input sanitization prevents prompt injection
-- Rate limiting prevents abuse
+**Best Practices**:
+- Use Azure AD for authentication, not custom tokens
+- Store secrets in Azure Key Vault, never in code
+- Enable content safety checks for all inputs/outputs
+- Use managed identities for service-to-service auth
+- Enable audit logging for all agent executions
 
 ---
 
-## 🏃 Building Trust Over Time
+## 🏃 Deployment and Governance in Azure AI Foundry
 
-Trust isn't instant; it's built through consistent positive interactions:
+Trust must be maintained in production. Azure AI Foundry provides governance tools:
 
-1. **Start conservative**: Give agents limited scope and oversight initially
-2. **Demonstrate reliability**: Show that the agent consistently performs well
-3. **Gather evidence**: Collect metrics, user feedback, and audit logs
-4. **Increase autonomy**: Gradually reduce human oversight as trust grows
-5. **Monitor always**: Continue monitoring performance even as autonomy increases
-6. **Be transparent**: Share metrics and decisions with stakeholders
-7. **Admit limitations**: Be clear about what the agent can't do
+### Deployment Checklist
+
+- **☐ Content Safety**: Enable all filters (hate, violence, sexual, self-harm)
+- **☐ Access Control**: Set up role-based access (admin, developer, viewer)
+- **☐ Monitoring**: Enable Application Insights, set up alerts
+- **☐ Audit Logging**: Enable all audit trails in Azure AD
+- **☐ Approval Workflows**: Configure HITL for high-risk operations
+- **☐ Documentation**: Document agent capabilities, limitations, and guardrails
+- **☐ Testing**: Run test scenarios including adversarial inputs
+- **☐ Responsible AI**: Review fairness, transparency, and accountability
+
+**Deployment Pattern**:
+
+```
+1. Dev Environment (testing guardrails)
+        ↓
+2. Staging (content safety enabled, monitoring on)
+        ↓
+3. Production (full governance, approval workflows, audit logging)
+```
 
 ---
 
-## 🎯 Key Takeaways
+## 🎓 Trust in Interviews
+
+**Common questions and how to address them:**
+
+**Q: How do you ensure your agent doesn't generate harmful content?**
+- Multi-layer approach: input validation → process guardrails → output filtering
+- Use Azure AI Content Safety for automatic detection
+- Implement HITL for uncertain/high-risk cases
+
+**Q: What if an agent makes a mistake?**
+- Full audit trail (MAF message history) enables root cause analysis
+- Human oversight mechanisms allow correction
+- Feedback loops improve performance over time
+
+**Q: How do you handle compliance requirements?**
+- Complete message history for auditing
+- Role-based access control via Azure AD
+- Approval workflows for regulated operations
+- Compliance reports from Application Insights
+
+**Q: How transparent are your agents?**
+- Full reasoning chain from MAF message history
+- Tool calls and results logged
+- Confidence levels explicitly tracked
+- Users can request explanations anytime
+
+---
+
+## ✅ Key Takeaways
 
 ✅ **Trust has multiple dimensions**: Capability, reliability, safety, transparency, alignment
 
-✅ **Guardrails prevent harm**: Input, capability, output, and process checks
+✅ **Use Azure services**: Content Safety (filtering), Key Vault (secrets), AD (auth), Insights (monitoring)
 
-✅ **Human oversight scales**: From pre-execution approval to audit trails
+✅ **Guardrails are foundational**: Input → process → output validation
 
-✅ **Transparency builds confidence**: Explain reasoning, show sources, state assumptions
+✅ **Humans stay involved**: HITL for high-risk decisions, approval workflows, audit trails
 
-✅ **Collect feedback continuously**: Improve based on performance data
+✅ **Transparency builds confidence**: Full message history, tool calls, reasoning chain
 
-✅ **Security is essential**: Resist prompt injection, protect privacy, rate limit
+✅ **Monitor continuously**: Track performance, errors, and content safety violations
 
-✅ **Trust grows gradually**: Build through demonstrated reliability over time
+✅ **Build trust gradually**: Start conservative, increase autonomy as evidence builds
