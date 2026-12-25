@@ -58,19 +58,27 @@
 
 ### Component Architecture
 
-**System Type**: HYBRID
-- **3 Workflows** (Executor-based DAGs): Deterministic, rule-based
-- **2 Agents** (LLM-based with tools): Reasoning-based decisions
+**System Type**: PROGRAMMATIC WORKFLOW + AGENT NODES (Pattern 2)
 
-### Workflows
+**Reference**: See [docs/WORKFLOW-AGENT-PATTERNS.md](/Users/manas/sandbox/agentic_design/docs/WORKFLOW-AGENT-PATTERNS.md) for architectural patterns.
 
-| Workflow | Purpose | Executors |
-|----------|---------|-----------|
-| **TICKET-PARSING-EXTRACTION** | Parse email/chat, extract metadata | Deterministic parsing logic |
-| **TICKET-ROUTING-DISPATCH** | Route classified ticket to team queue | Deterministic routing rules |
-| **RESPONSE-DELIVERY-NOTIFICATION** | Send response to customer | Deterministic delivery logic |
+**Structure**:
+- **1 Main Workflow** (Programmatic DAG with predetermined paths)
+- **2 Agent Nodes** (Embedded at specific decision points within the workflow)
 
-### Agents
+### Main Workflow: TICKET-TRIAGE-WORKFLOW
+
+| Component | Type | Purpose | Cost |
+|-----------|------|---------|------|
+| **parse_executor** | Executor | Extract from email/chat, build ticket object | $0 |
+| **classify_executor** | Executor | Categorize into 15-20 intent categories | $0 |
+| **route_decision** | Branch | Determine execution path | $0 |
+| **FAQ-MATCHING-RESOLVER** | Agent Node | Search FAQ, judge confidence, decide auto-resolve | 1 LLM call (~$0.0001) |
+| **route_executor** | Executor | Assign to team queue (deterministic) | $0 |
+| **REFUND-ESCALATION-JUDGE** | Agent Node | Check policy, make judgment calls | 1 LLM call (~$0.0001) |
+| **send_response_executor** | Executor | Deliver response to customer | $0 |
+
+### Embedded Agents (Called as Workflow Nodes)
 
 | Agent | Purpose | Tools |
 |-------|---------|-------|
@@ -99,20 +107,15 @@
 ```
 Incoming Ticket
       ↓
-[TICKET-PARSING-EXTRACTION Workflow]
-  ├─ Parse email/chat
-  ├─ Extract metadata
-  ├─ Classify intent (F1, F2)
-      ↓
-  Category determined → Branch
-      ├─ FAQ-eligible:        [FAQ-MATCHING-RESOLVER Agent] (F3, F4)
-      ├─ Standard routing:    [TICKET-ROUTING-DISPATCH Workflow] (F5)
-      └─ Complex/edge case:   [REFUND-ESCALATION-JUDGE Agent] (F6, F7)
-      ↓
-[RESPONSE-DELIVERY-NOTIFICATION Workflow]
-  ├─ Send response
-  ├─ Log decision
-  └─ Close or escalate
+[TICKET-TRIAGE-WORKFLOW]
+  ├─ parse_executor (extract metadata)
+  ├─ classify_executor (determine category)
+  ├─ route_decision (branch based on category)
+  │  ├─ If FAQ-eligible:   [FAQ-MATCHING-RESOLVER agent node]
+  │  ├─ If Standard:       [route_executor]
+  │  └─ If Complex/Edge:   [REFUND-ESCALATION-JUDGE agent node]
+  ├─ send_response_executor (deliver response)
+  └─ audit_executor (log decision)
 ```
 
 ---
@@ -123,53 +126,54 @@ Incoming Ticket
 
 ```mermaid
 graph TD
-    A["Incoming Ticket<br/>Email/Chat/Form"] -->|Parse| B["TICKET-PARSING-EXTRACTION<br/>Workflow<br/>─────<br/>parse_executor<br/>classify_executor"]
+    A["Incoming Ticket<br/>Email/Chat/Form"] -->|Parse| B["parse_executor<br/>─────<br/>Extract metadata<br/>Build ticket object"]
     
-    B -->|Category| D{Which Path?}
+    B -->|Classify| C["classify_executor<br/>─────<br/>Apply rules<br/>Determine category"]
     
-    D -->|FAQ-eligible| E["FAQ-MATCHING-RESOLVER<br/>Agent<br/>─────<br/>search_faq tool<br/>get_customer_context tool<br/>LLM: Decide resolve?"]
+    C -->|Category| D{Which Path?}
     
-    D -->|Standard| F["TICKET-ROUTING-DISPATCH<br/>Workflow<br/>─────<br/>route_executor"]
+    D -->|FAQ-eligible| E["[FAQ-MATCHING-RESOLVER]<br/>Agent Node<br/>─────<br/>LLM: Search FAQ<br/>LLM: Confidence judgment<br/>LLM: Auto-resolve decision"]
     
-    D -->|Complex| G["REFUND-ESCALATION-JUDGE<br/>Agent<br/>─────<br/>check_refund_policy tool<br/>get_customer_history tool<br/>LLM: Make judgment"]
+    D -->|Standard| F["route_executor<br/>─────<br/>Assign to queue<br/>Deterministic mapping"]
     
-    E -->|≥0.8 confidence| E1["RESPONSE-DELIVERY-NOTIFICATION<br/>Workflow<br/>send_response_executor"]
-    E -->|<0.8 confidence| E2["Escalate"]
+    D -->|Complex/Edge| G["[REFUND-ESCALATION-JUDGE]<br/>Agent Node<br/>─────<br/>LLM: Check policy<br/>LLM: Make judgment<br/>LLM: Escalation decision"]
     
-    G -->|Decision| G1["RESPONSE-DELIVERY-NOTIFICATION<br/>Workflow<br/>send_response_executor"]
+    E -->|≥0.8 confidence| E1["send_response_executor<br/>─────<br/>Deliver FAQ answer<br/>Close ticket"]
+    E -->|<0.8 confidence| E2["send_response_executor<br/>─────<br/>Send context<br/>Escalate"]
     
-    F --> H["RESPONSE-DELIVERY-NOTIFICATION<br/>Workflow<br/>send_response_executor"]
+    G -->|Decision| G1["send_response_executor<br/>─────<br/>Deliver decision<br/>Create tracking"]
+    
+    F --> H["send_response_executor<br/>─────<br/>Notify team<br/>Add to queue"]
+    
     E2 --> H
-    
-    H --> I["Audit Log"]
+    E1 --> I["audit_executor<br/>─────<br/>Log all decisions<br/>Track cost/latency"]
+    G1 --> I
+    H --> I
     
     style B fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
+    style C fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
     style F fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
+    style H fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
+    style I fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
     style E fill:#bbdefb,stroke:#1565c0,stroke-width:2px
     style G fill:#bbdefb,stroke:#1565c0,stroke-width:2px
-    style H fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
     style D fill:#fff9c4,stroke:#f57f17,stroke-width:2px
+    
+    classDef agent fill:#bbdefb,stroke:#1565c0,stroke-width:2px
+    classDef executor fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
 ```
 
 ### 5.2 Workflow Executors
 
-| Workflow | Executor | Input | Output | Logic |
-|----------|----------|-------|--------|-------|
-| **TICKET-PARSING-EXTRACTION** | parse_ticket_executor | raw_email/chat | ticket_id, subject, body, channel | Regex parsing, metadata extraction |
-| **TICKET-PARSING-EXTRACTION** | classify_intent_executor | subject, body | category, confidence (0-1) | Rule-based classification into 15-20 categories |
-| **TICKET-ROUTING-DISPATCH** | route_executor | ticket_id, category | queue_id, position | Deterministic category→queue mapping |
-| **RESPONSE-DELIVERY-NOTIFICATION** | send_response_executor | ticket_id, message, type | delivery_status, message_id | Email/chat delivery API call |
+| Executor | Workflow Context | Input | Output | Logic |
+|----------|------------------|-------|--------|-------|
+| **parse_executor** | TICKET-TRIAGE-WORKFLOW | raw_email/chat | ticket_id, subject, body, channel, timestamp | Regex parsing, metadata extraction |
+| **classify_executor** | TICKET-TRIAGE-WORKFLOW | subject, body, metadata | category (enum), priority | Rule-based classification (15-20 categories) |
+| **route_executor** | TICKET-TRIAGE-WORKFLOW | category, priority | queue_id, position, sla_minutes | Deterministic category→queue mapping |
+| **send_response_executor** | TICKET-TRIAGE-WORKFLOW | ticket_id, message, type | delivery_status, message_id, timestamp | Email/chat delivery API call |
+| **audit_executor** | TICKET-TRIAGE-WORKFLOW | ticket_id, decisions, costs | audit_id, logged | Log all decisions, reasoning, latency, cost |
 
-### 5.3 Agent Tools
-
-| Agent | Tool | Input | Output | Purpose |
-|-------|------|-------|--------|---------|
-| **FAQ-MATCHING-RESOLVER** | search_faq | query, category | articles[], confidence_scores | Agent decides: "Is top match sufficient?" |
-| **FAQ-MATCHING-RESOLVER** | get_customer_context | customer_id | previous_tickets, tier, sentiment | Agent personalizes: "Should we auto-resolve?" |
-| **REFUND-ESCALATION-JUDGE** | check_refund_policy | customer_id, order_id, reason | is_eligible, refund_amount, policy_exceptions | Agent decides: "Should we override policy?" |
-| **REFUND-ESCALATION-JUDGE** | get_customer_history | customer_id, days_back | previous_tickets, refund_count, churn_risk | Agent contextualizes: "Is this customer reliable?" |
-
-### 5.3 Agent Tools
+### 5.3 Agent Tools (Embedded as Workflow Nodes)
 
 | Tool | Input | Output | Judgment |
 |------|-------|--------|----------|
