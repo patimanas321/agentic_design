@@ -24,32 +24,78 @@ Memory is how agents **learn from past interactions and build continuity**. With
 
 ---
 
-## 🏗️ How Azure AI Foundry Manages Memory
+## 🏗️ What is Memory Store? (It's More Than a Vector DB)
 
-**Azure AI Foundry provides**:
-- ✅ **Memory Stores** - Persistent storage for agent memories
-- ✅ **Automatic Consolidation** - System automatically summarizes conversations
-- ✅ **Multi-User Isolation** - Each user's memory is completely separate via `scope` parameter
-- ✅ **TTL (Time-To-Live)** - Automatic expiration of old memories
-- ✅ **Memory Search Tool** - Agent can query memories during conversations
+**Common Misconception**: Memory Store = Vector Database
 
-**Memory Architecture**:
+**Reality**: Memory Store is a **managed memory service** that uses vector databases, but provides much more:
+
 ```
-┌─────────────────────────────────┐
-│   Azure AI Foundry Project      │
-├─────────────────────────────────┤
-│   Memory Store 1 (Customer)     │  ← Persistent storage
-│   ├─ User A memories            │
-│   ├─ User B memories            │
-│   └─ User C memories            │
-├─────────────────────────────────┤
-│   Memory Store 2 (Internal)     │
-│   └─ System memories            │
-└─────────────────────────────────┘
-         ↓ (via API)
-     Agent Instance
-         ↓ (uses Memory Search Tool)
-  Can read/write memories
+Memory Store Architecture:
+
+┌─────────────────────────────────────────┐
+│   Azure AI Foundry Memory Store         │
+├─────────────────────────────────────────┤
+│                                         │
+│  🧠 Automatic Consolidation Layer       │
+│  ├─ Summarizes conversations            │
+│  ├─ Extracts user preferences           │
+│  └─ Learns procedural patterns          │
+│                                         │
+│  🔍 Vector Database Layer               │
+│  ├─ Embedding model converts text→vectors
+│  ├─ Semantic search (not just keyword)  │
+│  └─ Similarity matching                 │
+│                                         │
+│  🛡️ Multi-Tenant Management Layer      │
+│  ├─ Per-user isolation via scope        │
+│  ├─ Access control                      │
+│  └─ Data separation                     │
+│                                         │
+│  ⏰ Lifecycle Management Layer           │
+│  ├─ TTL (auto-expiration)               │
+│  ├─ Retention policies                  │
+│  └─ Compliance (GDPR, etc.)            │
+│                                         │
+└─────────────────────────────────────────┘
+```
+
+**What Memory Store Does (Vector DB Only Does Search)**:
+
+| Feature | Vector DB | Memory Store |
+|---------|-----------|--------------|
+| **Store vectors** | ✅ Yes | ✅ Yes |
+| **Semantic search** | ✅ Yes | ✅ Yes |
+| **Automatic summarization** | ❌ No | ✅ Yes |
+| **User profile extraction** | ❌ No | ✅ Yes |
+| **Procedural learning** | ❌ No | ✅ Yes |
+| **Multi-user isolation** | ❌ No | ✅ Yes ({{$userId}}) |
+| **TTL/expiration** | ❌ No | ✅ Yes |
+| **Update delay** | ❌ N/A | ✅ Yes (batch consolidation) |
+| **Compliance/GDPR** | ❌ Manual | ✅ Automatic |
+
+**Example: Vector DB vs Memory Store**
+
+Using a plain vector database:
+```python
+# Manual work - you do everything
+embeddings = embedding_model.embed("User prefers Python")
+vector_db.insert(embeddings)
+# Problem: Need to manually extract, summarize, manage users
+```
+
+Using Foundry Memory Store:
+```python
+# Automatic - Foundry handles everything
+agent = Agent(
+    tools=[MemorySearchTool(memory_store="my_store")],
+)
+# Foundry automatically:
+# 1. Extracts that "User prefers Python"
+# 2. Embeds it for semantic search
+# 3. Isolates to that user's scope
+# 4. Expires after TTL
+# 5. Learns patterns from success
 ```
 
 ---
