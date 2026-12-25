@@ -170,24 +170,80 @@ if __name__ == "__main__":
 
 Tools communicate via standard input/output streams.
 
+**Using decorators** (cleaner approach):
 ```python
 # weather_service.py (runs as separate process)
+from mcp.server import Server
+from mcp.types import TextContent, Tool
+import json
+
+server = Server("weather-service")
+
+@server.tool()
+def get_weather(location: str) -> str:
+    """
+    Get current weather for a location.
+    
+    Args:
+        location: City name (e.g., "NYC", "London")
+    
+    Returns:
+        Weather description (e.g., "Sunny, 72°F")
+    """
+    return f"Sunny, 72°F in {location}"
+
+@server.tool()
+def get_forecast(location: str, days: int) -> str:
+    """
+    Get weather forecast for N days.
+    
+    Args:
+        location: City name
+        days: Number of days to forecast (1-7)
+    
+    Returns:
+        Forecast summary
+    """
+    return f"{days}-day forecast for {location}"
+
+if __name__ == "__main__":
+    server.run()  # Starts stdio MCP server
+```
+
+**Using Tool class** (explicit, more control):
+```python
+# Manual registration (alternative)
 import json
 import sys
+from dataclasses import dataclass
 
-def get_weather(location: str) -> str:
-    return f"Sunny, 72°F in {location}"
+@dataclass
+class Tool:
+    name: str
+    description: str
+    params: dict  # {param_name: param_type}
+    func: callable
+
+tools = [
+    Tool(
+        name="get_weather",
+        description="Get current weather for a location",
+        params={"location": "string"},
+        func=get_weather
+    ),
+]
 
 # Read MCP request from stdin
 request = json.loads(sys.stdin.readline())
 tool_name = request["tool"]
 params = request["params"]
 
-# Execute tool
-result = get_weather(**params)
-
-# Send response to stdout
-print(json.dumps({"result": result}))
+# Find and execute tool
+for tool in tools:
+    if tool.name == tool_name:
+        result = tool.func(**params)
+        print(json.dumps({"result": result}))
+        break
 ```
 
 **Agent connects via stdio**:
@@ -205,7 +261,7 @@ async def main() -> None:
     
     agent = Agent(
         client=client,
-        mcp_servers=[weather_mcp],  # Add MCP server
+        mcp_servers=[weather_mcp],
         instructions="You have access to weather tools",
     )
     
