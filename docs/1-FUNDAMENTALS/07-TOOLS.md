@@ -118,6 +118,7 @@ def send_email(to: str) -> dict:
 
 ## Related
 
+- [Module 1.7a: Production-Ready MCP Servers](./07a-PRODUCTION-MCP.md) — Deep dive on Stdio & HTTP MCP servers
 - [Module 1.8: Prompt Engineering for Agents](./08-PROMPT-ENGINEERING.md) — Tool descriptions affect prompts
 - [Module 1.9: Context Engineering for Agents](./09-CONTEXT-ENGINEERING.md) — Tool outputs enter context
 
