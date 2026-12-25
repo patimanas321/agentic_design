@@ -78,45 +78,76 @@
 | **REFUND-ESCALATION-JUDGE** | Agent Node | Check policy, make judgment calls | 1 LLM call (~$0.0001) |
 | **send_response_executor** | Executor | Deliver response to customer | $0 |
 
-### Embedded Agents (Called as Workflow Nodes)
+## 4. The Plan: Agents & Workflows
+
+**Architecture Pattern**: Programmatic Workflows + Agent Nodes (Pattern 2)
+**Reference**: See [docs/WORKFLOW-AGENT-PATTERNS.md](/Users/manas/sandbox/agentic_design/docs/WORKFLOW-AGENT-PATTERNS.md)
+
+---
+
+### Agents
 
 | Agent | Purpose | Tools |
 |-------|---------|-------|
-| **FAQ-MATCHING-RESOLVER** | Search FAQ, decide if match sufficient, auto-resolve | search_faq, get_customer_context |
-| **REFUND-ESCALATION-JUDGE** | Check refund policy, make judgment calls, decide escalation | check_refund_policy, get_customer_history |
+| **FAQ-MATCHING-RESOLVER** | Search FAQ database, judge confidence match, decide auto-resolution | search_faq, get_customer_context |
+| **REFUND-ESCALATION-JUDGE** | Analyze refund requests, check policy, make judgment on edge cases | check_refund_policy, get_customer_history |
+
+**Handles**: F3, F4 (FAQ matching & auto-resolution), F6, F7 (edge cases & refund judgment)
+
+---
+
+### Workflows
+
+| Workflow | Purpose | Executors |
+|----------|---------|-----------|
+| **TICKET-PARSING-EXTRACTION** | Parse email/chat, extract metadata, classify intent into categories | parse_executor, classify_executor |
+| **TICKET-ROUTING-DISPATCH** | Route classified tickets; call agents for FAQ/refund decisions; assign to team queues | route_decision, FAQ-MATCHING-RESOLVER (agent node), REFUND-ESCALATION-JUDGE (agent node), route_executor |
+| **RESPONSE-DELIVERY-NOTIFICATION** | Deliver response to customer, log audit trail, track cost/latency | send_response_executor, audit_executor |
+
+**Handles**: F1, F2 (parsing & classification), F5 (routing), T1 (audit), T2 (security)
+
+---
+
+### How It Works
+
+```
+Input Ticket (email/chat/form)
+      ↓
+[TICKET-PARSING-EXTRACTION Workflow]
+  ├─ parse_executor → Extract metadata, build ticket object
+  └─ classify_executor → Determine category (FAQ-eligible, Standard, Complex)
+      ↓
+[TICKET-ROUTING-DISPATCH Workflow]
+  ├─ route_decision → Branch on category
+  │  ├─ If FAQ-eligible:   Call [FAQ-MATCHING-RESOLVER agent node]
+  │  │                     → Decide: auto-resolve or escalate?
+  │  ├─ If Standard:       [route_executor] → Assign to team queue
+  │  └─ If Complex/Edge:   Call [REFUND-ESCALATION-JUDGE agent node]
+  │                        → Make judgment call
+      ↓
+[RESPONSE-DELIVERY-NOTIFICATION Workflow]
+  ├─ send_response_executor → Deliver to customer
+  └─ audit_executor → Log all decisions, reasoning, cost, latency
+```
+
+---
 
 ### Requirements Mapping
 
-| Req | Assigned To | Reason |
-|-----|-------------|--------|
-| **F1: Parse tickets** | TICKET-PARSING-EXTRACTION | Mechanical extraction, deterministic |
-| **F2: Classify intent** | TICKET-PARSING-EXTRACTION | Predefined categories, rule-based |
-| **F3: FAQ Match** | FAQ-MATCHING-RESOLVER | Judgment: "Is match quality sufficient?" |
-| **F4: Auto-resolve FAQ** | FAQ-MATCHING-RESOLVER | Judgment: "Should we auto-close or escalate?" |
-| **F5: Route to team** | TICKET-ROUTING-DISPATCH | Deterministic routing per category |
-| **F6: Edge cases** | REFUND-ESCALATION-JUDGE | Judgment: refund disputes, escalations |
-| **F7: Auto-refund <$200** | REFUND-ESCALATION-JUDGE | Judgment: policy override decisions |
-| **T1: Audit** | Both | Workflows log execution, Agents log reasoning |
-| **T2: Security** | Both | Workflows validate input, Agents validate output |
-| **T3: SLA** | Infrastructure (HLD) | Deployment, scaling, caching |
-| **T4: Cost/ticket** | Both | Model selection (GPT-4o Mini) |
-| **T5: Cost/session** | Monitoring | Track session-level costs |
-
-### High-Level Flow
-
-```
-Incoming Ticket
-      ↓
-[TICKET-TRIAGE-WORKFLOW]
-  ├─ parse_executor (extract metadata)
-  ├─ classify_executor (determine category)
-  ├─ route_decision (branch based on category)
-  │  ├─ If FAQ-eligible:   [FAQ-MATCHING-RESOLVER agent node]
-  │  ├─ If Standard:       [route_executor]
-  │  └─ If Complex/Edge:   [REFUND-ESCALATION-JUDGE agent node]
-  ├─ send_response_executor (deliver response)
-  └─ audit_executor (log decision)
-```
+| Requirement | Assigned To |
+|-------------|-------------|
+| F1: Parse | TICKET-PARSING-EXTRACTION |
+| F2: Classify | TICKET-PARSING-EXTRACTION |
+| F3: FAQ Match | FAQ-MATCHING-RESOLVER (agent) |
+| F4: Auto-resolve | FAQ-MATCHING-RESOLVER (agent) |
+| F5: Route | TICKET-ROUTING-DISPATCH |
+| F6: Edge cases | REFUND-ESCALATION-JUDGE (agent) |
+| F7: Auto-refund <$200 | REFUND-ESCALATION-JUDGE (agent) |
+| T1: Audit | RESPONSE-DELIVERY-NOTIFICATION |
+| T2: Security | All (validation at each stage) |
+| T3: SLA | Infrastructure (HLD) |
+| T4: Cost/ticket | Model selection (GPT-4o Mini) |
+| T5: Cost/session | Monitoring layer |
 
 ---
 
