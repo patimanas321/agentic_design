@@ -166,6 +166,7 @@ See [Q1: Customer Support Router](../designs/Q1-CUSTOMER-SUPPORT-ROUTER.md).
 - **The Plan**: only lists agents (first), then workflows, what each does, and its requirements
 - **LLD**: designs every workflow and every agent. **HLD**: deploys them
 - **Agents recommend, code decides**: money movement and other risky actions sit behind deterministic checks
+- **No powerful agent permissions**: where a platform already owns an action and its approval (such as Entra password reset or access packages), send the user there
 - **One customer-facing agent**: only it talks to customers, and chatbots reuse it. It also classifies requests, with tools off. Agents that see internal data stay separate
 - **Domain knowledge as skills**: keep it in a `SKILL.md`. On high-volume paths pass the text in directly, because loading on demand adds a model call
 - **Hosting**: agents as Microsoft Foundry hosted agents, workflows in Azure Functions

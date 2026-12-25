@@ -40,7 +40,7 @@ Each question follows the 6-phase methodology:
 - How to handle sensitive requests (permissions, access)?
 - Integration with identity management system?
 
-**Start Here**: Create `designs/Q2-HELP-DESK-AGENT.md`
+**Where**: [`designs/Q2-HELP-DESK-AGENT.md`](../designs/Q2-HELP-DESK-AGENT.md)
 
 ---
 
@@ -177,7 +177,7 @@ Each question follows the 6-phase methodology:
 | Q | Name | Status | Link |
 |---|------|--------|------|
 | Q1 | Customer Support Router | ✅ DONE | [Q1](../designs/Q1-CUSTOMER-SUPPORT-ROUTER.md) |
-| Q2 | Help Desk Agent | ⏳ PENDING | - |
+| Q2 | Help Desk Agent | 📝 IN REVIEW | [Q2](../designs/Q2-HELP-DESK-AGENT.md) |
 | Q3 | Document Processing | ⏳ PENDING | - |
 | Q4 | Data Analysis | ⏳ PENDING | - |
 | Q5 | Search & Retrieval | ⏳ PENDING | - |
