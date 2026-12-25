@@ -10,16 +10,13 @@ A **tool** is a callable function an agent can use to retrieve information, perf
 
 ---
 
-## Three Ways to Provide Tools
+## Two Ways to Write Tools
 
-| Aspect | **Local Tools** | **MCP Stdio** | **FAST MCP** |
-|--------|---|---|---|
-| **Type** | In-process | Local services | Remote services |
-| **Communication** | Direct call | Stdio protocol | Binary HTTP |
-| **Execution** | Instant | Low latency | Optimized latency |
-| **Deployment** | Built-in | Same machine | Cloud-ready |
-| **Scalability** | Single instance | Limited | Scale independently |
-| **Use Case** | Prototype | Local services | Production |
+**Local Tools** – Python functions registered directly with agent (simple, in-process)
+
+**Stdio MCP** – Server process that exposes tools via standard input/output (local services)
+
+**HTTP MCP** – Server over HTTP (remote services, production-ready)
 
 ---
 
@@ -51,7 +48,9 @@ agent = Agent(client=client, tools=tools)
 
 ---
 
-## MCP Stdio (Local Services)
+## Stdio MCP (Local Services)
+
+Use when tools need to run as separate local processes (low latency, same machine).
 
 **Server definition**:
 ```python
@@ -96,7 +95,9 @@ agent = Agent(client=client, mcp_servers=[weather_mcp])
 
 ---
 
-## FAST MCP (Remote Services)
+## HTTP MCP (Remote Services)
+
+Use when tools need to scale independently, shared across agents, or deployed to cloud.
 
 **Server definition**:
 ```python
@@ -138,48 +139,6 @@ weather_mcp = FastMcpServer(
 )
 
 agent = Agent(client=client, mcp_servers=[weather_mcp])
-```
-
----
-
-## When to Use Each Approach
-
-| Scenario | Best Choice |
-|----------|-----------|
-| Simple Python function, single agent | **Local Tools** |
-| Shared across multiple agents | **FAST MCP** |
-| Tools need high availability/scaling | **FAST MCP** |
-| Local scripts/utilities, low latency | **MCP Stdio** |
-| Prototyping or testing | **Local Tools** |
-
----
-
-## Essential Tool Patterns
-
-**Always include full docstrings with parameter descriptions:**
-```python
-@mcp.tool()
-def search_issues(query: str, limit: int = 10) -> str:
-    """Search for issues matching a query.
-    
-    Args:
-        query: Search text (supports AND, OR, NOT)
-        limit: Max results to return (1-100)
-    
-    Returns:
-        JSON array of matching issues
-    """
-    pass
-```
-
-**Always add type hints and validate inputs:**
-```python
-@mcp.tool()
-def calculate_tax(base_price: float) -> float:
-    """Calculate sales tax."""
-    if base_price < 0:
-        raise ValueError("Price must be positive")
-    return base_price * 0.1
 ```
 
 ---
