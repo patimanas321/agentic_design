@@ -24,56 +24,37 @@ A production-ready agent typically consists of these major components:
 
 ## 💾 Memory Management
 
-Effective memory is crucial for agent performance:
+**Overview**: Agents need multiple memory types to maintain context and learn from past interactions:
 
-| Memory Type | Purpose | Example |
-|---|---|---|
-| **Working Memory** | Current context window with user's goal, previous messages, gathered info. Typically conversation history. | Current conversation state |
-| **Episodic Memory** | Record of past interactions. Provides continuity. | "Last week user asked about sales trends" |
-| **Semantic Memory** | General domain knowledge. | For customer service: products, troubleshooting, policies |
-| **Procedural Memory** | Patterns of how to accomplish tasks. Learned tool combinations. | Which tool sequence typically works |
+| Memory Type | Purpose |
+|---|---|
+| **Working Memory** | Current conversation and immediate context |
+| **Episodic Memory** | Past interactions and historical events |
+| **Semantic Memory** | Domain knowledge and facts |
+| **Procedural Memory** | Learned patterns and successful solutions |
 
-> **Example**: AgentMemory class with working/episodic/semantic separation:
+MAF uses **Azure AI Foundry Memory Stores** to handle persistent, multi-user memory with automatic consolidation, semantic search, and TTL-based expiration.
 
-> **Example using Microsoft Agent Framework**:
+> **Quick Example**: Agent with memory automatically recalls user preferences:
+> ```python
+> # Create agent with memory search tool
+> agent = Agent(
+>     client=client,
+>     tools=[MemorySearchTool(memory_store="customer_memory")],
+>     instructions="Use memory tool to personalize responses"
+> )
+> # Agent automatically recalls: "User is beginner, prefers Python"
+> ```
 
-```python
-from agent_framework import Agent, AgentSession
-from agent_framework.openai import OpenAIChatClient
+**📚 For detailed memory implementation**, including:
+- Creating memory stores with Foundry APIs
+- Setting up automatic consolidation
+- Multi-user isolation with {{$userId}}
+- TTL and retention policies
+- CRUD operations on memories
+- Production best practices
 
-# MAF automatically manages conversation history through AgentSession
-class AgentMemory:
-    def __init__(self):
-        self.agent = Agent(
-            client=OpenAIChatClient(),
-            name="MemoryAgent",
-            instructions="You are a helpful assistant."
-        )
-        # Sessions store conversation history automatically
-        self.session: AgentSession | None = None
-    
-    async def initialize_session(self):
-        """Create a session for persistent memory"""
-        self.session = self.agent.create_session()
-    
-    async def summarize_for_llm(self):
-        """Get summary of recent interactions from session"""
-        if not self.session:
-            return {"current_goal": None, "recent_actions": []}
-        
-        # MAF sessions automatically maintain conversation history
-        # You can query the session for recent messages
-        return {
-            "current_goal": "Last user message",
-            "recent_actions": "Available from session history",
-            "total_interactions": "Tracked by session"
-        }
-```
-
-**How MAF Memory Works**:
-- `ConversableAgent.chat_messages` = Automatic memory of all interactions
-- Agents never lose conversation history
-- Perfect for episodic memory (what happened before)
+👉 **See [Module 1.6: Memory Management](./06-memory-management.md)**
 
 ---
 
