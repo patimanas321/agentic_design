@@ -93,12 +93,28 @@ graph LR
 
 | Executor | Input | Output | Logic |
 |----------|-------|--------|-------|
-| **parse_executor** | Raw email, chat or form | Ticket | Code only: normalize, strip markup, limit size, resolve sender to `customer_id` |
+| **parse_executor** | Raw email, chat or form | Ticket | Code only: normalize, strip markup, limit size, resolve sender to `customer_id`; unreadable input takes the `standard` route |
 | **classify_executor** | Ticket | ClassifiedTicket | One `gpt-6-luna` call with structured output; no tools |
 
-`classify_executor` calls a model but is not an agent: it has one fixed step and decides nothing about what to do next. A small model replaces regex rules, which are unlikely to reach 90% across 15-20 categories.
+**What it classifies**
 
-Guardrails: low classification confidence, or input that cannot be parsed, goes to the `standard` route so a human sees it.
+| Field | Values | Used for |
+|-------|--------|----------|
+| `category` | One of 15-20, such as `password_reset`, `billing`, `refund`, `bug`, `feature_request`, `unclear` | Choosing the team queue |
+| `route` | `faq`, `refund_or_dispute`, `standard` | Choosing the WF2 branch |
+| `sentiment` | `positive`, `neutral`, `negative` | FAQ gate |
+| `priority` | `low`, `normal`, `high` | Queue order |
+
+**Examples**
+
+| Ticket says | category | route | sentiment | priority |
+|-------------|----------|-------|-----------|----------|
+| "How do I reset my password?" | `password_reset` | `faq` | neutral | low |
+| "I want a refund for order 1234" | `refund` | `refund_or_dispute` | neutral | normal |
+| "I was charged twice and nobody is replying!" | `billing` | `refund_or_dispute` | negative | high |
+| "The app crashes when I upload a photo" | `bug` | `standard` | negative | normal |
+| "Could you add dark mode?" | `feature_request` | `standard` | positive | low |
+| "It's not working, help" | `unclear` | `standard` | neutral | normal |
 
 ### 5.2 WF2 - TICKET-ROUTING-DISPATCH
 
