@@ -65,14 +65,14 @@
 
 | Agent | What it does | Requirements |
 |-------|--------------|--------------|
-| **AG1 - CUSTOMER-SUPPORT** | The only agent that talks to customers. Searches the FAQ, drafts the reply and says whether it answers the question. Powers the chatbot in phase 2 | F3, F4 |
+| **AG1 - CUSTOMER-SUPPORT** | The only agent that talks to customers. Classifies tickets, searches the FAQ and drafts replies. Powers the chatbot in phase 2 | F2, F3, F4 |
 | **AG2 - REFUND-ESCALATION-JUDGE** | Internal only. Reads a refund or dispute, gathers policy and history, recommends approve or escalate, and summarizes the case for the human | F6, F7 |
 
 ### Workflows
 
 | Workflow | What it does | Requirements |
 |----------|--------------|--------------|
-| **WF1 - TICKET-PARSING-EXTRACTION** | Turns any channel's input into one clean ticket and classifies it | F1, F2, T2 |
+| **WF1 - TICKET-PARSING-EXTRACTION** | Turns any channel's input into one clean ticket and has AG1 classify it | F1, F2, T2 |
 | **WF2 - TICKET-ROUTING-DISPATCH** | Sends the ticket to AG1, AG2 or a team queue, and enforces the FAQ and refund rules | F4, F5, F7 |
 | **WF3 - RESPONSE-DELIVERY-NOTIFICATION** | Sends the reply and records the audit trail and cost | T1, T2, T5 |
 
@@ -88,13 +88,41 @@ Turns a raw email, chat message or form into one clean ticket, identifies the cu
 
 ```mermaid
 graph LR
-    A[Raw input] --> B[parse_executor] --> C[classify_executor] --> D[ClassifiedTicket]
+    A[Raw input] --> B[parse_executor] --> C["classify_executor<br/>runs AG1"] --> D[ClassifiedTicket]
+
+    classDef agent fill:#bbdefb,stroke:#1565c0
+    class C agent
 ```
 
 | Executor | Input | Output | Logic |
 |----------|-------|--------|-------|
 | **parse_executor** | Raw email, chat or form | Ticket | Code only: normalize, strip markup, limit size, resolve sender to `customer_id`; unreadable input takes the `standard` route |
-| **classify_executor** | Ticket | ClassifiedTicket | One `gpt-6-luna` call with structured output; no tools |
+| **classify_executor** | Ticket | ClassifiedTicket | Runs AG1 once, with the classification skill, structured output and tools switched off |
+
+**Classification skill**
+
+The category definitions, route rules and examples live in one versioned MAF [Agent Skill](https://learn.microsoft.com/en-us/agent-framework/agents/skills):
+
+```
+skills/ticket-classification/
+└── SKILL.md    # categories, route rules, examples
+```
+
+| Used by | How the skill is loaded |
+|---------|-------------------------|
+| **classify_executor** | Reads `SKILL.md` and passes it as this run's instructions, so a ticket takes one model call |
+| **Chatbot (phase 2)** | Through `SkillsProvider`, which loads the full text only when needed. `load_skill` asks for approval by default, so approve it automatically |
+
+```python
+result = await ag1.run(
+    ticket.text,
+    options={
+        "instructions": skill_text,
+        "tool_choice": "none",
+        "response_format": Classification,
+    },
+)
+```
 
 **What it classifies**
 
@@ -192,14 +220,17 @@ Failed runs never reach `audit_executor`, so traces and the dead-letter queue co
 
 ### 5.4 AG1 - CUSTOMER-SUPPORT
 
+One agent with a short base persona. Each run adds its own instructions and output schema.
+
+| Run | Instructions | Tools | Output |
+|-----|--------------|-------|--------|
+| **Classify** (WF1) | `ticket-classification` skill | Off | `{ category, route, sentiment, priority }` |
+| **Answer FAQ** (WF2) | Answer only from retrieved articles. If they do not fully answer the question, say so | On | `{ answers_question: bool, article_id: str, reply: str, reasoning: str }` |
+
 | Tool | Returns |
 |------|---------|
 | **search_faq**(query) | Top articles with relevance scores |
 | **get_customer_context**() | Tier and open tickets |
-
-**Output**: `{ answers_question: bool, article_id: str, reply: str, reasoning: str }`
-
-**Instructions**: Answer only from retrieved articles. If they do not fully answer the question, say so.
 
 **Phase 2: chatbot.** The chat widget talks to the same AG1 over several turns, with its session stored in Cosmos DB. In phase 1, chat messages are processed as ordinary tickets.
 
@@ -250,15 +281,17 @@ Token counts are **estimates** to be replaced by measurements.
 
 | Path | Model calls | Input / output tokens | Cost per ticket |
 |------|-------------|-----------------------|-----------------|
-| Standard (classify only) | 1 | 800 / 50 | $0.000105 |
-| FAQ (classify + AG1) | 3 | 3,900 / 410 | $0.000595 |
-| Refund (classify + AG2) | 3 | 3,800 / 450 | $0.000605 |
-| **Average** (60% FAQ, 15% refund, 25% standard) | **2.5** | **3,110 / 326** | **$0.00047** |
+| Standard (classify only) | 1 | 2,000 / 50 | $0.000225 |
+| FAQ (classify + answer) | 3 | 5,100 / 410 | $0.000715 |
+| Refund (classify + AG2) | 3 | 5,000 / 450 | $0.000725 |
+| **Average** (60% FAQ, 15% refund, 25% standard) | **2.5** | **4,310 / 326** | **$0.00059** |
+
+The classify estimate covers AG1's persona, its tool definitions (sent even when tools are off), the skill and the ticket.
 
 - **T4**: every path is under $0.001. Reasoning tokens bill as output, so keep reasoning effort at its lowest and cap output tokens.
-- **T5**: about eight tickets per session fit under $0.005.
-- **Monthly**: about $5 at 10K tickets and $24 at 50K.
-- `gpt-5.4-nano` ($0.20 / $1.25) averages about $0.00103 on the same estimates, just over T4.
+- **T5**: about six tickets per session fit under $0.005.
+- **Monthly**: about $6 at 10K tickets and $30 at 50K.
+- `gpt-5.4-nano` ($0.20 / $1.25) averages about $0.00127 on the same estimates, over T4.
 
 ---
 
@@ -291,7 +324,8 @@ graph TD
 | Component | Runs in |
 |-----------|---------|
 | WF1, WF2, WF3 | One Container Apps image, run in-process per ticket |
-| AG1, AG2 | Inside WF2, in the same process |
+| AG1 | Inside WF1 and WF2, in the same process; the skill ships in the same image |
+| AG2 | Inside WF2, in the same process |
 | Chat service (phase 2) | Separate Container App running AG1, so chat scales apart from the ticket workers |
 | Models | Azure OpenAI deployment |
 | Identity and secrets | Managed identity; Key Vault for third-party keys |
@@ -300,12 +334,12 @@ Workflows are short and never wait for a human: an escalation goes to a team que
 
 ### 6.3 Capacity at 500 Tickets per Second (T6)
 
-**Model quota is the limit, not compute.** At 500 tickets/second the design needs about **103M tokens and 75,000 requests per minute**.
+**Model quota is the limit, not compute.** At 500 tickets/second the design needs about **139M tokens and 75,000 requests per minute**.
 
 | `gpt-6-luna` Global Standard quota | Tokens/min | Requests/min | Sustained tickets/sec |
 |------------------------------------|------------|--------------|-----------------------|
 | Tier 1 default | 250K | 250 | ~1 |
-| Tier 6 default | 15M | 15,000 | ~73 |
+| Tier 6 default | 15M | 15,000 | ~54 |
 
 Real throughput will be somewhat lower, because rate limiting also counts the requested output tokens.
 
@@ -313,8 +347,8 @@ So the queue absorbs the peak and workers drain it at the quota rate:
 
 | 60-second burst at 500/sec (30,000 tickets) | Time to drain |
 |---------------------------------------------|---------------|
-| Tier 1 | ~7 hours |
-| Tier 6 | ~7 minutes |
+| Tier 1 | ~9 hours |
+| Tier 6 | ~9 minutes |
 
 - **No ticket is lost** (T6 is met).
 - **T3 is not met during a burst** on default quota. See open risks.
@@ -349,7 +383,8 @@ So the queue absorbs the peak and workers drain it at the quota rate:
 
 | Risk | Impact | Options |
 |------|--------|---------|
-| 500/sec is about 7x the highest default quota | T3 fails during peaks | Request a quota increase; buy provisioned throughput (check against T4); or relax T3 during bursts |
+| 500/sec is about 9x the highest default quota | T3 fails during peaks | Request a quota increase; buy provisioned throughput (check against T4); or relax T3 during bursts |
+| Ticket classification and chat share AG1 | A persona change made for chat can shift classification accuracy (F2) | Re-run a labelled ticket set on every change to AG1 or the skill |
 | Three model calls in sequence on the FAQ and refund paths | P99 < 2s (T3, F7) may not be achievable | Load test early; if it fails, search before calling AG1, or check in-policy refunds in code before AG2 |
 | Phase 2 chat shares the model quota with tickets and is not sized or costed | Chat and tickets can slow each other down | Separate deployment and quota for chat; measure cost per conversation (T5) |
 | Token counts and ticket mix are estimates | Cost may differ | Measure on real tickets |
