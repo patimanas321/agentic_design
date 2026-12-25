@@ -83,22 +83,67 @@ HYBRID   = Mix of both
 | **T4: Cost/ticket** | Technical | ✅ BOTH | Use cheap model (GPT-4o Mini) for all |
 | **T5: Cost/session** | Technical | 📊 MONITORING | Track multi-ticket sessions, not a constraint |
 
-### Architecture Consequence
+---
+
+## 4. The Plan: Workflows & Agents
+
+### Component Architecture
+
+**System Type**: HYBRID
+- **3 Workflows** (Executor-based DAGs): Deterministic, rule-based
+- **2 Agents** (LLM-based with tools): Reasoning-based decisions
+
+### Workflows (Executors-based DAGs)
+
+| Workflow | Purpose | Executors |
+|----------|---------|-----------|
+| **TICKET-PARSING-EXTRACTION** | Parse email/chat, extract metadata | Deterministic parsing logic |
+| **TICKET-ROUTING-DISPATCH** | Route classified ticket to team queue | Deterministic routing rules |
+| **RESPONSE-DELIVERY-NOTIFICATION** | Send response to customer | Deterministic delivery logic |
+
+### Agents (LLM-based with Tools)
+
+| Agent | Purpose | Tools |
+|-------|---------|-------|
+| **FAQ-MATCHING-RESOLVER** | Search FAQ, decide if match sufficient, auto-resolve | search_faq, get_customer_context |
+| **REFUND-ESCALATION-JUDGE** | Check refund policy, make judgment calls, decide escalation | check_refund_policy, get_customer_history |
+
+### Requirements Mapping
+
+| Req | Assigned To | Reason |
+|-----|-------------|--------|
+| **F1: Parse tickets** | TICKET-PARSING-EXTRACTION | Mechanical extraction, deterministic |
+| **F2: Classify intent** | TICKET-PARSING-EXTRACTION | Predefined categories, rule-based |
+| **F3: FAQ Match** | FAQ-MATCHING-RESOLVER | Judgment: "Is match quality sufficient?" |
+| **F4: Auto-resolve FAQ** | FAQ-MATCHING-RESOLVER | Judgment: "Should we auto-close or escalate?" |
+| **F5: Route to team** | TICKET-ROUTING-DISPATCH | Deterministic routing per category |
+| **F6: Edge cases** | REFUND-ESCALATION-JUDGE | Judgment: refund disputes, escalations |
+| **F7: Auto-refund <$200** | REFUND-ESCALATION-JUDGE | Judgment: policy override decisions |
+| **T1: Audit** | Both | Workflows log execution, Agents log reasoning |
+| **T2: Security** | Both | Workflows validate input, Agents validate output |
+| **T3: SLA** | Infrastructure (HLD) | Deployment, scaling, caching |
+| **T4: Cost/ticket** | Both | Model selection (GPT-4o Mini) |
+| **T5: Cost/session** | Monitoring | Track session-level costs |
+
+### High-Level Flow
 
 ```
-Workflow components:  F1 (Parse) + F2 (Classify) + F5 (Route) = 60%
-Agent components:     F3 (FAQ Match) + F4 (Resolve) + F6 (Edge) = 40%
-System type:          HYBRID (Workflow backbone + Agent inside branches)
-```
-
-**Flow**:
-```
-Input → [WORKFLOW: Parse] → [WORKFLOW: Classify] → Category Decision
-  ├─→ FAQ-eligible     → [AGENT: FAQ matching] → [AGENT: Auto-resolve?]
-  ├─→ Routing-needed   → [WORKFLOW: Route to team]
-  └─→ Edge case        → [AGENT: Judgment call] → [WORKFLOW: Create ticket]
-                                                         ↓
-                                                   [WORKFLOW: Send response]
+Incoming Ticket
+      ↓
+[TICKET-PARSING-EXTRACTION Workflow]
+  ├─ Parse email/chat
+  ├─ Extract metadata
+  ├─ Classify intent (F1, F2)
+      ↓
+  Category determined → Branch
+      ├─ FAQ-eligible:        [FAQ-MATCHING-RESOLVER Agent] (F3, F4)
+      ├─ Standard routing:    [TICKET-ROUTING-DISPATCH Workflow] (F5)
+      └─ Complex/edge case:   [REFUND-ESCALATION-JUDGE Agent] (F6, F7)
+      ↓
+[RESPONSE-DELIVERY-NOTIFICATION Workflow]
+  ├─ Send response
+  ├─ Log decision
+  └─ Close or escalate
 ```
 
 ---
@@ -109,44 +154,51 @@ Input → [WORKFLOW: Parse] → [WORKFLOW: Classify] → Category Decision
 
 ```mermaid
 graph TD
-    A["Incoming Ticket<br/>Email/Chat/Form"] -->|Parse| B["WORKFLOW<br/>Input Parsing<br/>─────<br/>Extract metadata<br/>Clean text<br/>Validate format"]
+    A["Incoming Ticket<br/>Email/Chat/Form"] -->|Parse| B["TICKET-PARSING-EXTRACTION<br/>Workflow<br/>─────<br/>parse_executor<br/>classify_executor"]
     
-    B -->|Classify| C["WORKFLOW<br/>Intent Classification<br/>─────<br/>Apply rules<br/>Determine category<br/>Set priority"]
+    B -->|Category| D{Which Path?}
     
-    C -->|Route| D{Which Path?}
+    D -->|FAQ-eligible| E["FAQ-MATCHING-RESOLVER<br/>Agent<br/>─────<br/>search_faq tool<br/>get_customer_context tool<br/>LLM: Decide resolve?"]
     
-    D -->|FAQ-eligible| E["AGENT<br/>FAQ Decision<br/>─────<br/>Search FAQ<br/>Check confidence<br/>Get context<br/>Decide: resolve?"]
+    D -->|Standard| F["TICKET-ROUTING-DISPATCH<br/>Workflow<br/>─────<br/>route_executor"]
     
-    D -->|Standard| F["WORKFLOW<br/>Route to Queue<br/>─────<br/>Add to team queue<br/>Set SLA<br/>Notify team"]
+    D -->|Complex| G["REFUND-ESCALATION-JUDGE<br/>Agent<br/>─────<br/>check_refund_policy tool<br/>get_customer_history tool<br/>LLM: Make judgment"]
     
-    D -->|Complex| G["AGENT<br/>Edge Case<br/>─────<br/>Check policies<br/>Analyze dispute<br/>Make decision"]
+    E -->|≥0.8 confidence| E1["RESPONSE-DELIVERY-NOTIFICATION<br/>Workflow<br/>send_response_executor"]
+    E -->|<0.8 confidence| E2["Escalate"]
     
-    E -->|≥0.8 confidence| E1["Send FAQ<br/>+ Close"]
-    E -->|<0.8 confidence| E2["Escalate<br/>+ Add context"]
+    G -->|Decision| G1["RESPONSE-DELIVERY-NOTIFICATION<br/>Workflow<br/>send_response_executor"]
     
-    G -->|Decision| G1["Create Ticket<br/>+ Reasoning"]
-    
-    F --> H["Audit Log<br/>+ Send Response"]
-    E1 --> H
+    F --> H["RESPONSE-DELIVERY-NOTIFICATION<br/>Workflow<br/>send_response_executor"]
     E2 --> H
-    G1 --> H
+    
+    H --> I["Audit Log"]
     
     style B fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
-    style C fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
     style F fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
     style E fill:#bbdefb,stroke:#1565c0,stroke-width:2px
     style G fill:#bbdefb,stroke:#1565c0,stroke-width:2px
+    style H fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
     style D fill:#fff9c4,stroke:#f57f17,stroke-width:2px
 ```
 
-### 5.2 Workflow Tools
+### 5.2 Workflow Executors
 
-| Tool | Input | Output | Deterministic |
-|------|-------|--------|---|
-| **parse_ticket** | raw_email/chat | ticket_id, subject, body, channel, timestamp | ✅ Always same process |
-| **classify_intent** | subject, body, metadata | category, confidence (0-1) | ✅ Rule-based routing |
-| **route_to_queue** | ticket_id, category, priority | queue_id, position, estimated_response_time | ✅ Category→Queue mapping |
-| **send_response** | ticket_id, message, type | delivery_status, message_id, timestamp | ✅ Delivery API call |
+| Workflow | Executor | Input | Output | Logic |
+|----------|----------|-------|--------|-------|
+| **TICKET-PARSING-EXTRACTION** | parse_ticket_executor | raw_email/chat | ticket_id, subject, body, channel | Regex parsing, metadata extraction |
+| **TICKET-PARSING-EXTRACTION** | classify_intent_executor | subject, body | category, confidence (0-1) | Rule-based classification into 15-20 categories |
+| **TICKET-ROUTING-DISPATCH** | route_executor | ticket_id, category | queue_id, position | Deterministic category→queue mapping |
+| **RESPONSE-DELIVERY-NOTIFICATION** | send_response_executor | ticket_id, message, type | delivery_status, message_id | Email/chat delivery API call |
+
+### 5.3 Agent Tools
+
+| Agent | Tool | Input | Output | Purpose |
+|-------|------|-------|--------|---------|
+| **FAQ-MATCHING-RESOLVER** | search_faq | query, category | articles[], confidence_scores | Agent decides: "Is top match sufficient?" |
+| **FAQ-MATCHING-RESOLVER** | get_customer_context | customer_id | previous_tickets, tier, sentiment | Agent personalizes: "Should we auto-resolve?" |
+| **REFUND-ESCALATION-JUDGE** | check_refund_policy | customer_id, order_id, reason | is_eligible, refund_amount, policy_exceptions | Agent decides: "Should we override policy?" |
+| **REFUND-ESCALATION-JUDGE** | get_customer_history | customer_id, days_back | previous_tickets, refund_count, churn_risk | Agent contextualizes: "Is this customer reliable?" |
 
 ### 5.3 Agent Tools
 
