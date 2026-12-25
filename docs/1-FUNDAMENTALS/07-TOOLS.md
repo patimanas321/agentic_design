@@ -53,19 +53,33 @@ agent = Agent(client=client, tools=tools)
 
 ## MCP Stdio (Local Services)
 
-**Example**:
+**Server definition**:
 ```python
-from mcp.server import Server
+from fastmcp import FastMCP
 
-server = Server("weather-service")
+mcp = FastMCP("weather-service")
 
-@server.tool()
+@mcp.tool()
 def get_weather(location: str) -> str:
-    """Get current weather for a location."""
+    """Get current weather for a location.
+    
+    Args:
+        location: City name (e.g., "NYC", "London")
+    """
     return f"Sunny, 72°F in {location}"
 
+@mcp.tool()
+def get_forecast(location: str, days: int = 7) -> str:
+    """Get weather forecast for N days ahead.
+    
+    Args:
+        location: City name
+        days: Number of days to forecast (1-14)
+    """
+    return f"{days}-day forecast for {location}"
+
 if __name__ == "__main__":
-    server.run()
+    mcp.run(transport="stdio")
 ```
 
 **Agent connects**:
@@ -83,21 +97,35 @@ agent = Agent(client=client, mcp_servers=[weather_mcp])
 ---
 
 ## FAST MCP (Remote Services)
-**Example**:
+
+**Server definition**:
 ```python
-from fastapi import FastAPI
+from fastmcp import FastMCP
 
-app = FastAPI()
+mcp = FastMCP("weather-service")
 
-@app.post("/tools/get_weather")
-async def get_weather(location: str) -> dict:
-    """Get weather for location."""
-    return {"weather": f"Sunny in {location}"}
+@mcp.tool()
+def search_weather(location: str, units: str = "celsius") -> str:
+    """Search weather data for a location.
+    
+    Args:
+        location: City name or coordinates
+        units: Temperature units (celsius or fahrenheit)
+    """
+    return f"Weather in {location}: Sunny, 72°F"
 
-@app.post("/tools/get_forecast")
-async def get_forecast(location: str, days: int) -> dict:
-    """Get N-day forecast."""
-    return {"forecast": f"{days}-day forecast for {location}"}
+@mcp.tool()
+def get_forecast(location: str, days: int = 7) -> str:
+    """Get weather forecast for multiple days.
+    
+    Args:
+        location: City name
+        days: Number of days (1-14)
+    """
+    return f"{days}-day forecast for {location}"
+
+if __name__ == "__main__":
+    mcp.run(transport="http", port=8000)
 ```
 
 **Agent connects**:
@@ -106,7 +134,6 @@ from agent_framework.mcp import FastMcpServer
 
 weather_mcp = FastMcpServer(
     base_url="http://localhost:8000",
-    api_key="secret-key",
     name="weather_service"
 )
 
