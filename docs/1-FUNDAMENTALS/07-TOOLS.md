@@ -118,7 +118,122 @@ A **Toolbox** is a managed collection of MCP servers exposed through a single en
 
 ---
 
-### Step 1: Configure Your Toolbox in Foundry
+## Understanding Tool Search
+
+**Tool Search** is a mechanism that lets models dynamically discover and select tools instead of seeing all tools upfront. This is essential for scalable systems with many tools.
+
+### The Problem It Solves
+
+**Without Tool Search** (all tools visible):
+- Agent sees 50+ tools in context from the start
+- Uses up thousands of tokens listing all tool names, descriptions, parameters
+- Model gets distracted ("Should I use tool_A or tool_B?")
+- Slower → larger context = slower responses, higher costs
+
+**With Tool Search** (deferred discovery):
+- Agent sees: `tool_search` meta-tool + a few pinned core tools
+- When agent needs something, it calls: `tool_search("what I need")`
+- Foundry searches across all tools and returns only matches
+- Agent then calls the specific tool it needs
+- Smaller context → faster, cheaper, more accurate
+
+### How Tool Search Works
+
+**Step 1: Indexing**
+When you create a toolbox, Foundry indexes each tool:
+- Tool name: `process_refund`
+- Description: `Process a refund for a customer order`
+- Keywords: `refund, money back, reimbursement, return payment`
+- Using **BM25 algorithm** (same as search engines)
+
+**Step 2: Agent Calls tool_search**
+```
+Agent: "I need to give the customer their money back"
+Calls: tool_search("I need to give the customer their money back")
+```
+
+**Step 3: Search & Match**
+Foundry runs BM25 search:
+- Tokenizes query: `["give", "customer", "money", "back"]`
+- Searches index across all tools
+- Finds match: `process_refund` (has keyword "money back")
+- Returns: `[{"name": "process_refund", "description": "...", "params": {...}}]`
+
+**Step 4: Agent Uses Discovered Tool**
+```
+Agent: "Here's the tool I need"
+Calls: call_tool("process_refund", {"order_id": "ORD-00123", "amount": 99.99})
+Result: {"status": "approved", "txn_id": "TXN-5678"}
+```
+
+### Example: Tool Search in Action
+
+**Scenario**: Support agent with 20+ tools in toolbox
+
+```
+User: "My customer wants their money back"
+
+1. Tool Search (deferred loading)
+   Agent calls: tool_search("customer wants money back")
+   
+   Foundry searches and returns:
+   - process_refund (high score: matches "money back")
+   - escalate_to_manager (medium score: handles escalations)
+   
+   (20 other tools not shown - saves tokens!)
+
+2. Agent selects: process_refund
+   Agent calls: call_tool("process_refund", args)
+   
+3. Tool executes in its MCP server (Stdio or HTTP)
+   
+4. Result back to agent
+```
+
+### Context Token Savings
+
+| Scenario | Tools Visible | Context Used | Query Speed |
+|----------|---------------|--------------|-------------|
+| **No Tool Search** (20 tools) | All 20 | ~8K tokens | Slow |
+| **With Tool Search** (20 tools) | 2 (search + pinned) | ~500 tokens | Fast ✅ |
+
+**Result**: Search returns only 2–3 matching tools instead of showing all 20 upfront.
+
+### Tool Description Quality Matters
+
+Since BM25 search indexes tool descriptions, you must write them with **user vocabulary**:
+
+```python
+# ❌ Bad: Vague, not searchable
+def cancel_order(order_id: str) -> dict:
+    """Cancel an order."""
+    pass
+
+# ✅ Good: User words, searchable keywords
+def cancel_order(order_id: str) -> dict:
+    """Cancel a customer order and issue refund.
+    
+    Use when: Customer requests cancellation, wants to cancel order, 
+    unsatisfied with purchase
+    
+    Args:
+        order_id: Order ID (e.g., ORD-00123)
+    
+    Returns:
+        Cancellation confirmation with refund status
+    
+    Keywords: cancel, refund, undo order, money back
+    """
+    pass
+```
+
+When agent searches `"customer wants their money back"`, the second version matches because:
+- Description has: "refund"
+- Keywords has: "money back"
+
+---
+
+## Configuring Toolboxes with Tool Search
 
 Create a toolbox with Tool Search enabled. This example includes Stdio (local subprocess) and HTTP (remote) servers:
 
