@@ -19,63 +19,95 @@
 
 ### Part A: Workflow vs Agent Decision (5 min)
 
-**Question**: Can all execution paths be predetermined?
+**Decision Tree**:
 
+```mermaid
+graph TD
+    Q1{"Can ALL execution paths<br/>be predetermined?"}
+    
+    Q1 -->|YES| Workflow["⚙️ USE WORKFLOW<br/>Deterministic paths<br/>Rules-based routing<br/>Known state transitions"]
+    
+    Q1 -->|NO| Q2{"Do you need<br/>complex reasoning?"}
+    
+    Q2 -->|No| Workflow2["⚙️ USE WORKFLOW<br/>Simple routing"]
+    
+    Q2 -->|Yes| Q3{"Do you have<br/>100+ possible paths?"}
+    
+    Q3 -->|No| Hybrid["🔄 HYBRID<br/>Workflow routes<br/>Agent resolves<br/>Best of both worlds"]
+    
+    Q3 -->|Yes| Agent["🧠 USE AGENT<br/>Reasoning required<br/>Paths emerge from input<br/>Flexible problem-solving"]
+    
+    style Workflow fill:#c8e6c9
+    style Workflow2 fill:#c8e6c9
+    style Agent fill:#bbdefb
+    style Hybrid fill:#ffe0b2
 ```
-YES → Use Workflow
-  - Deterministic paths
-  - Rules-based routing
-  - Known state transitions
-  
-  Example: "If status = open AND amount < $100, approve else escalate"
-  
-NO → Use Agent
-  - Reasoning needed
-  - Paths emerge from input
-  - Adaptive decision-making
-  
-  Example: "Analyze this support ticket and determine best resolution"
-  
-HYBRID → Workflow + Agent
-  - Known skeleton, agentic detail
-  - Workflow routes, agent resolves
-  
-  Example: "Workflow routes by category, agent handles within category"
+
+**Examples**:
+
+```mermaid
+graph LR
+    A["Customer Support<br/>Ticket"] -->|Workflow| B["Route to:<br/>Refund vs Support<br/>vs Shipping"]
+    
+    C["Complex Problem<br/>Resolution"] -->|Agent| D["Analyze situation<br/>Plan approach<br/>Execute steps"]
+    
+    E["Ticket Routing<br/>+ Resolution"] -->|Hybrid| F["Workflow routes<br/>Agent resolves<br/>within category"]
+    
+    style A fill:#e3f2fd
+    style C fill:#e3f2fd
+    style E fill:#e3f2fd
 ```
 
 ### Part B: Core System Components (10 min)
 
-**Draw architecture**:
+**System Architecture**:
+
+```mermaid
+graph TB
+    Input["📥 Input"] --> Parse["Parse & Validate"]
+    Parse --> Router["🔀 Router"]
+    
+    Router -->|Known Path| Workflow["⚙️ Workflow<br/>(Deterministic)"]
+    Router -->|Unknown Path| Agent["🧠 Agent<br/>(Reasoning)"]
+    
+    Workflow --> Tools["🛠️ Tools<br/>(API/DB/Compute)"]
+    Agent --> Tools
+    
+    Tools --> Safety["🔒 Safety Layer<br/>(Validation)"]
+    Safety --> State["💾 State Storage"]
+    State --> Output["📤 Output"]
+    
+    style Input fill:#e1f5ff
+    style Output fill:#e1f5ff
+    style Workflow fill:#f3e5f5
+    style Agent fill:#f3e5f5
+    style Tools fill:#fff3e0
+    style Safety fill:#fce4ec
+    style State fill:#e8f5e9
 ```
-INPUT
-  ↓
-[ROUTER] - Determine which path
-  ↓
-[WORKFLOW/AGENT] - Execute logic
-  ├─ Agent: reasoning loop
-  │   Input → (think/plan/act) → Tools
-  │   
-  └─ Workflow: deterministic path
-       Input → (if/switch/route) → Tools
-  ↓
-[TOOL EXECUTOR] - Call external systems
-  ├─ Database queries
-  ├─ API calls
-  ├─ File operations
-  └─ Computations
-  ↓
-[SAFETY LAYER] - Validate before action
-  ├─ Output validation
-  ├─ Rate limit check
-  ├─ Policy enforcement
-  └─ Audit log
-  ↓
-[STATE STORAGE] - Persist context
-  ├─ Request state (immediate)
-  ├─ Session state (conversation)
-  └─ Long-term memory (optional)
-  ↓
-OUTPUT
+
+**Agent Reasoning Loop** (how agent works):
+
+```mermaid
+graph TB
+    Start["Start"] --> Observe["1️⃣ Observe<br/>Read input + context"]
+    Observe --> Think["2️⃣ Think<br/>What should I do?"]
+    Think --> Plan["3️⃣ Plan<br/>What's my strategy?"]
+    Plan --> Act["4️⃣ Act<br/>Call tool(s)"]
+    Act --> Result["Result<br/>(Success/Fail)"]
+    
+    Result -->|Done| End["✅ Return Result"]
+    Result -->|Need More| Observe
+    Result -->|Error| Fallback["⚠️ Escalate/Retry"]
+    Fallback --> End
+    
+    style Start fill:#e8f5e9
+    style End fill:#e8f5e9
+    style Observe fill:#e3f2fd
+    style Think fill:#f3e5f5
+    style Plan fill:#f3e5f5
+    style Act fill:#fff3e0
+    style Fallback fill:#ffebee
 ```
 
 ### Part C: Operational Flow (5 min)
@@ -557,3 +589,124 @@ Before you code, verify:
   - [ ] Cost vs quality trade-offs clear
 
 **If you can check all boxes, you're ready to implement.**
+
+---
+
+## State Management Diagram
+
+```mermaid
+graph TB
+    Request["🔵 Request Arrives"]
+    
+    Request --> Immediate["Immediate State<br/>(Request-scoped)<br/>Current input<br/>Parameters<br/>Tool calls so far"]
+    
+    Immediate --> Session["🟡 Session State<br/>(Conversation-scoped)<br/>Conversation history<br/>User context<br/>Previous decisions"]
+    
+    Session --> LongTerm["🟢 Long-term State<br/>(Optional)<br/>User preferences<br/>Past outcomes<br/>Learned patterns"]
+    
+    Immediate -.->|Lifetime| Req["Duration: 1 request"]
+    Session -.->|Lifetime| Sess["Duration: Hours-Days"]
+    LongTerm -.->|Lifetime| Long["Duration: Months/Years"]
+    
+    Req -.->|Storage| MemDB["In-memory"]
+    Sess -.->|Storage| RedisDB["Redis/Database"]
+    Long -.->|Storage| PersistDB["PostgreSQL<br/>Vector DB"]
+    
+    style Request fill:#e3f2fd
+    style Immediate fill:#fff9c4
+    style Session fill:#ffe0b2
+    style LongTerm fill:#c8e6c9
+```
+
+---
+
+## Scaling Phases Diagram
+
+```mermaid
+graph LR
+    Phase1["📍 MVP<br/>1-100 QPS<br/>1 instance<br/>1 DB<br/>$500/mo"]
+    
+    Phase2["📈 Growth<br/>100-500 QPS<br/>3-5 instances<br/>Read replicas<br/>Redis cache<br/>$5-10k/mo"]
+    
+    Phase3["🚀 Scale<br/>500-2k QPS<br/>10-20 instances<br/>3 regions<br/>Sharding<br/>$20-50k/mo"]
+    
+    Phase4["🌍 Enterprise<br/>2k+ QPS<br/>50+ instances<br/>Multi-region<br/>Federation<br/>$100k+/mo"]
+    
+    Phase1 -->|100 QPS| Phase2
+    Phase2 -->|500 QPS| Phase3
+    Phase3 -->|1k QPS| Phase4
+    
+    style Phase1 fill:#c8e6c9
+    style Phase2 fill:#ffe0b2
+    style Phase3 fill:#ffccbc
+    style Phase4 fill:#ffcdd2
+```
+
+---
+
+## Safety Validation Pipeline
+
+```mermaid
+graph TB
+    Input["📥 Input"] --> Validation["Validation Layer"]
+    
+    Validation --> Format["Format Check<br/>Type, length<br/>Required fields<br/>Pattern match"]
+    
+    Format --> Jailbreak["Jailbreak Detection<br/>Prompt injections<br/>Adversarial patterns<br/>Rate limit suspicious"]
+    
+    Jailbreak --> Context["Context Check<br/>User exists<br/>User authorized<br/>Resource exists<br/>No replay"]
+    
+    Context -->|Pass| Processing["Processing"]
+    Format -->|Fail| Reject1["❌ Reject"]
+    Jailbreak -->|Fail| Reject2["❌ Reject"]
+    Context -->|Fail| Reject3["❌ Reject"]
+    
+    Processing --> Output["Output Validation"]
+    Output --> Consistency["Consistency<br/>Policy compliance<br/>Amount check"]
+    Consistency --> Safety["Safety<br/>No PII leak<br/>No contradictions"]
+    Safety --> Audit["Audit Log"]
+    
+    Audit -->|Pass| Result["✅ Return"]
+    Consistency -->|Fail| Reject4["❌ Reject"]
+    Safety -->|Fail| Reject5["❌ Reject"]
+    
+    style Input fill:#e3f2fd
+    style Result fill:#c8e6c9
+    style Reject1 fill:#ffcdd2
+    style Reject2 fill:#ffcdd2
+    style Reject3 fill:#ffcdd2
+    style Reject4 fill:#ffcdd2
+    style Reject5 fill:#ffcdd2
+```
+
+---
+
+## Cost Optimization Levers
+
+```mermaid
+graph TB
+    TotalCost["Total Monthly Cost<br/>$55-65k @ 1000 QPS"]
+    
+    TotalCost --> LLM["LLM API Tokens<br/>80% of budget<br/>$30-40k/month"]
+    TotalCost --> Infra["Infrastructure<br/>10% of budget<br/>$10k/month"]
+    TotalCost --> Ops["Operations<br/>10% of budget<br/>$10k/month"]
+    
+    LLM --> ModelSel["Lever 1: Model Selection<br/>Mini vs GPT-4o<br/>Saves 70% cost"]
+    LLM --> Cache["Lever 2: Caching<br/>70% hit rate<br/>Saves 70% tokens"]
+    LLM --> Tokens["Lever 3: Token Reduction<br/>Shorter prompts<br/>Saves 50% tokens"]
+    
+    Infra --> AutoScale["Lever 4: Auto-scaling<br/>Don't run max<br/>Saves 50% compute"]
+    
+    ModelSel --> Savings["Total Savings: 70%"]
+    Cache --> Savings
+    Tokens --> Savings
+    AutoScale --> Savings
+    
+    style TotalCost fill:#ffcdd2
+    style Savings fill:#c8e6c9
+    style ModelSel fill:#bbdefb
+    style Cache fill:#bbdefb
+    style Tokens fill:#bbdefb
+    style AutoScale fill:#bbdefb
+```
+
