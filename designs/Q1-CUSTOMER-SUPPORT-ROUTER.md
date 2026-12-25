@@ -19,6 +19,7 @@ Triage support tickets from email, chat and forms: answer simple FAQs, route the
 | SLA? | FAQ immediate, routing < 5 min, escalation < 15 min |
 | Volume? | 10K-50K tickets/month, peaks of 500/second |
 | Cloud? | Azure |
+| Hosting? | Agents: Microsoft Foundry hosted agents. Workflows: Azure Functions |
 | Cost limit covers? | Model/API cost only |
 | Refunds without a human? | Only in-policy, up to $200 |
 | Chatbot? | Phase 2, reusing the customer support agent |
@@ -93,7 +94,7 @@ flowchart TD
 | Executor | Logic |
 |----------|-------|
 | **parse_executor** | Code only: clean, limit size, find `customer_id`; unreadable input takes the `standard` route |
-| **classify_executor** | One AG1 call with tools off, using `skills/ticket-classification/SKILL.md` (categories, route rules, examples) |
+| **classify_executor** | Calls AG1 in `classify` mode: tools off, using its `ticket-classification` skill (categories, route rules, examples) |
 
 **What it classifies**
 
@@ -148,7 +149,7 @@ flowchart TD
 
 | Executor | Logic |
 |----------|-------|
-| **faq_gate_executor** | Passes if AG1 says it answers the question, the cited article scored above the search threshold, the customer is not enterprise and sentiment is not negative |
+| **faq_gate_executor** | Passes if AG1 says it answers the question, the cited article is in the `search_faq` output returned with the response and scores above the threshold, the customer is not enterprise and sentiment is not negative |
 | **refund_policy_gate_executor** | Passes if AG2 recommends approve **and** code confirms: in policy, ≤ $200, customer's own order, not already refunded, no dispute, verified sender (signed-in session or DMARC pass) |
 | **issue_refund_executor** | Refunds to the original payment method, once per `order_id` |
 | **team_queue_executor** | Queues by category, attaches the agent summary, sends an acknowledgement |
@@ -174,12 +175,14 @@ flowchart TD
 
 ### 5.4 AG1 - CUSTOMER-SUPPORT
 
-| Run | Instructions | Tools | Output |
-|-----|--------------|-------|--------|
-| **Classify** (WF1) | `ticket-classification` skill | Off | `{ category, route, sentiment, priority }` |
-| **Answer FAQ** (WF2) | Answer only from retrieved articles | `search_faq`, `get_customer_context` | `{ answers_question, article_id, reply, reasoning }` |
+The caller sends only a `mode`, the ticket and the `customer_id`. A `parse_input` hook inside the hosted agent picks the instructions, tools and output for that mode, and ignores instructions sent by the caller.
 
-**Phase 2 chatbot:** the same AG1, multi-turn. It gets one extra tool, `submit_refund_request`, which creates a ticket that passes the same refund gate.
+| Mode | Instructions | Tools | Output |
+|------|--------------|-------|--------|
+| **classify** (WF1) | `ticket-classification` skill | Off | `{ category, route, sentiment, priority }` |
+| **faq** (WF2) | Answer only from retrieved articles | `search_faq`, `get_customer_context` | `{ answers_question, article_id, reply, reasoning }` |
+
+**Phase 2 chatbot:** a chat mode on the same AG1. A backend function sets `customer_id`, and Foundry keeps the conversation history. The extra tool `submit_refund_request` creates a ticket that passes the same refund gate.
 
 ### 5.5 AG2 - REFUND-ESCALATION-JUDGE
 
@@ -189,7 +192,7 @@ flowchart TD
 
 It recommends only: it cannot pay or deny, and escalates any exception or doubt.
 
-**Both agents:** code fixes `customer_id`, so neither can read another customer's data.
+**Both agents:** `customer_id` comes from the calling function, never from the model. Only our functions have access to call them.
 
 ### 5.6 FAQ Document Processing Pipeline
 
@@ -241,16 +244,21 @@ About $30 a month at 50K tickets.
 flowchart TD
     CH([Email / Chat / Form]) --> API["Azure Functions<br/>intake"]
     API --> SB["Azure Service Bus<br/>queues"]
-    SB --> ACA["Azure Container Apps<br/>WF1, WF2, WF3<br/>AG1, AG2"]
+    SB --> FN["Azure Function App<br/>WF1, WF2, WF3"]
 
-    BOT["Chat service - phase 2<br/>AG1"] -.->|refund request| SB
+    BOT["Chat function<br/>phase 2"] -.-> AGENTS
+    FN --> AGENTS
+
+    subgraph AGENTS ["Foundry hosted agents"]
+        AG1["AG1 - CUSTOMER-SUPPORT"]
+        AG2["AG2 - REFUND-ESCALATION-JUDGE"]
+    end
+
     SP([SharePoint FAQ library]) -->|indexer| AI
-
-    ACA --> AI
-    ACA --> DATA
-    ACA --> BIZ
-    BOT -.-> AI
-    BOT -.->|sessions| DATA
+    AGENTS --> AI
+    FN --> DATA
+    FN --> BIZ
+    AGENTS -->|read only| BIZ
 
     subgraph AI ["AI"]
         AOAI["Azure OpenAI"]
@@ -271,17 +279,23 @@ flowchart TD
     classDef agent fill:#bbdefb,stroke:#1565c0,color:#000
     classDef exec fill:#c8e6c9,stroke:#2e7d32,color:#000
     classDef managed fill:#eeeeee,stroke:#616161,color:#000
-    class ACA,BOT agent
-    class API exec
+    class AG1,AG2 agent
+    class API,FN,BOT exec
     class SB,AOAI,SEARCH,DB,MON,API2,OUT,TEAM managed
+    style AGENTS fill:#fafafa,stroke:#1565c0,color:#000
     style AI fill:#fafafa,stroke:#bdbdbd,color:#000
     style DATA fill:#fafafa,stroke:#bdbdbd,color:#000
     style BIZ fill:#fafafa,stroke:#bdbdbd,color:#000
 ```
 
-Blue runs agents, green is our code, grey is a managed service.
+Blue is an agent, green is our code, grey is a managed service.
 
-One Container Apps image runs all workflows and agents, using managed identity and Key Vault. The phase 2 chat service scales separately.
+| Component | Hosted as |
+|-----------|-----------|
+| WF1, WF2, WF3 | One Function App; a Service Bus trigger runs the MAF workflows for each ticket |
+| AG1, AG2 | Foundry hosted agents, called over the Responses protocol |
+
+**Sessions:** reuse a pool of agent sessions. A call without a session ID starts a new sandbox that stays up for at least 2 minutes, which at full model quota would exceed the 5,000 concurrent limit (East US 2). Because sessions are shared, agents keep no customer data in memory or files.
 
 ### 6.2 Capacity at 500 Tickets per Second (T6)
 
@@ -294,11 +308,13 @@ Model quota is the limit: the peak needs about 139M tokens per minute.
 
 Queues hold the peak, so no ticket is lost, but T3 is missed during it. Chat is served first, and workers are capped to the quota.
 
+Hosted agents add a second limit: 350 Responses requests per second. At 1.75 agent calls per ticket, that is about 200 tickets per second, so 500 also needs that limit raised. Don't use the Invocations protocol, which allows 30.
+
 ### 6.3 Failure Handling
 
 | Failure | Behavior |
 |---------|----------|
-| Model throttled or timed out | Retry, then redeliver |
+| Model or agent throttled, timed out or out of sessions | Retry, then redeliver |
 | Worker crash | Redeliver; no double refunds or replies |
 | Repeated failure | Dead-letter queue, then a human |
 | AI Search or payment API down | Team queue |
@@ -314,7 +330,9 @@ Alert on: accuracy below F2/F5, latency above T3, chat queue older than 60s, cos
 | Risk | Next step |
 |------|-----------|
 | 500/sec is about 9x the highest default quota | Raise quota, buy provisioned throughput, or relax T3 during peaks |
-| Three model calls may miss P99 < 2s | Load test early |
+| Three model calls, plus agent hops and cold starts, may miss P99 < 2s | Load test early |
+| Hosted agent sessions are billed by vCPU and memory, including idle time | Estimate the cost (outside T4, which covers model cost only) |
+| MAF hosting packages are release candidates | Pin versions |
 | Changing AG1 for chat may affect classification | Re-test with labelled tickets |
 | Phase 2 chat has no safety checks, sizing or cost estimate yet | Design before shipping |
 | Token counts and ticket mix are estimates | Measure on real tickets |
