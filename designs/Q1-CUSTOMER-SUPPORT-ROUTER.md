@@ -238,25 +238,48 @@ About $30 a month at 50K tickets.
 ### 6.1 Deployment
 
 ```mermaid
-graph TD
-    IN["Email / Chat / Form"] --> API["Azure Functions<br/>intake"]
-    API --> SB["Azure Service Bus<br/>chat queue, email/form queue"]
-    SB --> ACA["Azure Container Apps<br/>MAF workers<br/>WF1, WF2, WF3, AG1, AG2"]
-    ACA --> AOAI["Azure OpenAI<br/>gpt-6-luna"]
-    ACA --> SEARCH["Azure AI Search<br/>FAQ index"]
-    SP["SharePoint<br/>FAQ library"] -->|indexer| SEARCH
-    ACA --> DB["Azure Cosmos DB<br/>tickets and audit"]
-    ACA --> PAY["CRM, order and<br/>payment APIs"]
-    ACA --> OUT["Azure Communication Services<br/>email, chat API"]
-    ACA --> TEAM["Team queues<br/>human review"]
-    ACA -.traces.-> MON["Application Insights"]
-    DB -->|after 30 days| BLOB["Blob Storage"]
-    CHAT["Chat widget<br/>phase 2"] -.-> BOT["Chat service<br/>AG1"]
-    BOT -.-> AOAI
-    BOT -.-> SEARCH
-    BOT -.-> DB
-    BOT -.->|refund request| SB
+flowchart TD
+    CH([Email / Chat / Form]) --> API["Azure Functions<br/>intake"]
+    API --> SB["Azure Service Bus<br/>queues"]
+    SB --> ACA["Azure Container Apps<br/>WF1, WF2, WF3<br/>AG1, AG2"]
+
+    BOT["Chat service - phase 2<br/>AG1"] -.->|refund request| SB
+    SP([SharePoint FAQ library]) -->|indexer| AI
+
+    ACA --> AI
+    ACA --> DATA
+    ACA --> BIZ
+    BOT -.-> AI
+    BOT -.->|sessions| DATA
+
+    subgraph AI ["AI"]
+        AOAI["Azure OpenAI"]
+        SEARCH["Azure AI Search"]
+    end
+
+    subgraph DATA ["Data and monitoring"]
+        DB["Cosmos DB<br/>Blob after 30 days"]
+        MON["Application Insights"]
+    end
+
+    subgraph BIZ ["Business systems"]
+        API2["CRM, order, payment"]
+        OUT["Communication Services"]
+        TEAM["Team queues"]
+    end
+
+    classDef agent fill:#bbdefb,stroke:#1565c0,color:#000
+    classDef exec fill:#c8e6c9,stroke:#2e7d32,color:#000
+    classDef managed fill:#eeeeee,stroke:#616161,color:#000
+    class ACA,BOT agent
+    class API exec
+    class SB,AOAI,SEARCH,DB,MON,API2,OUT,TEAM managed
+    style AI fill:#fafafa,stroke:#bdbdbd,color:#000
+    style DATA fill:#fafafa,stroke:#bdbdbd,color:#000
+    style BIZ fill:#fafafa,stroke:#bdbdbd,color:#000
 ```
+
+Blue runs agents, green is our code, grey is a managed service.
 
 One Container Apps image runs all workflows and agents, using managed identity and Key Vault. The phase 2 chat service scales separately.
 
