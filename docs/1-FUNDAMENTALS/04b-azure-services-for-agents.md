@@ -364,56 +364,6 @@ Customer Input (Voice/Chat)
     Customer Response
 ```
 
-### Implementation Strategy
-
-**Phase 1: MVP (Week 1-2)**
-```python
-agent = Agent(
-    client=azure_openai_client,
-    model="gpt-4",
-    instructions="Support agent. Use knowledge_base tool to answer.",
-    tools=[
-        knowledge_base_search,  # Azure AI Search
-        escalate_to_human,
-    ]
-)
-# Deploy as Prompt Agent (no code version first)
-```
-
-**Phase 2: Enhanced (Week 3-4)**
-```python
-# Add document processing
-agent = Agent(
-    tools=[
-        knowledge_base_search,
-        document_processor,  # Azure Doc Intelligence
-        sentiment_analyzer,  # Azure Language Service
-        escalate_to_human,
-    ]
-)
-# Deploy as Hosted Agent (more control)
-```
-
-**Phase 3: Production (Week 5+)**
-```python
-# Add voice, monitoring, versioning
-agent = Agent(
-    tools=[
-        knowledge_base_search,
-        document_processor,
-        sentiment_analyzer,
-        classify_issue,
-        process_refund,
-        escalate_to_human,
-    ]
-)
-# Deploy to Foundry with:
-# - Version control (rollback capability)
-# - A/B testing (new prompts)
-# - Monitoring dashboard
-# - Multi-language support
-```
-
 ### Key Design Decisions
 
 | Decision | Reasoning |
