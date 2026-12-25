@@ -295,54 +295,54 @@ Is it a simple use case?
 
 ---
 
-## 🔧 Deploying Agents: Foundry Types
+## 🔧 Deploying Agents to Foundry
 
-You deploy agents using **Azure AI Foundry agent types**. Each type is optimized for different use cases.
+You build agents using MAF's **`Agent` class**, then deploy them to **Azure AI Foundry** as **Hosted Agents**.
 
-### Key Deployment Decision
-
-All agents in this repository use **Foundry agent types**:
-- **Prompt Agents** (Declarative) → Config-based, no code needed
-- **Voice Prompt Agents** (Declarative + Audio) → Real-time voice interaction
-- **Hosted Agents** (Code-Based) → Full customization, complex workflows
-
-Agents interact with Foundry using **MAF Remote Agents** (FoundryAgent, A2AAgent, etc.) from the Microsoft Agent Framework.
-
-### Implementation with FoundryAgent
+### Building and Deploying
 
 ```python
-from agent_framework import FoundryAgent
+from agent_framework import Agent
+from azure.identity import DefaultAzureCredential
 
-# Connect to Foundry-hosted agent
-agent = FoundryAgent(
-    project_endpoint="https://your-account.services.ai.azure.com/api/projects/your-project",
+# Step 1: Build your agent (locally or in Foundry)
+agent = Agent(
+    client=your_model_client,
     model="gpt-4",
-    credential=AzureCliCredential(),
+    instructions="You are a support agent...",
+    tools=[search_docs, query_database],
 )
 
-# Multi-turn conversation
+# Step 2: Run locally or deploy to Foundry
 session = agent.create_session()
 response = await agent.run("user message", session=session)
 ```
 
-**FoundryAgent handles**:
-- ✅ Connection to Foundry platform
-- ✅ Authentication and authorization
-- ✅ Session state management
-- ✅ Tool invocation and approval
-- ✅ Logging and observability
+Once deployed to Foundry, your agent gets:
+- ✅ Foundry observability (monitoring, tracing, analytics)
+- ✅ Versioning and version control
+- ✅ A/B testing capabilities
+- ✅ Centralized tool management
+- ✅ Usage and cost tracking
 
-### When to Choose Each Type
+### Foundry Agent Types
 
-**Prompt Agent** → Best starting point
+When you deploy an `Agent` to Foundry, it becomes one of these types:
+
+**Hosted Agent** (Code-Based) → For agents built with `Agent` class
+- Full customization, complex workflows
+- Write code in your repository
+- Deploy to Foundry servers
+- Best for: Business logic, integrations
+
+**Prompt Agent** (Declarative) → Config-based, no code
 - Simple Q&A, FAQ, retrieval
-- Marketing chatbot, FAQ assistant
-- Knowledge base queries
-- No custom code needed
+- Configure entirely in Foundry UI
+- Best for: Quick prototypes, non-technical users
 
 **Voice Prompt Agent** → Real-time voice
-- Voice-based customer support
-- Voice assistants
+- Voice-based interaction
+- Built on Prompt Agent foundation
 - Real-time interaction required
 
 **Hosted Agent** → Complex workflows

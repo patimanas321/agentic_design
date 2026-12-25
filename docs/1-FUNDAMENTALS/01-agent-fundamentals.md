@@ -185,10 +185,9 @@ Here's what you need:
 ```python
 import asyncio
 from azure.identity import DefaultAzureCredential
-from agent_framework import Agent, Tool
-from agent_framework.openai import AzureOpenAIChatClient
+from agent_framework import FoundryAgent
 
-# Step 0: Define a local tool that the agent can use
+# Step 0: Define a tool that the agent can use
 def calculate_sum(a: int, b: int) -> int:
     """Add two numbers together."""
     return a + b
@@ -198,16 +197,15 @@ def get_weather(location: str) -> str:
     return f"The weather in {location} is sunny and 72°F"
 
 async def main() -> None:
-    # Step 1: Create an Azure OpenAI client
-    # AzureOpenAIChatClient = Connects to Azure resources for the LLM
-    client = AzureOpenAIChatClient(
-        endpoint="https://your-deployment.openai.azure.com/",
+    # Step 1: Create a Foundry agent
+    agent = FoundryAgent(
+        project_endpoint="https://your-account.services.ai.azure.com/api/projects/your-project",
         model="gpt-4",
         credential=DefaultAzureCredential(),
     )
     
-    # Step 2: Create tools for the agent
-    # Tools = Capabilities the agent can use to interact with the world
+    # Step 2: Use the agent to solve a problem
+    # (Tools are defined in Foundry project, agent calls them)
     tools = [
         Tool(
             name="calculate_sum",

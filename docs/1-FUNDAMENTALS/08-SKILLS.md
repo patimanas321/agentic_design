@@ -94,34 +94,30 @@ metadata:
 
 ---
 
-## Deployment: Azure AI Foundry
+## Deployment: Foundry Hosted Agents
 
-Skills are stored in **Foundry platform** (cloud) and agents reference them by name + version.
-
-**How it works:**
-- Skills stored and versioned in Foundry
-- Agents reference skills by name + version
-- Skills are **shareable across projects and teams**
-- Foundry tracks versions, updates, audit trail
+Build your agent with `Agent` class and deploy to Foundry. Skills are managed in your Foundry project.
 
 **Example:**
 ```python
-from agent_framework import FoundryAgent
-from azure.ai.projects.models import SkillReference
+from agent_framework import Agent
 
-agent = FoundryAgent(
-    project_endpoint="https://your-account.services.ai.azure.com/api/projects/your-project",
+agent = Agent(
+    client=your_model_client,
     model="gpt-4",
-    credential=AzureCliCredential(),
+    instructions="You are a support agent.",
+    tools=[tool1, tool2],
 )
 
-# Reference skills by name and version
-# (Skills configured in Foundry portal or via SDK)
+# Deploy to Foundry via your CI/CD pipeline
+# Skills referenced in instructions are resolved at runtime
+session = agent.create_session()
+response = await agent.run("user message", session=session)
 ```
 
 **When to use:**
-- Building agents in Foundry
-- Skills need to be **shared across multiple teams/projects**
+- Building agents deployed to Foundry
+- Skills shared across multiple agents in your organization
 - Enterprise governance required
 
 ---
@@ -130,7 +126,7 @@ agent = FoundryAgent(
 
 | Aspect | Foundry |
 |--------|---------|
-| **Storage** | Cloud platform (Foundry) |
+| **Storage** | Foundry platform (cloud) |
 | **Sharing** | ✅ Shareable across projects |
 | **Versioning** | Built-in (Foundry tracks versions) |
 | **Governance** | Centralized approval, audit trail |
