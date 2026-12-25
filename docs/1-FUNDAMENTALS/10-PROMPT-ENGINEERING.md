@@ -1,4 +1,4 @@
-# Module 1.8: Prompt Engineering for Agents
+# Module 1.10: Prompt Engineering for Agents
 
 > **Prompt engineering for agents is fundamentally different from prompting regular LLMs.** With agents, the prompt controls the entire decision-making loop: which tools to use, when to use them, how to recover from failures. The prompt IS the agent's brain.
 

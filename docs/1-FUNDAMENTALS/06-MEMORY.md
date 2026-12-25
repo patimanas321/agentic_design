@@ -335,12 +335,12 @@ await project_client.beta.memory_items.delete(
 
 ## 🔗 Related Modules
 
-- [Module 1.9: Context Engineering for Agents](./09-CONTEXT-ENGINEERING.md) — Design what agents see (retrieval, ordering, optimizing memory search)
-- [Module 1.8: Prompt Engineering for Agents](./08-PROMPT-ENGINEERING.md) — Write clear instructions
+- [Module 1.11: Context Engineering for Agents](./11-CONTEXT-ENGINEERING.md) — Design what agents see (retrieval, ordering, optimizing memory search)
+- [Module 1.10: Prompt Engineering for Agents](./10-PROMPT-ENGINEERING.md) — Write clear instructions
 - [Module 1.7: Tools & MCP Servers](./07-TOOLS.md) — Implement tool calls to access memory
 
 ---
 
-**Next**: Learn about [Context Engineering](./09-CONTEXT-ENGINEERING.md) — optimizing what agents see and how memory fits into the context window.
+**Next**: Learn about [Context Engineering](./11-CONTEXT-ENGINEERING.md) — optimizing what agents see and how memory fits into the context window.
 
 **Official Docs**: [Azure AI Foundry Memory Documentation](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/memory-usage)

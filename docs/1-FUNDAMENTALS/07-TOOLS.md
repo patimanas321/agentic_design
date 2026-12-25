@@ -401,7 +401,7 @@ def process_refund(order_id: str, amount: float) -> dict:
 - ✅ Tool definitions total >5K tokens
 - ✅ Shared across multiple agents
 
-**See [Module 1.8: Prompt Engineering](./08-PROMPT-ENGINEERING.md)** for system prompts when Tool Search is enabled.
+**See [Module 1.10: Prompt Engineering](./10-PROMPT-ENGINEERING.md)** for system prompts when Tool Search is enabled.
 
 ---
 
@@ -409,8 +409,8 @@ def process_refund(order_id: str, amount: float) -> dict:
 
 ## Related
 
-- [Module 1.8: Prompt Engineering for Agents](./08-PROMPT-ENGINEERING.md) — Tool discovery & descriptions
-- [Module 1.9: Context Engineering for Agents](./09-CONTEXT-ENGINEERING.md) — Tool outputs enter context
+- [Module 1.10: Prompt Engineering for Agents](./10-PROMPT-ENGINEERING.md) — Tool discovery & descriptions
+- [Module 1.11: Context Engineering for Agents](./11-CONTEXT-ENGINEERING.md) — Tool outputs enter context
 
 ---
 

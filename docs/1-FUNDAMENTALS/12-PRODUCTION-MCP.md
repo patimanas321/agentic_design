@@ -1,4 +1,4 @@
-# Module 1.7a: Production-Ready MCP Servers
+# Module 1.12: Production-Ready MCP Servers
 
 > **This guide covers building Stdio and HTTP MCP servers for production.**
 
@@ -651,8 +651,8 @@ async def search(
 ## Related
 
 - [Module 1.7: Tools](./07-TOOLS.md) — Overview of tool types
-- [Module 1.8: Prompt Engineering](./08-PROMPT-ENGINEERING.md) — Tool descriptions affect prompts
-- [Module 1.9: Context Engineering](./09-CONTEXT-ENGINEERING.md) — Tool outputs enter context
+- [Module 1.10: Prompt Engineering](./10-PROMPT-ENGINEERING.md) — Tool descriptions affect prompts
+- [Module 1.11: Context Engineering](./11-CONTEXT-ENGINEERING.md) — Tool outputs enter context
 
 ---
 
