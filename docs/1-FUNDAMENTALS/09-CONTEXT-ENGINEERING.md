@@ -25,23 +25,38 @@
 
 ### Layer 1: Stable & Cacheable (Prefix)
 System prompt, tool definitions, project rules, safety constraints
-- **Cost**: One-time per session, ~10x cheaper via KV-cache
-- **Example**: 200 tokens (cached)
+```
+You are a data analyst. Never export customer PII. 
+Always cite sources. Tools: query_database(sql), plot(type, data)
+```
+**Cost**: One-time per session, ~10x cheaper via KV-cache (~200 tokens)
 
 ### Layer 2: Session State (Semi-stable)
 Conversation summaries, user profile, decision log, open todos
-- **Refresh**: Every 5-10 turns or when approaching limit
-- **Example**: 100-150 tokens per session
+```
+SESSION: User Alice (manager), Last query: Q4 sales trends
+Open: [1] Compare regions, [2] Export report
+Budget: 4K tokens remaining
+```
+**Refresh**: Every 5-10 turns or when approaching limit (~100-150 tokens)
 
 ### Layer 3: Per-Turn Retrieval (Dynamic)
 Retrieved docs (RAG), recent tool outputs, memory search results, current query
-- **Selection**: Hybrid lexical + semantic retrieval, ranked by relevance + recency
-- **Example**: 500-1000 tokens per turn
+```python
+relevant_docs = retrieve_top_k(user_query, k=5)
+memory = search_memory(user_query, limit=3, age_weight=0.5)
+recent_tools = get_last_n_outputs(n=2)
+```
+**Selection**: Hybrid lexical + semantic retrieval, ranked by relevance + recency (~500-1000 tokens per turn)
 
 ### Layer 4: External & Just-in-Time (References only)
 File paths, database queries, memory IDs (not full content)
-- **Load**: On-demand by agent
-- **Example**: Identifiers, URLs, query names
+```
+FILE: /reports/sales_q4.csv
+QUERY: SELECT revenue FROM sales WHERE year = 2024
+MEMORY: mem-id-12345
+```
+**Load**: On-demand by agent (identifiers, URLs, query names only)
 
 ---
 
@@ -59,6 +74,14 @@ File paths, database queries, memory IDs (not full content)
 3. High-signal? → Exclude noise, conflicting info, redundancy
 4. Trustworthy? → Untrusted sources get labels + delimiters
 
+**Example**:
+```python
+# Score = relevance × recency factor
+score = relevance * exp(-age_days / half_life)
+# Keep only high-signal results
+filtered = [r for r in results if r['score'] > threshold]
+```
+
 **Quick Checklist**:
 - [ ] Is query clear or ambiguous? (affects retrieval width)
 - [ ] Tool results stale? (prune old outputs)
@@ -75,14 +98,26 @@ File paths, database queries, memory IDs (not full content)
 
 **Optimal Order**:
 ```
-1. SYSTEM PROMPT + RULES (stable, start)
+1. SYSTEM PROMPT + RULES (stable, start, highest attention)
 2. TOOL DEFINITIONS (stable)
 3. SESSION STATE (summaries, profile)
-4. SUPPORTING DATA (retrieved docs, examples)
-5. CURRENT TURN + TASK (highest attention, end)
+4. SUPPORTING DATA (retrieved docs)
+5. CURRENT TURN + TASK (end, highest attention)
 ```
 
-**Why**: Start and end get highest attention. Put system + stable first, task + query last.
+**Example**:
+```
+[SYSTEM PROMPT] - who you are, tools, rules
+  ↓
+[USER PROFILE] - customer history, name, tier
+  ↓
+[CONVERSATION SUMMARY] - turns 1-2 condensed
+  ↓
+[RETRIEVED DOCS] - product docs matching query
+  ↓
+[CURRENT TURN] - User: "I still don't understand..."
+  ^ HIGHEST ATTENTION
+```
 
 ---
 
@@ -145,6 +180,22 @@ Execute → store output + observations
 - **Older** (summarize): "User asked X, assistant found Y, decision: Z"
 - **Savings**: 60-80% of tokens for older turns
 
+**Example**:
+```
+[Recent turns, verbatim]
+Turn 13: User: "Show me Q4 numbers"
+         Assistant: [Executed query] 2.3M revenue
+
+Turn 14: User: "Compare to Q3?"
+         Assistant: [Retrieved Q3] +15% growth
+
+[Older turns, condensed]
+SUMMARY (Turns 1-12):
+- Analyst for North America, refined query 3x
+- Requested export twice (once declined, approved)
+- Key decision: Use semantic search
+```
+
 **Conflict resolution**:
 ```python
 def update_memory(key, new_fact, timestamp):
@@ -192,41 +243,34 @@ Confidence: {doc['score']:.2%}
 
 ---
 
-## 🧪 Testing & Evaluation
+**Testing & Evaluation**
 
 **Needle-in-haystack tests**:
 ```python
-# Test with realistic, low-similarity queries + distractors
-# Vary: context length, position, noise level
-
 test = {
     "query": "What was Q3 revenue for North America?",
     "answer": "2.1M USD",
-    "noise_level": "high",  # 90% of context is irrelevant
-    "position": "middle"     # Answer is in middle of context
+    "noise_level": "high",  # 90% irrelevant
+    "position": "middle"
 }
-
 context = build_context(test["query"], noise=test["noise_level"])
 result = agent.run(test["query"], context)
-success = evaluate_answer(result, test["answer"])
+success = result == test["answer"]
 ```
 
-**Retrieval metrics**:
-- Recall@5, Recall@10 (what % of relevant docs are in top-k?)
-- Contextual Retrieval (Anthropic method): Add chunk context before embedding
-  - Baseline: 5.7% top-20 failure rate
-  - + Context: 3.7% (-35%)
-  - + BM25: 2.9% (-49%)
-  - + Reranking: 1.9% (-67%)
+**Retrieval metrics** (Anthropic research):
+- Baseline embeddings: 5.7% failure rate
+- With context: 3.7% (-35%)
+- With BM25: 2.9% (-49%)
+- With reranking: 1.9% (-67%)
 
 **Production metrics**:
 ```python
 metrics = {
-    "tokens_per_task": average_context_size,  # Target: 1-3K
-    "kv_cache_hit_rate": cache_hits / requests,  # Target: 70%+
-    "latency_ms": time_to_first_token,  # Target: <500ms
-    "cost_per_query": model_cost + retrieval_cost,
-    "success_rate": correct_outputs / total_runs,
+    "tokens_per_task": 1500,      # Target: 1-3K
+    "kv_cache_hit_rate": 0.80,    # Target: 70%+
+    "latency_ms": 450,             # Target: <500ms
+    "success_rate": 0.92,
 }
 ```
 
