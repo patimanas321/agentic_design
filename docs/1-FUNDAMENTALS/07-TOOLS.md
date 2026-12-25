@@ -20,14 +20,14 @@ A **tool** is a callable function an agent can use to:
 
 ## 🎯 Three Ways to Provide Tools
 
-```
-Local Tools          MCP Stdio           MCP HTTP
-(In-process)         (Local services)    (Remote services)
-
-Python funcs      +  Stdio protocol   +  REST API
-Instant exec         Low latency         Scale independently
-Full control         Same machine        Cloud-ready
-```
+| Aspect | **Local Tools** | **MCP Stdio** | **MCP HTTP** |
+|--------|---|---|---|
+| **Type** | In-process | Local services | Remote services |
+| **Communication** | Direct call | Stdio protocol | REST API |
+| **Execution** | Instant | Low latency | Network latency |
+| **Deployment** | Built-in | Same machine | Cloud-ready |
+| **Scalability** | Single instance | Limited | Scale independently |
+| **Use Case** | Prototype | Local services | Production |
 
 ---
 
