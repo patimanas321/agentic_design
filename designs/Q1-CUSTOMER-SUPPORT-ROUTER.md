@@ -149,22 +149,33 @@ result = await ag1.run(
 Sends each classified ticket to AG1, AG2 or a team queue, and checks the agent's result in code before any FAQ answer is accepted or any refund is paid.
 
 ```mermaid
-graph TD
-    A[route_executor] -->|faq| B["AG1 - CUSTOMER-SUPPORT"]
-    A -->|refund_or_dispute| C["AG2 - REFUND-ESCALATION-JUDGE"]
-    A -->|default| T[team_queue_executor]
-    B --> D[faq_gate_executor]
-    D -->|passes| R[Resolution]
-    D -->|fails| T
-    C --> E[refund_policy_gate_executor]
-    E -->|passes| F[issue_refund_executor]
-    E -->|fails| T
-    F --> R
-    T --> R
+flowchart TD
+    IN([ClassifiedTicket]) --> ROUTE[route_executor]
 
-    classDef agent fill:#bbdefb,stroke:#1565c0
-    class B,C agent
+    ROUTE -->|faq| AG1["AG1 - CUSTOMER-SUPPORT"]
+    ROUTE -->|standard| TQ
+    ROUTE -->|refund_or_dispute| AG2["AG2 - REFUND-ESCALATION-JUDGE"]
+
+    AG1 --> FG{{faq_gate_executor}}
+    AG2 --> RG{{refund_policy_gate_executor}}
+
+    FG -->|fails| TQ[team_queue_executor]
+    RG -->|fails| TQ
+    RG -->|passes| PAY[issue_refund_executor]
+
+    FG -->|passes| RES([Resolution])
+    TQ --> RES
+    PAY --> RES
+
+    classDef agent fill:#bbdefb,stroke:#1565c0,color:#000
+    classDef gate fill:#fff9c4,stroke:#f57f17,color:#000
+    classDef exec fill:#c8e6c9,stroke:#2e7d32,color:#000
+    class AG1,AG2 agent
+    class FG,RG gate
+    class ROUTE,TQ,PAY exec
 ```
+
+Blue is an agent, yellow is a gate in code, green is any other executor.
 
 ```python
 wf2 = (
