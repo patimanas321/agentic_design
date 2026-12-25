@@ -39,42 +39,151 @@
 
 ---
 
-## Phase 2: Refined Requirements
+## Phase 2: Final Refined Requirements
 
-| # | Requirement | Type | Measurable Success |
-|---|-------------|------|-------------------|
-| R1 | Parse incoming tickets from multiple channels | Functional | 100% of valid inputs parsed correctly |
-| R2 | Classify ticket intent into predefined categories | Functional | ≥ 90% accuracy vs manual labeling |
-| R3 | Match simple questions to FAQ answers | Functional | ≥ 85% FAQ match accuracy |
-| R4 | Auto-resolve FAQ-matched tickets without human | Functional | Resolve 20-30% of tickets automatically |
-| R5 | Route complex tickets to appropriate team queue | Functional | ≥ 95% routing accuracy |
-| R6 | Make judgment calls on edge cases (refund disputes, escalation) | Functional | Reviewer agreement ≥ 85% on decision reasoning |
-| R7 | Explain every decision with reasoning trace | Non-Functional | Audit log complete for 100% of tickets |
-| R8 | Prevent prompt injection, spam, PII leakage | Non-Functional | No security incidents in audit |
-| R9 | Respond to customer within SLA | Non-Functional | P99 latency < 2 seconds for FAQ, < 60s for routing |
-| R10 | Cost per ticket ≤ $0.001 | Non-Functional | Monitor API costs weekly |
+### Functional Requirements
+
+| ID | Requirement | Success Metric |
+|----|-------------|-----------------|
+| FR1 | Parse tickets from email, chat, forms with metadata extraction | 100% parse success on valid input |
+| FR2 | Classify ticket intent into 15-20 predefined categories | ≥ 90% accuracy vs manual review |
+| FR3 | Search FAQ database and match relevant articles | ≥ 85% FAQ match accuracy |
+| FR4 | Auto-close FAQ-matched tickets without human intervention | 20-30% auto-resolution rate |
+| FR5 | Route non-FAQ tickets to correct team queue | ≥ 95% routing accuracy |
+| FR6 | Make judgment calls on edge cases (refund eligibility, escalation) | ≥ 85% reviewer agreement on reasoning |
+
+### Non-Functional Requirements
+
+| ID | Requirement | Success Metric |
+|----|-------------|-----------------|
+| NFR1 | Explain every decision with reasoning & audit trail | 100% of decisions logged with reasoning |
+| NFR2 | Detect and block spam, XSS, PII exposure | Zero security breaches in audit |
+| NFR3 | Meet response SLA: immediate for FAQ, < 5min routing, < 15min escalation | P99 latency < 2s FAQ, < 60s routing |
+| NFR4 | Minimize API cost | ≤ $0.001 per ticket |
 
 ---
 
-## Phase 3: Workflow vs Agent Mapping
+## Phase 3: Workflow vs Agent vs Hybrid Decision (Per Requirement)
 
-| Requirement | Workflow | Agent | Reasoning |
-|-------------|----------|-------|-----------|
-| R1: Parse tickets | ✅ **Workflow** | | Deterministic input parsing, same steps always |
-| R2: Classify intent | ✅ **Workflow** | | Fixed categories, decision rule-based |
-| R3: FAQ matching | | ✅ **Agent** | Requires judgment: is 90% match enough? is tone appropriate? |
-| R4: Auto-resolve FAQ | | ✅ **Agent** | Decision: "is this FAQ answer truly sufficient?" (confidence threshold logic) |
-| R5: Route to team | ✅ **Workflow** | | Once category determined, routing is deterministic |
-| R6: Edge case judgment | | ✅ **Agent** | Refund disputes, escalation decisions require reasoning |
-| R7: Explain decisions | ✅ **Workflow** | ✅ **Agent** | Workflow logs steps, agent logs reasoning |
-| R8: Security/safety | ✅ **Workflow** | ✅ **Agent** | Workflow validates inputs, agent validates outputs |
-| R9: SLA compliance | ✅ **Workflow** | ✅ **Agent** | Infrastructure concern, not architecture |
-| R10: Cost control | ✅ **Workflow** | ✅ **Agent** | Use cheap model for classification, expensive only for judgment |
+```
+WORKFLOW = Deterministic steps, same path always, rule-based decision
+AGENT    = Reasoning required, judgment call, flexible based on context  
+HYBRID   = Mix of deterministic + reasoning in same requirement
+```
 
-**Summary**:
-- **Workflow handles**: Parsing, classification, routing (R1, R2, R5)
-- **Agent handles**: FAQ decision, auto-resolve judgment, edge case reasoning (R3, R4, R6)
-- **Both**: Logging (R7), security (R8), monitoring (R9, R10)
+### FR1: Parse tickets
+```
+Decision: ✅ WORKFLOW
+Reason: Input parsing is mechanical, deterministic
+Steps: Extract subject, body, channel, timestamp, customer_id
+No judgment involved → Always same process
+```
+
+### FR2: Classify intent
+```
+Decision: ✅ WORKFLOW
+Reason: Classify into predefined 15-20 categories
+Using: Rules-based classifier or lightweight model
+No judgment → Always same classification logic
+```
+
+### FR3: Search FAQ
+```
+Decision: ✅ AGENT
+Reason: Requires judgment "is this match good enough?"
+Agent decides: 
+  - Search FAQ for relevant articles
+  - Evaluate: Is match quality ≥ 80%?
+  - Personalize: Should we adjust tone based on customer tier?
+Can't be deterministic → Context matters
+```
+
+### FR4: Auto-close FAQ tickets
+```
+Decision: ✅ AGENT
+Reason: Requires judgment "should we auto-resolve or escalate?"
+Agent decides:
+  - Is FAQ confidence high enough?
+  - Is customer tone positive or frustrated?
+  - Is customer enterprise (always escalate)?
+  - Is this customer's first support contact?
+Confidence thresholds + context = Requires reasoning
+```
+
+### FR5: Route to team
+```
+Decision: ✅ WORKFLOW
+Reason: Once category is determined, routing is deterministic
+Routes:
+  - technical_category → technical_queue
+  - billing_category → billing_queue
+  - feature_request → features_queue
+No judgment → Always same routing per category
+```
+
+### FR6: Judgment calls (edge cases)
+```
+Decision: ✅ AGENT
+Reason: These inherently need reasoning
+Examples:
+  - Refund dispute: "Policy says no, but customer had bad experience. Refund?"
+  - Escalation: "Is this urgent enough for senior agent?"
+  - Complex bug: "Is this user error or real bug?"
+No rules work → Requires flexible analysis
+```
+
+### NFR1: Explain decisions
+```
+Decision: ✅ WORKFLOW + ✅ AGENT
+Workflow logs: Parse step → Classify step → Route decision
+Agent logs: Reasoning chain → Confidence scores → Final decision
+Both must audit trail
+```
+
+### NFR2: Security & Safety
+```
+Decision: ✅ WORKFLOW + ✅ AGENT
+Workflow: Input validation (block spam, XSS, > 2KB)
+Agent: Output validation (no PII in response, no policy violations)
+Layered security
+```
+
+### NFR3: SLA compliance
+```
+Decision: Infrastructure + Architecture
+Not "workflow vs agent" → This is deployment/scaling concern
+Covered in HLD section
+```
+
+### NFR4: Cost control
+```
+Decision: ✅ WORKFLOW (cheap) + ✅ AGENT (expensive)
+Workflow: Use GPT-4o Mini (cheap, fast)
+Agent: Use same GPT-4o Mini initially, upgrade only if accuracy issues
+Economical model selection
+```
+
+---
+
+### Summary Decision Table
+
+| Requirement | Type | Component | Why |
+|-------------|------|-----------|-----|
+| FR1: Parse tickets | WORKFLOW | Input Parsing | Deterministic mechanical steps |
+| FR2: Classify intent | WORKFLOW | Classification | Rule-based, predefined categories |
+| FR3: Search FAQ | AGENT | Judgment | Is match sufficient? Context matters |
+| FR4: Auto-close FAQ | AGENT | Judgment | Confidence thresholds + customer context |
+| FR5: Route to team | WORKFLOW | Routing | Deterministic once category known |
+| FR6: Edge cases | AGENT | Judgment | Refund disputes, escalations need reasoning |
+| NFR1: Explain decisions | BOTH | Logging | Workflow logs steps, agent logs reasoning |
+| NFR2: Security | BOTH | Validation | Input (workflow) + output (agent) filtering |
+| NFR3: SLA compliance | INFRASTRUCTURE | Deployment | ECS scaling, caching strategy (HLD) |
+| NFR4: Cost control | BOTH | Model Selection | Cheap model for all, expensive only if needed |
+
+**Architecture Consequence**:
+- **60% Workflow**: Parsing + Classification + Routing (FR1, FR2, FR5)
+- **40% Agent**: FAQ matching + Auto-resolve judgment + Edge case reasoning (FR3, FR4, FR6)
+- **Hybrid System**: Workflow backbone for routing, Agent inside branches for decisions
 
 ---
 
