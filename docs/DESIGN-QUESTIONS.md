@@ -56,7 +56,7 @@ Each question follows the 6-phase methodology:
 - When to flag for human review?
 - OCR + AI pipeline?
 
-**Start Here**: Create `designs/Q3-DOCUMENT-PROCESSING.md`
+**Where**: [`designs/Q3-DOCUMENT-PROCESSING.md`](../designs/Q3-DOCUMENT-PROCESSING.md)
 
 ---
 
@@ -178,7 +178,7 @@ Each question follows the 6-phase methodology:
 |---|------|--------|------|
 | Q1 | Customer Support Router | ✅ DONE | [Q1](../designs/Q1-CUSTOMER-SUPPORT-ROUTER.md) |
 | Q2 | Help Desk Agent | 📝 IN REVIEW | [Q2](../designs/Q2-HELP-DESK-AGENT.md) |
-| Q3 | Document Processing | ⏳ PENDING | - |
+| Q3 | Document Processing | 📝 IN REVIEW | [Q3](../designs/Q3-DOCUMENT-PROCESSING.md) |
 | Q4 | Data Analysis | ⏳ PENDING | - |
 | Q5 | Search & Retrieval | ⏳ PENDING | - |
 | Q6 | Code Review | ⏳ PENDING | - |

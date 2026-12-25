@@ -170,6 +170,7 @@ See [Q1: Customer Support Router](../designs/Q1-CUSTOMER-SUPPORT-ROUTER.md).
 - **One customer-facing agent**: only it talks to customers, and chatbots reuse it. It also classifies requests, with tools off. Agents that see internal data stay separate
 - **Domain knowledge as skills**: keep it in a `SKILL.md`. On high-volume paths pass the text in directly, because loading on demand adds a model call
 - **Hosting**: agents as Microsoft Foundry hosted agents, workflows in Azure Functions
+- **Human approval**: no workflow waits for a person; the approval starts the next workflow
 - **Isolation**: build a new workflow instance per request
 - **Numbers**: check model retirement dates, price and quota; label estimates as estimates
 
