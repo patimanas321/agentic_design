@@ -222,8 +222,13 @@ The relevance threshold is tuned on labelled tickets. The model's own confidence
 Sends the answer or acknowledgement to the customer, then records what was decided, why, and what it cost.
 
 ```mermaid
-graph LR
-    A[Resolution] --> B[send_response_executor] --> C[audit_executor] --> D[AuditRecord]
+flowchart TD
+    IN([Resolution]) --> SEND["send_response_executor<br/>+ email or chat delivery"]
+    SEND --> AUDIT["audit_executor<br/>+ Cosmos DB"]
+    AUDIT --> OUT([AuditRecord])
+
+    classDef exec fill:#c8e6c9,stroke:#2e7d32,color:#000
+    class SEND,AUDIT exec
 ```
 
 | Executor | Logic |
