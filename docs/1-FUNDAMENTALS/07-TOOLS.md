@@ -25,6 +25,32 @@ A **tool** is a callable function an agent can use to retrieve information, perf
 
 ## Local Tools (In-Process)
 
+**Example**:
+```python
+def get_weather(location: str) -> str:
+    """Get current weather for a location."""
+    return f"Sunny, 72°F in {location}"
+
+def send_email(to: str, subject: str, body: str) -> bool:
+    """Send an email."""
+    print(f"Email sent to {to}")
+    return True
+```
+
+**Register with agent**:
+```python
+from agent_framework import Agent, Tool
+
+tools = [
+    Tool(name="get_weather", description="Get weather", func=get_weather),
+    Tool(name="send_email", description="Send email", func=send_email),
+]
+
+agent = Agent(client=client, tools=tools)
+```
+
+---
+
 ## MCP Stdio (Local Services)
 
 **Example**:
