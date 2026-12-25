@@ -147,4 +147,4 @@ response = await agent.run("Confirm booking", session=session)
 
 ---
 
-**Next**: Learn about [Orchestration Patterns](./04-orchestration-patterns.md) — how to coordinate multiple agents and complex workflows.
+**Next**: Learn about [Azure Services for Agents](./04b-azure-services-for-agents.md) — build with real Azure services.
