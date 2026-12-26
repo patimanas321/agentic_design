@@ -246,7 +246,7 @@ Each module contains:
 👉 See: [3-COORDINATION/08-multi-agent-systems.md](./3-COORDINATION/08-multi-agent-systems.md)
 
 ### **Safety & Guardrails**
-👉 See: [2-PRODUCTION/06a-safety-and-guardrails.md](./2-PRODUCTION/06a-safety-and-guardrails.md)
+👉 See: [Safety & Guardrails](./GUARDRAILS.md)
 
 ### **Interview Questions Overview**
 👉 See: [INTERVIEW-DESIGN-QUESTIONS.md](./INTERVIEW-DESIGN-QUESTIONS.md)

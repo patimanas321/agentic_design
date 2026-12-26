@@ -151,7 +151,7 @@ Each question tests different concepts:
 
 - **8-Phase Framework**: See [../INTERVIEW-DESIGN-QUESTIONS.md](../INTERVIEW-DESIGN-QUESTIONS.md)
 - **Production Handbook**: See [../../DESIGN-HANDBOOK.md](../../DESIGN-HANDBOOK.md)
-- **Safety Patterns**: See [../2-PRODUCTION/06a-safety-and-guardrails.md](../2-PRODUCTION/06a-safety-and-guardrails.md)
+- **Safety Patterns**: See [Guardrails](../docs/GUARDRAILS.md)
 - **Orchestration**: See [../1-FOUNDATIONS/04-orchestration-patterns.md](../1-FOUNDATIONS/04-orchestration-patterns.md)
 
 ---

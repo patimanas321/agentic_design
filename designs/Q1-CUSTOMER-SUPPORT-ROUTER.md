@@ -118,7 +118,7 @@ flowchart TD
 | Customer, orders | CRM and order system | Read at request time, never copied into the index |
 | Tickets and audit | Cosmos DB | 30 days, then archived |
 
-Personal data is removed from logs, and card numbers are never sent to a model.
+Keep message content out of logs; screen and redact detected card numbers before model calls. Detection is not guaranteed.
 
 ---
 
@@ -136,14 +136,14 @@ Personal data is removed from logs, and card numbers are never sent to a model.
 
 ## 8. Guardrails and Responsible AI (6 min)
 
-**Say:** Input. Agent. Output. Monitor. Mention what is built in; discuss what we build ([standard](../docs/GUARDRAILS.md)).
+**Say:** Input, agent and tools, output, monitor ([implementation standard](../docs/GUARDRAILS.md)).
 
-| | Built in: just mention | We build: discuss |
-|--|------------------------|-------------------|
-| **Input** | Prompt attack shields, rate limits | Size and junk limits; masking cards and passwords |
-| **Agent** | Agent identity, content guardrails, outbound network rules | Read-only tools; customer ID set in code |
-| **Output** | Harmful content filters | Answer cites an article; code approves refunds (up to $200, own order, verified sender, once) |
-| **Monitor** | Tracing, alerts | Test attacks before release, override reviews, kill switch |
+| Layer | Configuration |
+|-------|---------------|
+| **Input** | APIM rate and size limits for HTTP; workflow validates tickets and uses Azure Language PII to redact detected sensitive data |
+| **Agent** | Attach Foundry content guardrails, enable indirect attack detection; read-only tools use a customer ID supplied by trusted code |
+| **Output** | Filter replies and check FAQ citations; code gates refunds (up to $200, own order, verified sender, once) |
+| **Monitor** | Run safety and attack tests; alert on failures, review overrides, and maintain a kill switch |
 
 Customers are told it is an AI and can ask for a person.
 

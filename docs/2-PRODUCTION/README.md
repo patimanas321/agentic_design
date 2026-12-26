@@ -16,7 +16,7 @@ Three critical dimensions of trust:
 
 | # | Chapter | Duration | Topics |
 |---|---------|----------|--------|
-| 1 | **[Safety & Guardrails](./06a-safety-and-guardrails.md)** | 45 min | Azure Content Safety, capability guardrails, violation handling |
+| 1 | **[Safety & Guardrails](../GUARDRAILS.md)** | Short guide | Foundry guardrails, data protection, tool and action controls |
 | 2 | **[Oversight & Transparency](./06b-oversight-and-transparency.md)** | 1 hour | Human approval, explainability, audit trails, feedback loops |
 | 3 | **[Production Deployment](./06c-production-deployment.md)** | 1 hour | Monitoring, security hardening, governance, incident response |
 
@@ -24,7 +24,7 @@ Three critical dimensions of trust:
 
 **After Module 1, follow this sequence**:
 
-1. Start with [Safety & Guardrails](./06a-safety-and-guardrails.md)
+1. Start with [Safety & Guardrails](../GUARDRAILS.md)
    - Multi-layer safety architecture
    - Azure Content Safety integration
    - Handling violations
