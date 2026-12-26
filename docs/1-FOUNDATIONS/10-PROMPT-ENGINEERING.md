@@ -72,6 +72,73 @@ EXAMPLES:
 
 ---
 
+## ✍️ Seven Simple Techniques
+
+The structure above says *what* to include. These say *how* to word it.
+
+| # | Technique | Instead of | Write |
+|---|-----------|------------|-------|
+| 1 | **Be specific** | "Summarize the ticket" | "Summarize the ticket in 2 sentences: the problem, then what was tried" |
+| 2 | **Give the reason** | "Never use jargon" | "Readers are not technical, so use plain words" |
+| 3 | **Say what to do, not what to avoid** | "Don't write long answers" | "Answer in 3 sentences or fewer" |
+| 4 | **Show 3 to 5 examples** | A long description of the format | Real examples, including one hard case |
+| 5 | **Label each part with tags** | Rules, documents and question mixed together | `<rules>`, `<documents>`, `<question>` |
+| 6 | **Long text first, question last** | Question, then 20 pages | 20 pages, then the question |
+| 7 | **Quote first, then answer** | "Answer from the document" | "First copy the lines that answer this, then answer using only those" |
+
+**Quick test for technique 1:** give your prompt to a colleague who doesn't know the task. If they're confused, the model will be too.
+
+### All seven together
+
+```python
+instructions = """
+You are an IT help desk agent. Employees read your answers on their phones
+between meetings, so keep each answer to 3 sentences or fewer.
+
+<rules>
+- First copy the lines from the documents that answer the question into <quotes>.
+- Then answer in <answer>, using only those lines.
+- If no line answers it, say "I don't have that information" and offer a ticket.
+</rules>
+
+<examples>
+  <example>
+    Question: How do I connect to the VPN?
+    <quotes>Open Company Portal, install VPN Client, then sign in.</quotes>
+    <answer>Install VPN Client from Company Portal, then sign in with your work account.</answer>
+  </example>
+  <example>
+    Question: Can you raise my laptop budget?
+    <quotes>none</quotes>
+    <answer>I don't have that information. Would you like me to open a ticket?</answer>
+  </example>
+</examples>
+"""
+
+prompt = f"""
+<documents>
+{documents}
+</documents>
+
+<question>
+{question}
+</question>
+"""
+```
+
+Your code shows only the `<answer>` part to the user, and can check that each quote really appears in the document. Add one or two more examples from real tickets.
+
+### Two things to watch
+
+- **Don't shout.** Newer models follow instructions closely. "CRITICAL: you MUST always use this tool" can make them overuse it. "Use this tool when the user gives an order number" works better.
+- **Tags are not security.** They help the model tell parts apart, but a document can still contain hidden instructions. You still need [guardrails](../GUARDRAILS.md).
+
+These come from Anthropic's guide for Claude, but the ideas are general. Models differ, so try them on your own [test set](../2-PRODUCTION/06e-evaluation.md) before relying on them.
+
+**Source:** [Anthropic: Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)
+
+---
+
 ## Why Tool Descriptions Matter
 
 Tool descriptions are what agents read to decide which tool to use. They must be:
@@ -429,6 +496,8 @@ async def run_agent(user_input):
 ✅ **Agent prompts control the multi-step loop** – Role, Process, Tool Policy, Constraints, Examples all matter
 
 ✅ **Structure matters** – Use the 7-section template consistently
+
+✅ **Wording matters** – Be specific, give the reason, show examples, and put the question last
 
 ✅ **Tool descriptions are critical** – Agents use them to decide which tools to call
 

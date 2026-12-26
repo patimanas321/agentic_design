@@ -24,6 +24,75 @@ Memory lets agents **learn from past interactions and build continuity**. Withou
 
 ---
 
+## 💬 Conversation History (Not the Same as Memory)
+
+**History** is the full record of one chat: messages, tool calls and replies. **Memory** is what the agent remembers about a user across chats.
+
+### Where is it stored?
+
+For a MAF agent hosted in Foundry with the **Responses** protocol, **Foundry stores it for you**, outside your container. It survives restarts and scale-to-zero.
+
+```mermaid
+flowchart TD
+    U([User message + conversation ID]) --> F["Foundry loads the history"]
+    F --> A["Your MAF agent<br/>in its container"]
+    A --> S["Foundry saves the new messages"]
+    S --> R([Reply])
+    F <--> DB[("Cosmos DB")]
+    S --> DB
+
+    classDef agent fill:#bbdefb,stroke:#1565c0,color:#000
+    classDef managed fill:#eeeeee,stroke:#616161,color:#000
+    class A agent
+    class F,S,DB managed
+```
+
+| Foundry setup | Where the history is | Kept for |
+|---------------|----------------------|----------|
+| **Basic** | Cosmos DB managed by Microsoft | 60 days, then deleted |
+| **Standard** | Cosmos DB in your own subscription | 60 days by default; you can change it |
+
+### How to use it
+
+**In the agent:** the host handles history, so tell the model service not to keep a second copy.
+
+```python
+agent = Agent(
+    client=client,
+    instructions="You are a helpful assistant.",
+    default_options={"store": False},
+)
+ResponsesHostServer(agent).run()
+```
+
+**In the calling app:** create one conversation and reuse its ID.
+
+```python
+openai_client = project.get_openai_client(agent_name="my-agent")
+conversation = openai_client.conversations.create()
+
+openai_client.responses.create(
+    input="My laptop is slow",
+    extra_body={"conversation": conversation.id},
+)
+openai_client.responses.create(
+    input="I already restarted it",      # the agent remembers the laptop
+    extra_body={"conversation": conversation.id},
+)
+```
+
+### Good to know
+
+- **Other protocols:** with Invocations, Foundry stores no history. You save it yourself, for example in Cosmos DB.
+- **Outside Foundry:** MAF keeps history in the `AgentSession`, in memory by default. Use a custom history provider to save it to a database.
+- **Conversation is not session:** a conversation holds the messages. A session is the container's sandbox and files, deleted after 30 days without use.
+- **Many users:** Foundry keeps each caller's history private. If your app calls for its users, send the signed-in user's ID in `x-ms-user-identity`.
+- **Long chats:** more history means more tokens on every call. Use MAF [compaction](https://learn.microsoft.com/en-us/agent-framework/concepts/agents/conversations/compaction) to trim or summarize it.
+
+**Sources:** [Host MAF agents](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/framework-hosted-agents) · [Sessions and conversations](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents) · [Storage and retention](https://learn.microsoft.com/en-us/azure/foundry/agents/faq) · [MAF storage](https://learn.microsoft.com/en-us/agent-framework/concepts/agents/conversations/storage)
+
+---
+
 ## 🚀 Step 1: Create a Memory Store
 
 A Memory Store is the container for all memories.

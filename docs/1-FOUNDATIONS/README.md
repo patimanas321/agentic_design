@@ -30,6 +30,11 @@ This module covers the foundational concepts that every agent interview will tes
 | 10 | **Knowledge & RAG** | 🆕 Ground agents in data (Foundry IQ, agentic RAG, citations, grounding) |
 | 11 | **Prompt Engineering** | 🆕 Structuring prompts for agents, tool descriptions, testing |
 | 12 | **Context Engineering** | 🆕 What agents see (retrieval, ordering, token budgets, security) |
+| 13 | **Semantic Caching** | 🆕 Reuse answers to similar questions (Azure Managed Redis, API Management) |
+| 14 | **Model Routing** | 🆕 Send each request to the right model (Foundry Model Router) |
+| 15 | **RAG in Depth** | 🆕 Chunking, hybrid search, reranking, document permissions |
+| 16 | **Structured Output** | 🆕 Get results your code can use, and check them |
+| 17 | **Streaming & Speed** | 🆕 Make an agent feel fast and be fast |
 
 ## 🎯 Learning Path
 
@@ -46,6 +51,11 @@ This module covers the foundational concepts that every agent interview will tes
 10. Read `09-KNOWLEDGE-AND-RAG.md` - 🆕 Grounding agents in data
 11. Read `10-PROMPT-ENGINEERING.md` - 🆕 Effective prompt design
 12. Read `11-CONTEXT-ENGINEERING.md` - 🆕 Context design and optimization
+13. Read `12-SEMANTIC-CACHING.md` - 🆕 Reuse answers to repeated questions
+14. Read `13-MODEL-ROUTING.md` - 🆕 Pick the right model for each request
+15. Read `14-RAG-IN-DEPTH.md` - 🆕 Make search and answers reliable
+16. Read `15-STRUCTURED-OUTPUT.md` - 🆕 Answers your code can trust
+17. Read `16-STREAMING-AND-SPEED.md` - 🆕 Cut waiting time
 
 **Time**: 7-8 hours | **Difficulty**: Beginner to Intermediate
 
@@ -92,6 +102,11 @@ This module covers the foundational concepts that every agent interview will tes
 20. "What is context engineering? How is it different from prompt engineering?" - See `11-CONTEXT-ENGINEERING.md` 🆕
 21. "How do you optimize context for long conversations?" - See `11-CONTEXT-ENGINEERING.md` 🆕
 22. "How do you prevent prompt injection in agents?" - See `11-CONTEXT-ENGINEERING.md` 🆕
+23. "How do you handle many users asking the same question?" - See `12-SEMANTIC-CACHING.md` 🆕
+24. "How do you choose which model to use?" - See `13-MODEL-ROUTING.md` 🆕
+25. "The answer is wrong. Is it the search or the model?" - See `14-RAG-IN-DEPTH.md` 🆕
+26. "How does your code trust what the model returns?" - See `15-STRUCTURED-OUTPUT.md` 🆕
+27. "It takes 20 seconds. What do you do?" - See `16-STREAMING-AND-SPEED.md` 🆕
 
 ## 💡 After This Module
 
@@ -110,4 +125,4 @@ You'll be able to:
 
 ---
 
-**Next Step**: Continue to [Module 2: Trustworthiness](../module-2-trustworthiness/README.md) for safety and guardrails
+**Next Step**: Continue to [Module 2: Trustworthiness](../2-PRODUCTION/README.md) for safety and guardrails

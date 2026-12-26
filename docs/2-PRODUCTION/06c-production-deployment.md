@@ -31,6 +31,8 @@ Shipping an agent isn't the end—it's the beginning. Production agents need mon
 
 ### Azure Application Insights Integration
 
+> **Use [Tracing and Monitoring](./06f-tracing-and-monitoring.md) instead of the code below.** MAF and Foundry now create these traces for you, and `AzureMonitorTracer` does not exist in the current Azure package.
+
 **Real-time monitoring with OpenTelemetry**:
 
 ```python

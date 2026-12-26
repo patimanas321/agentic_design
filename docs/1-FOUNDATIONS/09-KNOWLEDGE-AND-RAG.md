@@ -110,4 +110,6 @@ Best quality: combine vector + keyword results.
 - Test retrieval quality before deploying
 - Combine RAG with skills for complete coverage
 
+**Go deeper**: [RAG in Depth](./14-RAG-IN-DEPTH.md) — Chunking, hybrid search, permissions and fixing wrong answers.
+
 **Next**: [Prompt Engineering](./10-PROMPT-ENGINEERING.md) — Write clear agent instructions.
