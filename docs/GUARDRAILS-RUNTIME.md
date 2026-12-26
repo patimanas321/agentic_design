@@ -1,6 +1,6 @@
 # Runtime Guardrails: Inputs, Passwords and Personal Data
 
-What runs on every request, and where. Working code is in [examples/guardrails](../examples/guardrails/). The 10-step standard is in the [guardrails guide](./GUARDRAILS.md).
+What runs on every request, and where. Working code is in [examples/guardrails](../examples/guardrails/). The short standard is in the [guardrails guide](./GUARDRAILS.md).
 
 **Do we need masking? Yes.** Card numbers and passwords are masked before any model, log or database sees them. Foundry's PII guardrail cannot do this: it only scans model output, and only flags or blocks.
 

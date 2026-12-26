@@ -136,21 +136,16 @@ Personal data is removed from logs, and card numbers are never sent to a model.
 
 ## 8. Guardrails and Responsible AI (6 min)
 
-Follows the [10-step guardrails standard](../docs/GUARDRAILS.md). Per-request checks are in [runtime guardrails](../docs/GUARDRAILS-RUNTIME.md).
+**Say:** Input. Agent. Output. Monitor. Go deeper only if asked ([standard](../docs/GUARDRAILS.md)).
 
-| Layer | Protects against | How |
-|-------|------------------|-----|
-| **Input** | Spam, oversized or junk input, jailbreaks, pasted passwords | Intake limits and masking; Foundry deployment guardrail |
-| **Data access** | One customer seeing another's data | Code sets the customer ID; agent identity with least privilege |
-| **Tools** | Misuse, hidden instructions in results | Read-only tools; FAQ search through a Foundry Toolbox; customer-data tools checked in code |
-| **Network** | Data sent to an unknown host | Foundry egress rules, deny by default |
-| **Action** | Wrong or fraudulent refunds | Code gate: policy, $200 limit, ownership, verified sender, once per order |
-| **Output** | Harmful or invented answers | Foundry content filters; answer must cite a retrieved article |
-| **Human** | Everything uncertain | Disputes and exceptions go to people; a kill switch turns off auto-reply or auto-refund |
+| | For this system |
+|--|-----------------|
+| **Input** | Limit size, drop junk, mask cards and passwords, block prompt attacks |
+| **Agent** | Read-only tools, customer ID set in code, only needed outbound hosts |
+| **Output** | Answer cites an article; code approves refunds (up to $200, own order, verified sender, once); disputes go to a person |
+| **Monitor** | Attack tests before release, review overrides, kill switch |
 
-- Foundry's agent guardrails are in **preview** and can fail open, so a canary attack runs after every deployment.
-- **Transparency:** customers are told it is an AI and can ask for a person.
-- **Fairness:** compare refund and escalation rates across customer groups.
+Customers are told it is an AI and can ask for a person.
 
 ---
 
