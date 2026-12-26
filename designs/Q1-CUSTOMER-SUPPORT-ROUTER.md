@@ -136,14 +136,18 @@ Keep message content out of logs; screen and redact detected card numbers before
 
 ## 8. Guardrails and Responsible AI (6 min)
 
-**Say:** Input, agent and tools, output, monitor ([implementation standard](../docs/GUARDRAILS.md)).
+**Say:** "Six layers. The agent can only recommend a refund; code pays it" ([guide](../docs/08-guardrails.md)).
 
-| Layer | Configuration |
-|-------|---------------|
-| **Input** | APIM rate and size limits for HTTP; workflow validates tickets and uses Azure Language PII to redact detected sensitive data |
-| **Agent** | Attach Foundry content guardrails, enable indirect attack detection; read-only tools use a customer ID supplied by trusted code |
-| **Output** | Filter replies and check FAQ citations; code gates refunds (up to $200, own order, verified sender, once) |
-| **Monitor** | Run safety and attack tests; alert on failures, review overrides, and maintain a kill switch |
+| # | Where | What I set up here |
+|---|-------|--------------------|
+| 1 | **Entry** | Rate and size limits. Refunds only for a verified sender |
+| 2 | **Foundry** | Guardrail with indirect attacks turned on, attached to the model and both agents |
+| 3 | **Input** | Drop junk, limit length, mask card numbers and passwords |
+| 4 | **Tools** | Read-only. Customer ID comes from our code, not the model |
+| 5 | **Output** | The answer must cite an FAQ article it found; check for data leaks |
+| 6 | **Action** | Code pays the refund: up to $200, within policy, own order, once. Everything else goes to a person |
+
+**Before release:** attack tests, and an off switch that sends every ticket to people.
 
 Customers are told it is an AI and can ask for a person.
 
@@ -235,7 +239,15 @@ The system does not retrain itself. People approve every change, and it passes e
 
 ## 13. Cost, Risks and Next Steps (3 min)
 
-**Cost:** about $0.00059 per ticket in model charges, or $30 a month at 50K. Hosting and search are extra and not yet estimated.
+**Cost at 50K tickets a month:** about $270-370, or under 1 cent a ticket.
+
+| Part | Per month |
+|------|-----------|
+| Model ($0.00059 a ticket) | $30 |
+| Agent hosting | $90-190 |
+| Azure AI Search, 2 copies | $147 |
+
+The model is the smallest part. Functions, storage and monitoring are extra.
 
 | Risk | Next step |
 |------|-----------|

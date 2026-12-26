@@ -151,7 +151,7 @@ It takes no action and never talks to the employee. The summary goes only to IT 
 
 ### 1.8 Guardrails in Detail
 
-The six layers are in the [interview answer](./Q2-HELP-DESK-AGENT.md) and the [guide](../docs/GUARDRAILS.md). What is specific here:
+The six layers are in the [interview answer](./Q2-HELP-DESK-AGENT.md) and the [guide](../docs/08-guardrails.md). What is specific here:
 
 | Point | Detail |
 |-------|--------|
@@ -195,6 +195,16 @@ Runs every 30 minutes. Vector search only.
 | AG2 triage | 4 | 12,000 / 800 | $0.0016 |
 
 With 60% Teams, 40% email or portal and 35% escalated, the average is about **$0.0023 per request**, or $235 a month. If 60% are escalated (F8's minimum), it is about $0.0027.
+
+**Hosting (outside T4):** a hosted agent with 0.5 CPU and 1 GB costs about $0.0615 an hour, including idle time.
+
+| Part | Calculation | Per month |
+|------|-------------|-----------|
+| **Teams chats** | 60,000 × 7 minutes (5 of chat, 2 idle) | $430 |
+| **Workflow calls** | One shared session per agent, always on: 2 × 730 hours | $90 |
+| **Total** | | **$520** |
+
+With the default 15 idle minutes, the chats alone would cost $1,230. This covers average load, so load test the size and count. Azure AI Search (Basic, 2 copies) adds $147. US list prices, December 2026.
 
 ---
 
@@ -298,7 +308,7 @@ Alert on: resolved-without-IT below 40%, classification below 90%, Teams latency
 |------|-----------|
 | The chat function is one more service to run, and adds latency to Teams replies | Prototype first; measure against T3 |
 | 5,000 concurrent agent sessions could be reached at peak | Shorten the idle timeout; request a higher limit |
-| Hosted agent sessions are billed while idle | Estimate the cost (outside T4, which covers model cost only) |
+| Hosted agent sessions are billed while idle | Estimated at $520 a month (1.10). Keep the idle timeout at 2 minutes, and confirm the size in a load test |
 | AG2's read permissions are not confirmed for agent identities | Test the grants |
 | Intune installs are not instant | Say so in the reply |
 | MAF hosting packages are release candidates | Pin versions |

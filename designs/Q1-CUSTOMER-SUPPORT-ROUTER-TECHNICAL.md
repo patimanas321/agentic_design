@@ -125,7 +125,7 @@ It recommends only: it cannot pay or deny, and escalates any exception or doubt.
 
 **Both agents:** `customer_id` comes from the calling function, never from the model. Only our functions have access to call them.
 
-**Guardrails** (see the [guide](../docs/GUARDRAILS.md)):
+**Guardrails** (see the [guide](../docs/08-guardrails.md)):
 
 - **FAQ search:** prefer the Foundry Toolbox Azure AI Search tool, so Foundry can screen it. Set the query type to vector; its default bills per query. Keep the custom `search_faq` if the tool does not return the scores the gate needs.
 - **Customer-data tools** stay in code, so the customer ID cannot be chosen by the model. Their free text is screened with the Prompt Shields API on the refund path only, about $0.0004 a call. That takes the refund path just over T4; the average stays well under.
@@ -169,6 +169,15 @@ flowchart TD
 | **Average** (25% / 60% / 15%) | **2.5** | **4,310 / 326** | **$0.00059** |
 
 About $30 a month at 50K tickets.
+
+**Hosting (outside T4 and T5):** a hosted agent with 0.5 CPU and 1 GB costs about $0.0615 an hour, including idle time.
+
+| Case | Calculation | Per month |
+|------|-------------|-----------|
+| **Low:** shared sessions | One session per agent, always on: 2 × 730 hours | $90 |
+| **High:** a new session per call | 87,500 calls × about 2.1 minutes (work plus 2 idle minutes) | $188 |
+
+This covers average load. Peaks need more sessions, so load test the size and count. Azure AI Search (Basic, 2 copies) adds $147. US list prices, December 2026.
 
 ---
 
@@ -267,7 +276,7 @@ Alert on: accuracy below F2/F5, latency above T3, chat queue older than 60s, cos
 |------|-----------|
 | 500/sec is about 9x the highest default quota | Raise quota, buy provisioned throughput, or relax T3 during peaks |
 | Three model calls, plus agent hops and cold starts, may miss P99 < 2s | Load test early |
-| Hosted agent sessions are billed by vCPU and memory, including idle time | Estimate the cost (outside T4, which covers model cost only) |
+| Hosted agent sessions are billed by vCPU and memory, including idle time | Estimated at $90-190 a month (1.7). Confirm the size and session count in a load test |
 | MAF hosting packages are release candidates | Pin versions |
 | Changing AG1 for chat may affect classification | Re-test with labelled tickets |
 | Phase 2 chat has no safety checks, sizing or cost estimate yet | Design before shipping |

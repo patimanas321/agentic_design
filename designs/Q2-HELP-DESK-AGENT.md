@@ -150,7 +150,7 @@ flowchart TD
 
 ## 8. Guardrails and Responsible AI (6 min)
 
-**Say:** "Six layers, and the riskiest action is not ours: Entra does it" ([standard](../docs/GUARDRAILS.md)).
+**Say:** "Six layers, and the riskiest action is not ours: Entra does it" ([standard](../docs/08-guardrails.md)).
 
 | # | Where | What I set up here |
 |---|-------|--------------------|
@@ -259,7 +259,15 @@ The system does not retrain itself. People approve every change, and it passes e
 
 ## 13. Cost, Risks and Next Steps (3 min)
 
-**Cost:** about $0.0023 per request in model charges, or $235 a month. Hosting, search, masking and licences are extra and not yet estimated.
+**Cost at 100K requests a month:** about $900, or 1 cent a request.
+
+| Part | Per month |
+|------|-----------|
+| Model ($0.0023 a request) | $235 |
+| Agent hosting | $520 |
+| Azure AI Search, 2 copies | $147 |
+
+Hosting is the biggest part, because each Teams chat keeps a session open. Functions, storage, masking and licences are extra.
 
 | Risk | Next step |
 |------|-----------|
