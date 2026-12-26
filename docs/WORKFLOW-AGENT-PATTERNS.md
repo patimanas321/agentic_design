@@ -167,20 +167,21 @@ See [Q1: Customer Support Router](../designs/Q1-CUSTOMER-SUPPORT-ROUTER.md).
 1. Problem and business goal
 2. Clarifying questions
 3. Requirements
-4. Solution overview and trade-offs
-5. Data and knowledge
-6. Agent and workflow design, briefly
-7. Guardrails and responsible AI
-8. Evaluation
-9. Architecture, scale and reliability
-10. Observability and feedback loop
-11. Rollout and operations
-12. Cost, risks and next steps
+4. Success measures
+5. Solution overview and trade-offs
+6. Data and knowledge
+7. Agent and workflow design, briefly
+8. Guardrails and responsible AI
+9. Evaluation
+10. Architecture, scale and reliability
+11. Observability and feedback loop
+12. Rollout and operations
+13. Cost, risks and next steps
 
 Example: [Q1](../designs/Q1-CUSTOMER-SUPPORT-ROUTER.md).
 
 - **Names**: `WF1 - XXX-XXXX-XXXX` for workflows, `AG1 - XXX-XXXX` for agents
-- **The Plan** (section 4): lists agents (first), then workflows, what each does
+- **The Plan** (section 5): lists agents (first), then workflows, what each does
 - **LLD**: designs every workflow and every agent. **HLD**: deploys them
 - **Agents recommend, code decides**: money movement and other risky actions sit behind deterministic checks
 - **No powerful agent permissions**: where a platform already owns an action and its approval (such as Entra password reset or access packages), send the user there

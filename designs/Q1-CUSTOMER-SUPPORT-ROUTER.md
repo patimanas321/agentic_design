@@ -10,12 +10,6 @@ Support tickets arrive by email, chat and form. People triage all of them, which
 
 **Goal:** answer simple questions automatically, route the rest correctly, and refund only when it is safe.
 
-| Business measure | Target |
-|------------------|--------|
-| Tickets resolved without a person | 20-30% |
-| First response | Seconds for FAQ, minutes otherwise |
-| Saving (**assumed** $5 per human-handled ticket) | $10K-75K a month at 10K-50K tickets |
-
 ---
 
 ## 2. Clarifying Questions (5 min)
@@ -57,7 +51,26 @@ Support tickets arrive by email, chat and form. People triage all of them, which
 
 ---
 
-## 4. Solution Overview (7 min)
+## 4. Success Measures (3 min)
+
+**Headline:** tickets resolved without a person **and not reopened**. Counting auto-resolution alone would reward bad answers.
+
+| Area | Measure | Target |
+|------|---------|--------|
+| **Business** | Tickets resolved without a person | 20-30% |
+| | Monthly saving (**assumed** $5 per human-handled ticket) | $10K-75K at 10K-50K tickets |
+| **Customer** | Time to first response | Seconds for FAQ, minutes otherwise |
+| | Satisfaction score | Not below today's |
+| | Auto-resolved tickets reopened | ≤ 5% (**proposed**) |
+| **Support team** | Tickets reassigned after routing | ≤ 5% |
+| **Safety** | Wrong refunds or data leaks | Zero |
+| **Cost** | Model cost per ticket | ≤ $0.001 |
+
+Today's values are measured before launch (rollout phase 0).
+
+---
+
+## 5. Solution Overview (6 min)
 
 ```mermaid
 flowchart TD
@@ -97,7 +110,7 @@ flowchart TD
 
 ---
 
-## 5. Data and Knowledge (3 min)
+## 6. Data and Knowledge (3 min)
 
 | Data | Source | Handling |
 |------|--------|----------|
@@ -109,7 +122,7 @@ Personal data is removed from logs, and card numbers are never sent to a model.
 
 ---
 
-## 6. Agent and Workflow Design (6 min)
+## 7. Agent and Workflow Design (5 min)
 
 | Step | What happens |
 |------|--------------|
@@ -121,7 +134,7 @@ Personal data is removed from logs, and card numbers are never sent to a model.
 
 ---
 
-## 7. Guardrails and Responsible AI (6 min)
+## 8. Guardrails and Responsible AI (6 min)
 
 Layered, so one failure does not cause harm.
 
@@ -140,7 +153,7 @@ Layered, so one failure does not cause harm.
 
 ---
 
-## 8. Evaluation (6 min)
+## 9. Evaluation (6 min)
 
 **Test set:** about 500 past tickets labelled by support staff, plus 100 edge and hostile cases. At 90% accuracy, 500 samples give about ±3%.
 
@@ -165,7 +178,7 @@ Layered, so one failure does not cause harm.
 
 ---
 
-## 9. Architecture, Scale and Reliability (6 min)
+## 10. Architecture, Scale and Reliability (5 min)
 
 Azure Functions run the workflows, Foundry hosts the agents, Service Bus queues the work, and AI Search and Cosmos DB hold the data.
 
@@ -178,7 +191,7 @@ Azure Functions run the workflows, Foundry hosts the agents, Service Bus queues 
 
 ---
 
-## 10. Observability and Feedback Loop (5 min)
+## 11. Observability and Feedback Loop (4 min)
 
 Every ticket has one trace: route, tool calls, checks, latency and cost. Dashboards and alerts cover quality, safety, speed and cost.
 
@@ -209,7 +222,7 @@ The system does not retrain itself. People approve every change, and it passes e
 
 ---
 
-## 11. Rollout and Operations (3 min)
+## 12. Rollout and Operations (3 min)
 
 | Phase | What happens | Move on when |
 |-------|--------------|--------------|
@@ -224,7 +237,7 @@ The system does not retrain itself. People approve every change, and it passes e
 
 ---
 
-## 12. Cost, Risks and Next Steps (3 min)
+## 13. Cost, Risks and Next Steps (3 min)
 
 **Cost:** about $0.00059 per ticket in model charges, or $30 a month at 50K. Hosting and search are extra and not yet estimated.
 
