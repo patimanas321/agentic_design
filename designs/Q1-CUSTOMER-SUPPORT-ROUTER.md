@@ -136,7 +136,7 @@ Personal data is removed from logs, and card numbers are never sent to a model.
 
 ## 8. Guardrails and Responsible AI (6 min)
 
-Follows the [guardrails guide](../docs/GUARDRAILS.md): remove the risk, decide in code, then use Foundry's controls. Per-request checks are in [runtime guardrails](../docs/GUARDRAILS-RUNTIME.md).
+Follows the [10-step guardrails standard](../docs/GUARDRAILS.md). Per-request checks are in [runtime guardrails](../docs/GUARDRAILS-RUNTIME.md).
 
 | Layer | Protects against | How |
 |-------|------------------|-----|
