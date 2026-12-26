@@ -125,6 +125,11 @@ It recommends only: it cannot pay or deny, and escalates any exception or doubt.
 
 **Both agents:** `customer_id` comes from the calling function, never from the model. Only our functions have access to call them.
 
+**Guardrails** (see the [guide](../docs/GUARDRAILS.md)):
+
+- **FAQ search:** prefer the Foundry Toolbox Azure AI Search tool, so Foundry can screen it. Set the query type to vector; its default bills per query. Keep the custom `search_faq` if the tool does not return the scores the gate needs.
+- **Customer-data tools** stay in code, so the customer ID cannot be chosen by the model. Their free text is screened with the Prompt Shields API on the refund path only, about $0.0004 a call. That takes the refund path just over T4; the average stays well under.
+
 ### 1.6 FAQ Document Processing Pipeline
 
 A managed Azure AI Search indexer keeps the FAQ index in step with SharePoint (F8). It is not a MAF workflow and needs no custom code.
@@ -267,5 +272,6 @@ Alert on: accuracy below F2/F5, latency above T3, chat queue older than 60s, cos
 | Changing AG1 for chat may affect classification | Re-test with labelled tickets |
 | Phase 2 chat has no safety checks, sizing or cost estimate yet | Design before shipping |
 | Token counts and ticket mix are estimates | Measure on real tickets |
+| Toolbox search may not return the scores the FAQ gate checks | Prototype before switching from the custom tool |
 | SharePoint indexer does not work with Entra Conditional Access, and connects over public endpoints only | Check the tenant first; if blocked, build custom ingestion |
 | Peak duration is unknown | Confirm before paying for capacity |

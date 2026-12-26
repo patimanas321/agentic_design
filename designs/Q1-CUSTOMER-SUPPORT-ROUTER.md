@@ -136,18 +136,19 @@ Personal data is removed from logs, and card numbers are never sent to a model.
 
 ## 8. Guardrails and Responsible AI (6 min)
 
-Layered, so one failure does not cause harm.
+Follows the [guardrails guide](../docs/GUARDRAILS.md): remove the risk, decide in code, then use Foundry's controls.
 
 | Layer | Protects against | How |
 |-------|------------------|-----|
-| **Input** | Spam, oversized input, jailbreaks | Code checks; Foundry guardrail with Prompt Shields |
-| **Data access** | One customer seeing another's data | Code fixes the customer ID; least-privilege identity |
-| **Tools** | Misuse, injected instructions in tool results | Read-only tools; our own checks as agent middleware |
+| **Input** | Spam, oversized input, jailbreaks | Intake limits; Foundry deployment guardrail |
+| **Data access** | One customer seeing another's data | Code sets the customer ID; agent identity with least privilege |
+| **Tools** | Misuse, hidden instructions in results | Read-only tools; FAQ search through a Foundry Toolbox; customer-data tools checked in code |
+| **Network** | Data sent to an unknown host | Foundry egress rules, deny by default |
 | **Action** | Wrong or fraudulent refunds | Code gate: policy, $200 limit, ownership, verified sender, once per order |
-| **Output** | Harmful or invented answers, leaked data | Content and PII filters; answer must cite a retrieved article |
+| **Output** | Harmful or invented answers | Foundry content filters; answer must cite a retrieved article |
 | **Human** | Everything uncertain | Disputes and exceptions go to people; a kill switch turns off auto-reply or auto-refund |
 
-- Foundry's agent guardrails are in **preview**, and its tool-level screening does not cover custom Python tools. Do not rely on them alone.
+- Foundry's agent guardrails are in **preview** and can fail open, so a canary attack runs after every deployment.
 - **Transparency:** customers are told it is an AI and can ask for a person.
 - **Fairness:** compare refund and escalation rates across customer groups.
 

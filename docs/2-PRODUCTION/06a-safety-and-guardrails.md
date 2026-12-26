@@ -1,5 +1,7 @@
 # Chapter 1: Safety & Guardrails
 
+> **Out of date.** Use the [guardrails guide](../GUARDRAILS.md). The code below treats harm-category analysis as jailbreak detection, which it is not.
+
 ## 🎯 Why Safety Matters
 
 Agents making recommendations, decisions, and taking actions need guardrails to prevent harmful behavior. Safety isn't optional—it's foundational.
