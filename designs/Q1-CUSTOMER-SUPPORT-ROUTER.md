@@ -136,11 +136,11 @@ Personal data is removed from logs, and card numbers are never sent to a model.
 
 ## 8. Guardrails and Responsible AI (6 min)
 
-Follows the [guardrails guide](../docs/GUARDRAILS.md): remove the risk, decide in code, then use Foundry's controls.
+Follows the [guardrails guide](../docs/GUARDRAILS.md): remove the risk, decide in code, then use Foundry's controls. Per-request checks are in [runtime guardrails](../docs/GUARDRAILS-RUNTIME.md).
 
 | Layer | Protects against | How |
 |-------|------------------|-----|
-| **Input** | Spam, oversized input, jailbreaks | Intake limits; Foundry deployment guardrail |
+| **Input** | Spam, oversized or junk input, jailbreaks, pasted passwords | Intake limits and masking; Foundry deployment guardrail |
 | **Data access** | One customer seeing another's data | Code sets the customer ID; agent identity with least privilege |
 | **Tools** | Misuse, hidden instructions in results | Read-only tools; FAQ search through a Foundry Toolbox; customer-data tools checked in code |
 | **Network** | Data sent to an unknown host | Foundry egress rules, deny by default |

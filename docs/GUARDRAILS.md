@@ -2,6 +2,8 @@
 
 The reference for every design. Researched December 2026; check preview status before relying on it.
 
+For what runs on each request (large or junk input, passwords, personal data), see [runtime guardrails](./GUARDRAILS-RUNTIME.md).
+
 ---
 
 ## 1. The Short Answer
