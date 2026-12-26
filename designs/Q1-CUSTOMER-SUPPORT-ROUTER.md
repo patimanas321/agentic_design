@@ -136,14 +136,14 @@ Personal data is removed from logs, and card numbers are never sent to a model.
 
 ## 8. Guardrails and Responsible AI (6 min)
 
-**Say:** Input. Agent. Output. Monitor. Go deeper only if asked ([standard](../docs/GUARDRAILS.md)).
+**Say:** Input. Agent. Output. Monitor. Mention what is built in; discuss what we build ([standard](../docs/GUARDRAILS.md)).
 
-| | For this system |
-|--|-----------------|
-| **Input** | Limit size, drop junk, mask cards and passwords, block prompt attacks |
-| **Agent** | Read-only tools, customer ID set in code, only needed outbound hosts |
-| **Output** | Answer cites an article; code approves refunds (up to $200, own order, verified sender, once); disputes go to a person |
-| **Monitor** | Attack tests before release, review overrides, kill switch |
+| | Built in: just mention | We build: discuss |
+|--|------------------------|-------------------|
+| **Input** | Prompt attack shields, rate limits | Size and junk limits; masking cards and passwords |
+| **Agent** | Agent identity, content guardrails, outbound network rules | Read-only tools; customer ID set in code |
+| **Output** | Harmful content filters | Answer cites an article; code approves refunds (up to $200, own order, verified sender, once) |
+| **Monitor** | Tracing, alerts | Test attacks before release, override reviews, kill switch |
 
 Customers are told it is an AI and can ask for a person.
 
